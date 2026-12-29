@@ -53,6 +53,8 @@ Sem configurar nada, o `npm run dev` mostra o código na própria tela. Para env
 1. Crie uma chave em [resend.com/api-keys](https://resend.com/api-keys) e coloque em `RESEND_SEGREDO`, no `.dev.vars`.
 2. O remetente de teste, `onboarding@resend.dev`, só entrega para o e-mail do dono da conta no Resend. Para entregar a qualquer pessoa, confirme um domínio no Resend e troque o `REMETENTE` no `wrangler.jsonc`.
 
+Antes de publicar o site, falta pôr o [Turnstile](https://developers.cloudflare.com/turnstile/) no pedido do código: sem ele, um programa conseguiria gastar os envios do dia.
+
 ### O que fica guardado
 
-E-mail, data de criação, o hash de cada acesso, que vale por 30 dias, e, de quem entra pelo Google, o número da conta de lá, o nome e o endereço da foto. Os códigos somem do banco em até uma hora depois de um novo pedido. Excluir a conta apaga tudo.
+E-mail, data de criação, o hash de cada acesso, que vale por 30 dias, e, de quem entra pelo Google, o número da conta de lá, o nome e o endereço da foto. Um código que não foi usado fica no banco, com o e-mail, até alguém pedir outro código depois de passada uma hora. Excluir a conta apaga tudo.
