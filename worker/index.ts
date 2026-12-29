@@ -5,6 +5,7 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { alertas, avisa } from "./alertas.ts";
 import { base64url, type C, type Env, falha, hash, sessao } from "./base.ts";
+import { beeai } from "./beeai.ts";
 import { carteiras } from "./carteiras.ts";
 import { enviaCodigo } from "./email.ts";
 import { favoritos } from "./favoritos.ts";
@@ -230,5 +231,6 @@ app.route("/api", carteiras);
 app.route("/api/mercado", mercado);
 app.route("/api/favoritos", favoritos);
 app.route("/api/alertas", alertas);
+app.route("/api/beeai", beeai);
 
 export default { fetch: app.fetch, scheduled: (_: unknown, env: Env) => avisa(env) };

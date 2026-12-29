@@ -3,9 +3,10 @@ import type { Context } from "hono";
 import { getCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import { HTTPException } from "hono/http-exception";
+import type { IA } from "./beeai.ts";
 import type { Correio } from "./email.ts";
 
-export type Env = Correio & {
+export type Env = Correio & IA & {
   DB: D1Database;
   LIMITE: RateLimit;
   GOOGLE_CLIENTE?: string;

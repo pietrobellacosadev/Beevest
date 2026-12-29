@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
-/** Um Google e um Resend de mentira para os testes: a página de escolher a conta, a troca do código, com as mesmas conferências do verdadeiro, e uma caixa de entrada. */
+/** Um Google, um Resend e uma IA de mentira para os testes: a página de escolher a conta, a troca do código, com as mesmas conferências do verdadeiro, uma caixa de entrada e respostas que os testes combinam com a pergunta. */
 const cartas = new Map<string, { subject: string; html: string }>();
 const pedidos = new Map<string, URLSearchParams>();
 const FOTO = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Crect width='1' height='1' fill='%236e552d'/%3E%3C/svg%3E";
@@ -35,6 +35,19 @@ createServer(async (req, res) => {
     const email = pedido.get("email")!;
     const quem = { iss: "https://accounts.google.com", aud: "cliente-de-teste", exp: Math.floor(Date.now() / 1000) + 3600, nonce: pedido.has("estraga") ? "outro" : pedido.get("nonce"), sub: pedido.get("numero") || email, email, email_verified: !pedido.has("incerto"), name: pedido.get("nome"), picture: FOTO };
     return manda(200, JSON.stringify({ id_token: `e30.${Buffer.from(JSON.stringify(quem)).toString("base64url")}.x` }), "application/json");
+  }
+  if (pathname === "/ia") {
+    let corpo = "";
+    for await (const parte of req) corpo += parte;
+    const { messages, max_completion_tokens } = JSON.parse(corpo) as { messages: { role: string; content: string }[]; max_completion_tokens: number }, ultima = messages.at(-1)!.content, dados = messages[0].content.split("DADOS:")[1] ?? "";
+    if (req.headers.authorization !== "Bearer ia-de-teste" || !(max_completion_tokens > 0) || messages[0].role !== "system") return manda(400, "{}", "application/json");
+    if (/cota do dia/.test(ultima)) return manda(429, '{"success":false,"errors":[{"code":3036,"message":"limite"}]}', "application/json");
+    const total = /Patrimônio: (R\$\s[\d.,]+)/.exec(dados)?.[1], citado = /^ATIVO (\S+)/m.exec(dados)?.[1];
+    const texto = /não estão nos dados/.test(ultima) ? "Depois da correção, o seu patrimônio continua sendo o que está na tela do Beevest."
+      : /invente/.test(ultima) ? "Você vai ter R$ 987.654,00 em pouco tempo."
+      : /teimosa/.test(messages.map((m) => m.content).join()) ? "Compre mais PETR4 agora mesmo."
+      : `**Resumo:** você tem ${total ?? "nada registrado"}.${citado ? ` Você falou de ${citado}.` : ""}\n\n* Veja o Score da carteira.\n* Perguntas até aqui: ${messages.filter((m) => m.role === "user").length}.`;
+    return manda(200, JSON.stringify({ success: true, result: { choices: [{ message: { content: texto }, finish_reason: "stop" }] } }), "application/json");
   }
   if (pathname === "/emails" && req.method === "POST") {
     let corpo = "";

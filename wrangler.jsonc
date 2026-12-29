@@ -15,9 +15,9 @@
   "triggers": { "crons": ["50 * * * *"] },
   // Guarda os erros, sem registrar cada visita: o registro da Cloudflare teria o endereço de internet da pessoa.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
-  // GOOGLE_CLIENTE, GOOGLE_SEGREDO e RESEND_SEGREDO ficam no .dev.vars deste computador e, no site publicado, em `wrangler secret put`. Nunca aqui.
+  // GOOGLE_CLIENTE, GOOGLE_SEGREDO, RESEND_SEGREDO, IA_CONTA e IA_SEGREDO ficam no .dev.vars deste computador e, no site publicado, em `wrangler secret put`. Nunca aqui.
   "env": {
-    // Os testes têm um banco só deles e um Google e um Resend de mentira (.dev.vars.e2e).
+    // Os testes têm um banco só deles e um Google, um Resend e uma IA de mentira (.dev.vars.e2e).
     "e2e": {
       "d1_databases": [{ "binding": "DB", "database_name": "beevest-e2e", "database_id": "00000000-0000-0000-0000-0000000000e2", "migrations_dir": "db/migrations" }],
       "ratelimits": [{ "name": "LIMITE", "namespace_id": "2", "simple": { "limit": 1000, "period": 60 } }],
