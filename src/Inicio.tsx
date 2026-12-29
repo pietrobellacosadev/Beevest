@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { AREAS } from "./areas.ts";
 import { Favo, Flor, Forma } from "./Colmeia.tsx";
-import { Dinheiro, Icone } from "./ui.tsx";
+import { Dinheiro, Icone, type NomeDoIcone } from "./ui.tsx";
 
-/** O lugar de cada área na malha: embaixo do patrimônio no celular, dos dois lados dele no computador. */
+/** O lugar de cada favo na malha: embaixo da flor no celular, dos dois lados dela no computador. */
 const LUGARES = [
   "col-start-5 row-start-4 lg:col-start-2 lg:row-start-1 bronze",
   "col-start-7 row-start-4 lg:col-start-2 lg:row-start-3",
@@ -14,6 +14,20 @@ const VAZIOS = ["col-start-3 row-start-2", "col-start-11 row-start-2", "col-star
 
 const doLugar = (i: number) => ({ className: `lg:col-span-4 lg:*:last:flex-row lg:*:last:gap-4 lg:*:last:text-left ${LUGARES[i]}`, forma: i === 3 ? <Forma de="par" /> : <><Forma de="favo" className="lg:hidden" /><Forma de="par" className="max-lg:hidden" /></> });
 const Vazios = () => VAZIOS.map((lugar) => <Favo key={lugar} className={`vazio ${lugar}`} />);
+
+type Lado = { nome: string; icone: NomeDoIcone | ReactNode; frase: string; para?: string; ao?: () => void; parado?: boolean };
+/** Os quatro favos em volta da flor. Só no computador cabe a frase de cada um. */
+export const Lados = ({ itens, className = "contents" }: { itens: Lado[]; className?: string }) => (
+  <ul className={className}>
+    {itens.map(({ nome, icone, frase, ...acao }, i) => (
+      <Favo key={nome} {...acao} {...doLugar(i)}>
+        {typeof icone === "string" ? <Icone nome={icone as NomeDoIcone} className={i === 3 ? "size-9 lg:size-11" : "size-[min(1.75rem,var(--c)*0.29)] lg:size-11"} /> : icone}
+        <span className="text-[min(1.125rem,var(--c)*0.15)] leading-tight font-bold lg:text-xl">{nome}<small className="mt-1 block text-[0.9375rem] leading-snug font-normal text-balance max-xl:hidden [@media(max-height:42rem)]:hidden">{frase}</small></span>
+      </Favo>
+    ))}
+    <Vazios />
+  </ul>
+);
 
 /** Tela sem conteúdo: a colmeia do início, com o recado na flor e os favos em volta vazios. */
 export const TelaVazia = ({ titulo, children, className = "" }: { titulo: string; children: ReactNode; className?: string }) => (
@@ -38,14 +52,6 @@ export const Inicio = () => (
       <p className="mx-auto max-w-[min(17rem,var(--c)*1.8)] text-[min(1rem,3.7vw)] leading-snug text-balance">Sua colmeia ainda está vazia. O total aparece aqui quando o cadastro abrir.</p>
     </Flor>
     <h2 className="sr-only">Por onde começar</h2>
-    <ul className="contents">
-      {AREAS.map(({ para, nome, icone, frase }, i) => (
-        <Favo key={para} para={para} {...doLugar(i)}>
-          <Icone nome={icone} className={i === 3 ? "size-9 lg:size-11" : "size-[min(1.75rem,var(--c)*0.29)] lg:size-11"} />
-          <span className="text-[min(1.125rem,var(--c)*0.19)] leading-tight font-bold lg:text-xl">{nome}<small className="mt-1 block text-[0.9375rem] leading-snug font-normal text-balance max-xl:hidden [@media(max-height:42rem)]:hidden">{frase}</small></span>
-        </Favo>
-      ))}
-      <Vazios />
-    </ul>
+    <Lados itens={AREAS} />
   </div>
 );

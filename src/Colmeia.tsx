@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
 import { Abelha } from "./Logo.tsx";
 
@@ -13,10 +13,11 @@ export const Forma = ({ de, className = "", children }: { de: keyof typeof FORMA
   <svg viewBox={`0 0 ${FORMAS[de][0]} ${FORMAS[de][1]}`} aria-hidden className={`forma ${className}`}><path d={FORMAS[de][2]} />{children}</svg>
 );
 
-/** Cor (`mel`, `bronze` ou nenhuma) e lugar na malha vêm no className. Com `para`, o favo inteiro vira link. */
-export function Favo({ para, forma = <Forma de="favo" />, className = "", children }: { para?: string; forma?: ReactNode; className?: string; children?: ReactNode }) {
+/** Cor (`mel`, `bronze` ou nenhuma) e lugar na malha vêm no className. Com `para`, o favo inteiro vira link; com `ao`, botão. */
+export function Favo({ para, ao, parado, forma = <Forma de="favo" />, className = "", style, children }: { para?: string; ao?: () => void; parado?: boolean; style?: CSSProperties; forma?: ReactNode; className?: string; children?: ReactNode }) {
   const dentro = <>{forma}{children && <span>{children}</span>}</>;
-  return para ? <li className="contents"><Link to={para} className={`favo ${className}`}>{dentro}</Link></li> : <li aria-hidden={!children} className={`favo ${className}`}>{dentro}</li>;
+  if (ao) return <li className="contents"><button type="button" disabled={parado} onClick={ao} className={`favo ${className}`}>{dentro}</button></li>;
+  return para ? <li className="contents"><Link to={para} className={`favo ${className}`}>{dentro}</Link></li> : <li aria-hidden={!children} style={style} className={`favo ${className}`}>{dentro}</li>;
 }
 
 /** A flor de sete favos com a abelha pousada. O vite.config.ts também a põe no index.html, para a abelha se montar antes de o programa chegar. */
