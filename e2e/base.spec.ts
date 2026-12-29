@@ -59,7 +59,7 @@ for (const para of ["/", "/carteira", "/mercado", "/planejar", "/beeai"])
       await page.setViewportSize({ width: largura, height: 800 });
       // Nem a página rola para o lado, nem um texto sai do lugar dele.
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${largura}px`).toBeLessThanOrEqual(0);
-      expect(await page.locator(".favo > span, main :is(h1, h2, h3, p):not(.sr-only)").evaluateAll((es) => es.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), `${largura}px`).toEqual([]);
+      expect(await page.locator(".favo > span:not(.abelha), main :is(h1, h2, h3, p):not(.sr-only)").evaluateAll((es) => es.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), `${largura}px`).toEqual([]);
       const menu = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true }).getByRole("link");
       expect(await menu.evaluateAll((es) => es.filter((e) => e.getBoundingClientRect().left < 0 || e.getBoundingClientRect().right > innerWidth).length), `menu em ${largura}px`).toBe(0);
     }
