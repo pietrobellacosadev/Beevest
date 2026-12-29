@@ -1,16 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
+import { entra, novoEmail } from "./entra.ts";
 import { foraDosFavos, JANELAS } from "./favos.ts";
 
-const novoEmail = () => `${randomUUID()}@exemplo.com`;
-async function entra(page: Page, email: string, nome = "Zoé Araújo", botao = "Continuar", numero = "") {
-  await page.goto("/conta");
-  await page.getByRole("link", { name: "Continuar com o Google" }).click();
-  await page.getByLabel("Nome").fill(nome);
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Número da conta").fill(numero);
-  await page.getByRole("button", { name: botao }).click();
-}
 async function codigoDe(page: Page, email: string) {
   let carta: { subject: string; html: string } | null = null;
   await expect.poll(async () => (carta = await (await page.request.get(`http://localhost:4179/emails?para=${encodeURIComponent(email)}`)).json())).not.toBeNull();
