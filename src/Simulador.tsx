@@ -2,13 +2,14 @@ import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { avalia, hoje, numero as le } from "../motor/carteira.ts";
 import { acumulado12 } from "../motor/evolucao.ts";
 import { aportePara, cresce, type Plano, quandoChega, semImposto } from "../motor/simula.ts";
+import { Explica } from "./BeeAI.tsx";
 import { useHistorico } from "./busca.ts";
 import { abreCarteiras, type Carteira, useCarteiras } from "./carteiras.ts";
 import { useCotacoes } from "./Cotacoes.tsx";
 import { type Cores, dica, Grafico, quadro } from "./Grafico.tsx";
 import { Espera, Fichas, Numero, Numeros, Pagina, Painel } from "./Pagina.tsx";
 import { usePrivado } from "./preferencias.ts";
-import { CAMPO, Dinheiro, escreve, tamanho, taxa, useReais } from "./ui.tsx";
+import { CAMPO, Dinheiro, escreve, preco, tamanho, taxa, useReais } from "./ui.tsx";
 
 /** O que os simuladores usam de verdade: os juros de hoje, a inflação de 12 meses e o patrimônio da pessoa. */
 export function useBase() {
@@ -81,6 +82,11 @@ export function Simulador() {
         </div>
         {qual !== "poupanca" && <p className="pt-3 text-[0.9375rem] leading-snug text-suave">O prazo e o aporte são antes do imposto de renda.</p>}
       </Painel>
+      <Explica extra qual="simulador" className="xl:col-span-3" fatos={meses > 0 ? [
+        `Simulação de ${tempo(meses)}, começando com ${preco(plano.inicial)} e colocando ${preco(plano.aporte)} por mês.`, `Rende ${taxa(plano.taxa)} ao ano (${TAXAS.find(([t]) => t === qual)![1]}).`, `Total no fim: ${preco(fim.total)}`, `Do bolso: ${preco(fim.aplicado)}`, `Juros: ${preco(fim.total - fim.aplicado)}`,
+        qual === "poupanca" ? "A poupança não paga imposto de renda." : `Total no fim já sem o imposto de um CDB: ${preco(liquido)}`, real ? `Os valores estão no dinheiro de hoje: já descontam a inflação de ${taxa(base.inflacao!)} ao ano, e o aporte sobe junto com ela.` : "A inflação não foi descontada.",
+        alvo > 0 && `Meta: ${preco(alvo)}. Com este plano, chega ${chega === undefined ? "em mais de 100 anos" : chega ? `em ${tempo(chega)}` : "já no começo"}. Para chegar em ${tempo(meses)}, o aporte por mês teria de ser ${preco(aportePara(plano, alvo, meses))}.`, "A conta usa a mesma taxa o tempo todo.",
+      ].filter(Boolean).join("\n") : undefined} />
     </Pagina>
   );
 }

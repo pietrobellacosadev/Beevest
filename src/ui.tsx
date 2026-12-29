@@ -8,11 +8,12 @@ const TRACOS = {
   carteira: "M3 6.500h12.500a1.500 1.500 0 0 1 1.500 1.500v7a1.500 1.500 0 0 1-1.500 1.500H4.500A1.500 1.500 0 0 1 3 15zM3 6.500 13 3.500v3M13.500 11.500h.01",
   mercado: "M3 17h14M4 13l4-4 3 2.500L16.500 5M13 5h3.500v3.500",
   planejar: "M4 5h12v12H4zM4 8.500h12M7.500 3v3M12.500 3v3M8 12.500l1.500 1.500 3-3",
-  beeai: "M10 2.500l6.500 3.750v7.500L10 17.500l-6.500-3.750v-7.500zM7.500 9v1.500M12.500 9v1.500M8 13c1.200.8 2.800.8 4 0",
+  beeai: "M9 5.600a2 2 0 0 1 2 0l4.500 2.600a2 2 0 0 1 1 1.700v4a2 2 0 0 1-1 1.700L11 18a2 2 0 0 1-2 0l-4.500-2.400a2 2 0 0 1-1-1.700v-4a2 2 0 0 1 1-1.700zM7.700 6 6 2.500H4.800M12.300 6 14 2.500h1.200M7.500 9.300h5a2.300 2.300 0 0 1 0 4.600h-5a2.300 2.300 0 0 1 0-4.600zM8 11.300v.6M12 11.300v.6",
   olho: "M2 10s3-5.500 8-5.500S18 10 18 10s-3 5.500-8 5.500S2 10 2 10zM10 12.300a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600z",
   olhoFechado: "M3 3l14 14M8 4.700a8 8 0 0 1 2-.2c5 0 8 5.500 8 5.500a14 14 0 0 1-2.300 2.900M12.900 14.900a7.400 7.400 0 0 1-2.900.6C5 15.500 2 10 2 10a14 14 0 0 1 3.200-3.700M8.400 8.400a2.300 2.300 0 0 0 3.200 3.200",
   pessoa: "M10 9.500a3.200 3.200 0 1 0 0-6.400 3.200 3.200 0 0 0 0 6.400zM3.500 17c.5-3 3.200-4.700 6.500-4.700s6 1.700 6.500 4.700",
   mais: "M10 4v12M4 10h12",
+  fecha: "M5 5l10 10M15 5 5 15",
   toca: "M6.500 4v12l9-6z",
   pausa: "M7 4.500v11M13 4.500v11",
   volta: "M12 4.500 6.500 10l5.500 5.500",
@@ -95,7 +96,7 @@ export const Resultado = ({ lucro, custo = 0, className = "" }: { lucro: number;
   );
 };
 /** O total de cada tela, menor conforme fica comprido: R$ 1.234.567,89 também cabe na flor. */
-export const tamanho = (valor: number) => (Math.abs(valor) < 1e4 ? "text-[min(3rem,var(--c)*0.42)] lg:text-6xl" : Math.abs(valor) < 1e6 ? "text-[min(2.5rem,var(--c)*0.31,10vw)] lg:text-5xl" : "text-[min(2rem,var(--c)*0.24,8.6vw)] lg:text-4xl");
+export const tamanho = (valor: number) => (Math.abs(valor) < 1e4 ? "text-[min(3rem,var(--c)*0.42,12vw)] lg:text-6xl" : Math.abs(valor) < 1e6 ? "text-[min(2.5rem,var(--c)*0.31,10vw)] lg:text-5xl" : "text-[min(2rem,var(--c)*0.24,8.6vw)] lg:text-4xl");
 
 /** As listas compridas aparecem de 15 em 15. */
 export const POR_VEZ = 15;

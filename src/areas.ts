@@ -57,15 +57,15 @@ export const AREAS: Area[] = [
     para: "/beeai", nome: "BeeAI", icone: "beeai", frase: "A abelha lê os números já calculados e explica para você.",
     grupos: [
       ["Para perguntar", [
-        ["Conversa", "balao", "Pergunte sobre a sua carteira."],
-        ["Análise de ações", "velas", "Fundamentos e resultados."],
-        ["Análise de FIIs", "predio", "Indicadores, vacância e relatórios."],
+        ["Conversa", "balao", "Pergunte sobre a sua carteira.", "/beeai/conversa"],
+        ["Análise de ações", "velas", "Fundamentos e resultados.", "/beeai/acoes"],
+        ["Análise de FIIs", "predio", "Patrimônio e rendimentos.", "/beeai/fiis"],
         ["Leitura de documentos", "documento", "Extratos e relatórios em PDF."],
-        ["Educação financeira", "capelo", "Conceitos explicados para você."],
+        ["Educação financeira", "capelo", "Conceitos explicados para você.", "/beeai/aprender"],
       ]],
       ["Para receber pronto", [
-        ["Resumo diário", "sol", "O que aconteceu na carteira hoje."],
-        ["Relatório semanal", "calendario", "O desempenho da semana."],
+        ["Resumo diário", "sol", "O que aconteceu no último pregão.", "/beeai/hoje"],
+        ["Relatório semanal", "calendario", "O desempenho da semana.", "/beeai/semana"],
         ["Radar de oportunidades", "alvo", "Ativos que passam nos seus filtros."],
         ["Radar de riscos", "alerta", "Concentração e exposição demais."],
         ["Notícias da carteira", "jornal", "O que tem a ver com os seus ativos."],

@@ -6,6 +6,7 @@ import { indicadores } from "../motor/indicadores.ts";
 import { acima, aoMes, cresce, quandoChega } from "../motor/simula.ts";
 import { doAtivo } from "./areas.ts";
 import { useEvolucao } from "./busca.ts";
+import { Explica } from "./BeeAI.tsx";
 import { type Cores, dica, Grafico, quadro } from "./Grafico.tsx";
 import { Espera, Fichas, Numero, Numeros, Pagina, Painel } from "./Pagina.tsx";
 import { ate, Campo, PASSOU, tempo, useBase } from "./Simulador.tsx";
@@ -54,6 +55,10 @@ export function RendaPassiva() {
         {rende > 0 && renda > 0 ? <Subida plano={plano} mes={mes} meta={renda} chega={chega} /> : <p className="py-6 text-suave">Diga quanto quer receber e quanto rende.</p>}
         <p className="mt-auto pt-3 text-[0.9375rem] leading-snug text-suave">A conta reaplica tudo o que cair até você chegar lá e não desconta imposto{qual === "juros" ? "" : " nem inflação"}. O que os papéis pagaram não garante o que vão pagar.</p>
       </Painel>
+      <Explica extra qual="renda" className="xl:col-span-3" fatos={rende > 0 && renda > 0 ? [
+        `Quer receber ${preco(renda)} por mês.`, `Rende ${taxa(rende)} ao ano (${opcoes.find(([t]) => t === qual)![1]}).`, `Patrimônio necessário: ${preco(precisa)}`, `Já tem: ${preco(jaTem)}, que renderia ${preco(agora)} por mês`, `Aporte por mês: ${preco(plano.aporte)}`,
+        `Com os aportes, chega ${chega === undefined ? "em mais de 100 anos" : chega ? `em ${tempo(chega)}` : "já agora"}`, qual === "juros" ? "Os valores estão no dinheiro de hoje, e a conta supõe que o aporte sobe junto com a inflação." : "A inflação não foi descontada.", "A conta reaplica tudo o que rende até chegar lá e não desconta imposto.",
+      ].join("\n") : undefined} />
       {temMovs && <Painel titulo="O que você já recebe" className="xl:col-span-3" lado={<Link to="/carteira/dividendos" className="inline-flex min-h-11 items-center font-semibold text-destaque underline underline-offset-4">Ver dividendos</Link>}>
         <p className="mt-1 leading-snug">Nos últimos 12 meses caíram <b><Dinheiro valor={recebeu} /></b>, uma média de <b><Dinheiro valor={recebeu / 12} /></b> por mês, sem contar as devoluções de capital.</p>
         {pagam.length > 0 && <>

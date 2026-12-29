@@ -6,10 +6,13 @@ import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 
 import { ABAS, Abas } from "./Abas.tsx";
 import { Alertas, Sino } from "./Alertas.tsx";
 import { Analise } from "./Analise.tsx";
+import { AnaliseIA } from "./AnaliseIA.tsx";
 import { comoInstalar, instalar, jaInstalado, useConvite } from "./aplicativo.ts";
 import { Area } from "./Area.tsx";
+import { Aprender } from "./Aprender.tsx";
 import { AREAS } from "./areas.ts";
 import { Ativo } from "./Ativo.tsx";
+import { Flutuante, PaginaDaConversa } from "./BeeAI.tsx";
 import { Calendario } from "./Calendario.tsx";
 import { Carteira } from "./Carteira.tsx";
 import { Carteiras } from "./Carteiras.tsx";
@@ -24,6 +27,7 @@ import { Logo } from "./Logo.tsx";
 import { Mapa } from "./Mapa.tsx";
 import { Noticias } from "./Noticias.tsx";
 import { Espera } from "./Pagina.tsx";
+import { Periodo } from "./Periodo.tsx";
 import { trocaPrivado, trocaTema, useEscuro, usePrivado } from "./preferencias.ts";
 import { RendaFixa } from "./RendaFixa.tsx";
 import { RendaPassiva } from "./RendaPassiva.tsx";
@@ -41,7 +45,7 @@ const TELA = {
 };
 const ordem = (tela: string) => { const i = ABAS.findIndex((a) => a.para === tela); const area = ABAS.findIndex((a) => a.para !== "/" && tela.startsWith(`${a.para}/`)); return i >= 0 ? i : area > 0 ? area + 0.5 : ABAS.length; }; // cada página fica logo depois da aba da área dela, e a conta, no fim
 
-const TITULOS: Record<string, string> = { "/conta": "Minha conta", "/carteira/resultados": "Resultados", "/carteira/replay": "Replay", "/carteira/renda-fixa": "Renda fixa", "/carteira/dividendos": "Dividendos", "/carteira/score": "Score da carteira", "/planejar/calendario": "Calendário financeiro", "/planejar/simulador": "Simulador de investimentos", "/planejar/renda-passiva": "Renda passiva", "/mercado/cotacoes": "Cotações", "/mercado/mapa": "Mapa de calor", "/mercado/indicadores": "Indicadores econômicos", "/mercado/ativo": "Análise de ativos", "/mercado/comparar": "Comparador", "/mercado/noticias": "Notícias", "/mercado/alertas": "Alertas de preço" };
+const TITULOS: Record<string, string> = { "/conta": "Minha conta", "/carteira/resultados": "Resultados", "/carteira/replay": "Replay", "/carteira/renda-fixa": "Renda fixa", "/carteira/dividendos": "Dividendos", "/carteira/score": "Score da carteira", "/planejar/calendario": "Calendário financeiro", "/beeai/conversa": "Conversa com a BeeAI", "/beeai/acoes": "Análise de ações", "/beeai/fiis": "Análise de FIIs", "/beeai/aprender": "Educação financeira", "/beeai/hoje": "Resumo diário", "/beeai/semana": "Relatório semanal", "/planejar/simulador": "Simulador de investimentos", "/planejar/renda-passiva": "Renda passiva", "/mercado/cotacoes": "Cotações", "/mercado/mapa": "Mapa de calor", "/mercado/indicadores": "Indicadores econômicos", "/mercado/ativo": "Análise de ativos", "/mercado/comparar": "Comparador", "/mercado/noticias": "Notícias", "/mercado/alertas": "Alertas de preço" };
 
 export function Site() {
   const endereco = useLocation(), { pathname } = endereco;
@@ -85,15 +89,22 @@ export function Site() {
               <Route path="/mercado/comparar" element={<Comparar />} />
               <Route path="/mercado/noticias" element={<Noticias />} />
               <Route path="/mercado/alertas" element={<Alertas />} />
+              <Route path="/beeai/conversa" element={<PaginaDaConversa />} />
+              <Route path="/beeai/hoje" element={<Periodo qual="dia" />} />
+              <Route path="/beeai/semana" element={<Periodo qual="semana" />} />
+              <Route path="/beeai/acoes" element={<AnaliseIA tipo="acao" />} />
+              <Route path="/beeai/fiis" element={<AnaliseIA key="fii" tipo="fii" />} />
               <Route path="/planejar/simulador" element={<Simulador />} />
               <Route path="/planejar/renda-passiva" element={<RendaPassiva />} />
               <Route path="/planejar/calendario" element={<Calendario />} />
             </Route>
+            <Route path="/beeai/aprender" element={<Aprender />} />
             <Route path="/conta" element={<Conta />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </m.main>
       </AnimatePresence>
+      <Flutuante />
     </div>
   );
 }

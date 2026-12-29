@@ -5,8 +5,10 @@ import { acumula, type Historico, soma } from "../motor/evolucao.ts";
 import { ajustados, indicadores, retorno, saltoSemAviso } from "../motor/indicadores.ts";
 import { doAtivo } from "./areas.ts";
 import { Distribuiu, INDICADORES, useFundamentos } from "./Ativo.tsx";
+import { Explica } from "./BeeAI.tsx";
 import { INDICES, useHistorico } from "./busca.ts";
 import { type Cotacao, useEstas } from "./Cotacoes.tsx";
+import { doAtivo as fatosDo } from "./fatos.ts";
 import { type Cores, dica, Grafico, noTempo, quadro, Tabela } from "./Grafico.tsx";
 import { EscolheAtivo } from "./Movimento.tsx";
 import { Espera, Fichas, Pagina, Painel } from "./Pagina.tsx";
@@ -41,6 +43,7 @@ export function Comparar() {
         : !lista.length ? <section className="painel xl:col-span-3"><p>Estes códigos não estão na lista do Beevest.</p></section> : <>
           <Rendimento lista={lista} historico={historico.dados!} {...{ periodo, setPeriodo, refe: ref, setRef }} />
           <Painel titulo="Indicadores" className="xl:col-span-3"><Quadro lista={lista} historico={historico.dados!} balancos={(c) => fundos.dados![c]?.balancos ?? []} /></Painel>
+          {lista.length > 1 && <Explica extra qual="comparar" className="xl:col-span-3" fatos={lista.map((a) => fatosDo(a, historico.dados!, fundos.dados![a.codigo]?.setor, fundos.dados![a.codigo]?.balancos ?? [])).join("\n\n")} />}
         </>)}
     </Pagina></div>
   );

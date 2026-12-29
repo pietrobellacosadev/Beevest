@@ -43,6 +43,9 @@
 ::view-transition-new(root) { animation: tema 0.7s cubic-bezier(0.5, 0, 0.2, 1); }
 @keyframes tema { from { clip-path: circle(0 at var(--centro)); } to { clip-path: circle(150vmax at var(--centro)); } }
 
+@keyframes pisca { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes procura { 0%, 100% { transform: translateX(-10%); } 50% { transform: translateX(10%); } }
+
 @layer base {
   html { scrollbar-width: thin; scrollbar-color: var(--color-bronze) transparent; }
   body { @apply bg-fundo font-sans text-[1.0625rem] leading-relaxed text-tinta antialiased; }
@@ -74,6 +77,16 @@
 
   /* No modo privacidade, o que já está gravado só aparece no campo em que a pessoa entra. */
   :root[data-privado] .segredo:not(:focus) { -webkit-text-security: disc; }
+
+  /* A BeeAI: o rosto pisca, e olha de um lado para o outro enquanto pensa. */
+  .rosto .olhos { transform-box: fill-box; transform-origin: center; animation: pisca 5s infinite; }
+  .rosto.pensa .olhos { animation: procura 1.4s ease-in-out infinite; }
+  .fala { @apply flex max-w-[min(38rem,94%)] items-start gap-3 leading-snug; }
+  .fala.minha { @apply justify-self-end rounded-3xl rounded-br-md bg-noite px-4 py-2.5 text-branco; }
+  :root[data-theme="dark"] .fala.minha { @apply bg-ambar text-noite; }
+  .conversa { height: max(26rem, 100dvh - 17rem); }
+  @media (width < 48rem) { .conversa { height: max(24rem, 100dvh - 20rem); } }
+  .flutuante { @apply absolute right-0 bottom-20 flex w-[25rem] origin-bottom-right flex-col overflow-hidden rounded-3xl border border-linha bg-cartao p-5 shadow-2xl; height: min(38rem, 100dvh - 12rem); }
 
   /* As áreas no celular e no tablet: painéis com a lista das funções. */
   .area { @apply mx-auto grid max-w-7xl gap-4 px-4 md:grid-cols-2 md:px-8; --c: 10.5rem; --topo: 6rem; --foco: calc(var(--c) * 2); --alcance: 75rem 55rem; }
@@ -300,4 +313,4 @@ a:is(:hover, :focus-visible) .asa, .abelha:is(:hover, :active, .batendo) .asa { 
 }
 @keyframes voo { 40% { transform: translateY(-5%); } 75% { transform: translateY(1%); } }
 @keyframes bate { 20%, 60% { transform: rotate(calc(var(--lado) * 14deg)); } 40%, 80% { transform: rotate(calc(var(--lado) * -12deg)); } }
-@media (prefers-reduced-motion: reduce) { .abelha *, .favo, .painel { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .abelha *, .favo, .painel, .rosto .olhos { animation: none !important; } }
