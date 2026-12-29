@@ -32,7 +32,7 @@ export function Oportunidades() {
     return { lista: vistos.filter((x) => x.da === "sim").sort((x, y) => (y.a.volume ?? 0) - (x.a.volume ?? 0)), falta: vistos.filter((x) => x.da === "falta").length };
   }, [pronto, cotacoes.dados, radar.dados, chave]);
   const muda = (nome: string, v: string) => { const novo = new URLSearchParams(busca); if (v) novo.set(nome, v); else novo.delete(nome); setBusca(novo, { replace: true }); };
-  const mostra = CAMPOS.filter((c) => campos.some((l) => l.campo === c)), quais = tipo === "fii" ? "FIIs" : "ações", regras = usados.map((u) => `${NOME(u.campo)} ${u.lado === "ate" ? "até" : "a partir de"} ${unidade(u.campo) === "%" ? taxa(u.v) : u.campo === "giro" ? `R$ ${numero(u.v, 0)} milhões` : numero(u.v)}`);
+  const mostra = CAMPOS.filter((c) => campos.some((l) => l.campo === c)), quais = tipo === "fii" ? "FIIs" : "ações", regras = usados.map((u) => `${NOME(u.campo)} ${u.lado === "ate" ? "até" : "a partir de"} ${unidade(u.campo) === "%" ? taxa(u.v) : u.campo === "giro" ? preco(u.v * 1e6) : numero(u.v)}`);
   const linha = ({ a, valores }: { a: Cotacao; valores: (number | null)[] }) => mostra.flatMap((c) => { const v = valores[CAMPOS.indexOf(c)]; return v == null ? [] : [[c, escreve(c, v)] as const]; });
   return (
     <Pagina titulo="Radar de oportunidades" area="/beeai" frase="Você escolhe os limites, e o radar mostra quem passa neles. Passar no filtro não quer dizer que o investimento é bom." topo={<Fichas className="mt-4" nome="O que procurar" valor={tipo} opcoes={[["acao", "Ações"], ["fii", "FIIs"]]} aoMudar={(v) => setBusca({ tipo: v }, { replace: true })} />}>

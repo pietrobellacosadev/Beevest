@@ -11,7 +11,8 @@ test("o radar de oportunidades filtra pelos limites, guarda no endereço e expli
   const passa = page.locator("section").filter({ has: page.getByRole("heading", { name: /Quem passa|Todas as opções/ }) });
   await expect(passa.getByRole("listitem").first()).toContainText("PETR4"); // a mais negociada
   await expect(passa).toContainText("5 ações");
-  await page.getByLabel(/^P\/L/).fill("4,2");
+  await page.getByLabel(/^P\/L/).pressSequentially("4,2"); // sem perder tecla
+  await expect(page.getByLabel(/^P\/L/)).toHaveValue("4,2");
   await expect(passa.getByRole("listitem")).toHaveCount(1);
   await expect(passa.getByRole("listitem")).toContainText(/PETR4[\s\S]*P\/L\s*4,00/);
   await expect(passa).toContainText("3 ficaram de fora por falta");
@@ -36,7 +37,7 @@ test("o radar de riscos mostra o que passou do limite e o que está dentro", asy
   await page.reload();
   await expect(achado.getByRole("listitem")).toHaveCount(1);
   await expect(achado).toContainText(/Forte\s*Concentração\s*PETR4 é 48% da carteira/);
-  await expect(painel(page, "Dentro dos limites")).toContainText("Criptomoedas não passam de 10%");
+  await expect(painel(page, "Dentro dos limites")).toContainText("Criptomoedas, sem contar as de ETFs, não passam de 10%");
   await expect(page.locator("main")).not.toContainText(/compre|venda já/i);
 });
 
@@ -61,6 +62,10 @@ test("a nota de corretagem é lida, conferida e só então vai para a carteira",
   await expect(linhas.nth(0).getByRole("combobox", { name: "Ativo" })).toHaveValue("PETR4 · PETROBRAS PN");
   await expect(linhas.nth(1).getByRole("combobox", { name: "Ativo" })).toHaveValue(/^HGLG11/);
   await expect(linhas.nth(2)).toContainText("Escolha o ativo na lista");
+  await linhas.nth(1).getByLabel("Quantidade").fill("11");
+  await expect(linhas.nth(1)).toContainText("Alterado por você");
+  await linhas.nth(1).getByLabel("Quantidade").fill("10");
+  await expect(confere.getByLabel(/^Custos/)).toHaveValue("1,63"); // as três parcelas que estão na nota; a que não está fica de fora
   await confere.getByRole("button", { name: "Gravar 3 movimentações" }).click();
   await expect(confere.getByRole("alert")).toContainText("Complete a linha “EMPRESA MISTERIOSA ON”");
   await linhas.nth(2).getByRole("checkbox").uncheck();
@@ -69,8 +74,8 @@ test("a nota de corretagem é lida, conferida e só então vai para a carteira",
   await expect(page.getByRole("heading", { name: "Minha carteira", level: 1 })).toBeVisible();
   const { carteiras } = await (await page.request.get("/api/carteiras")).json();
   expect(carteiras[0].movimentacoes.map(({ id, ...m }: { id: number }) => m)).toEqual([
-    { tipo: "compra", codigo: "PETR4", data: "2026-12-15", quantidade: 100, valor: 38.45, taxas: 1.15 },
-    { tipo: "compra", codigo: "HGLG11", data: "2026-12-15", quantidade: 10, valor: 159, taxas: 0.48 },
+    { tipo: "compra", codigo: "PETR4", data: "2026-12-15", quantidade: 100, valor: 38.45, taxas: 1.14 },
+    { tipo: "compra", codigo: "HGLG11", data: "2026-12-15", quantidade: 10, valor: 159, taxas: 0.47 },
   ]);
   await page.goto("/beeai/documentos");
   await page.getByLabel("Escolher um PDF").setInputFiles(pdf());

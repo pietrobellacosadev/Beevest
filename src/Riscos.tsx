@@ -4,7 +4,7 @@ import { ehTitulo } from "../motor/rendafixa.ts";
 import { type Risco, riscos } from "../motor/riscos.ts";
 import { doAtivo } from "./areas.ts";
 import { Explica } from "./BeeAI.tsx";
-import type { Dados } from "./carteiras.ts";
+import type { Carteira, Dados } from "./carteiras.ts";
 import { ComCarteiras } from "./Carteiras.tsx";
 import { Espera, Pagina, Painel } from "./Pagina.tsx";
 import { usePrivado } from "./preferencias.ts";
@@ -22,9 +22,10 @@ function Dentro(dados: Dados) {
   if (!dados.carteiras.some((k) => k.movimentacoes.length)) return semNada(titulo);
   if (!nota) return <Pagina titulo={titulo} area="/beeai" topo={topo}><section className="painel xl:col-span-3">{pronto ? <p>Esta carteira está vazia agora.</p> : <Espera erro={erro} refaz={refaz} />}</section></Pagina>;
   // O mesmo papel em duas carteiras conta uma vez só.
-  const itens = [...Map.groupBy(escolhidas.flatMap((k) => avalia(k.movimentacoes, dados.ativos).itens), (i) => i.codigo).values()].map((l) => ({ codigo: l[0].codigo, nome: nomeDe(l[0].ativo), tipo: l[0].ativo.tipo, valor: l.reduce((s, i) => s + i.valor, 0), data: l[0].ativo.data }));
-  const titulos = escolhidas.flatMap((k) => k.titulos.filter((t) => !t.fim)).map((t) => ({ codigo: t.codigo, nome: t.nome, tipo: t.tipo, valor: itens.find((i) => i.codigo === t.codigo)?.valor ?? 0, vencimento: t.vencimento }));
-  const monta = (reais: (v: number) => string) => riscos(nota, itens, titulos, hoje(), reais, CLASSES), { achados, emOrdem } = monta(privado ? () => "R$ ••••" : (v) => preco(Math.round(v * 100) / 100)), abertos = monta((v) => preco(Math.round(v * 100) / 100)).achados;
+  const itens = [...Map.groupBy(escolhidas.flatMap((k) => avalia(k.movimentacoes, dados.ativos).itens), (i) => i.codigo).values()].map((l) => ({ codigo: l[0].codigo, nome: nomeDe(l[0].ativo), tipo: l[0].ativo.tipo, valor: l.reduce((s, i) => s + i.valor, 0), data: l[0].ativo.data, vencimento: l[0].ativo.vencimento }));
+  const titulosDe = (ks: Carteira[]) => ks.flatMap((k) => { const vale = avalia(k.movimentacoes, dados.ativos).itens; return k.titulos.filter((t) => !t.fim).map((t) => ({ codigo: t.codigo, nome: t.nome, tipo: t.tipo, valor: vale.find((i) => i.codigo === t.codigo)?.valor ?? 0, vencimento: t.vencimento })); });
+  const titulos = titulosDe(escolhidas), doFgc = escolhidas.some((k) => k.simulada) ? titulos : titulosDe(dados.carteiras.filter((k) => !k.simulada)); // a garantia é por pessoa, não por carteira
+  const monta = (reais: (v: number) => string) => riscos(nota, itens, titulos, hoje(), reais, CLASSES, doFgc), { achados, emOrdem } = monta(privado ? () => "R$ ••••" : (v) => preco(Math.round(v * 100) / 100)), abertos = monta((v) => preco(Math.round(v * 100) / 100)).achados;
   const fortes = achados.filter((r) => r.nivel === "alto").length;
   return (
     <Pagina titulo={titulo} area="/beeai" topo={<>
