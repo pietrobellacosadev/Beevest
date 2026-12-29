@@ -1,11 +1,13 @@
-import type { D1Database } from "@cloudflare/workers-types";
+import type { D1Database, RateLimit } from "@cloudflare/workers-types";
 import { type Context, Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
+import { type Correio, enviaCodigo } from "./email.ts";
 
-type Env = {
+type Env = Correio & {
   DB: D1Database;
+  LIMITE: RateLimit;
   GOOGLE_CLIENTE?: string;
   GOOGLE_SEGREDO?: string;
   /** Só os testes trocam estes dois, para um Google de mentira (.dev.vars.e2e). */
@@ -15,6 +17,8 @@ type Env = {
 type C = Context<{ Bindings: Env }>;
 
 const DIA = 86_400;
+const agora = () => Math.floor(Date.now() / 1000);
+const falha = (status: 400 | 429 | 503, erro: string) => new HTTPException(status, { res: Response.json({ erro }, { status }) });
 /** O nome `__Host-` faz o navegador recusar o cookie fora do endereço exato do site ou sem conexão segura. */
 const SO_NO_SERVIDOR = { path: "/", httpOnly: true, secure: true, sameSite: "Lax", prefix: "host" } as const;
 
@@ -32,11 +36,11 @@ app.onError((e, c) => {
   return c.json({ erro: "Algo deu errado. Tente de novo." }, 500);
 });
 
-const volta = (c: C) => new URL("/api/entrar/volta", c.req.url).href;
-const aviso = (c: C, qual: "cancelou" | "falhou" | "desligado") => c.redirect(`/conta?aviso=${qual}`);
+const volta = (c: C) => new URL("/api/google/volta", c.req.url).href;
+const aviso = (c: C, qual: "cancelou" | "falhou" | "desligado" | "codigo") => c.redirect(`/conta?aviso=${qual}`);
 
 /** Manda para a página do Google. O cookie guarda três sorteios que só este navegador tem, e a volta só vale se combinar com eles. */
-app.get("/api/entrar", async (c) => {
+app.get("/api/google", async (c) => {
   if (!c.env.GOOGLE_CLIENTE || !c.env.GOOGLE_SEGREDO) return aviso(c, "desligado");
   const [estado, nonce, prova] = [sorteia(), sorteia(), sorteia()];
   setCookie(c, "entrada", `${estado}.${nonce}.${prova}`, { ...SO_NO_SERVIDOR, maxAge: 600 });
@@ -46,29 +50,48 @@ app.get("/api/entrar", async (c) => {
   })}`);
 });
 
-app.get("/api/entrar/volta", async (c) => {
+app.get("/api/google/volta", async (c) => {
   const [estado, nonce, prova] = getCookie(c, "entrada", "host")?.split(".") ?? [];
   deleteCookie(c, "entrada", SO_NO_SERVIDOR);
   if (!estado || c.req.query("state") !== estado) return aviso(c, "falhou");
   if (c.req.query("error") === "access_denied") return aviso(c, "cancelou");
   try {
     const p = await quemEntrou(c, prova, nonce);
-    const agora = Math.floor(Date.now() / 1000), token = sorteia();
-    const { id } = (await c.env.DB.prepare(
-      `INSERT INTO usuario (google, nome, email, foto, criado_em) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (google) DO UPDATE SET nome = excluded.nome, email = excluded.email, foto = excluded.foto RETURNING id`,
-    ).bind(p.sub, p.name || p.email, p.email, p.picture ?? null, agora).first<{ id: number }>())!;
-    await c.env.DB.batch([
-      c.env.DB.prepare("DELETE FROM sessao WHERE vence_em <= ? OR hash = ?").bind(agora, await hash(getCookie(c, "sessao", "host") ?? "")),
-      c.env.DB.prepare("INSERT INTO sessao (hash, usuario_id, vence_em) VALUES (?, ?, ?)").bind(await hash(token), id, agora + 30 * DIA),
-    ]);
-    setCookie(c, "sessao", token, { ...SO_NO_SERVIDOR, maxAge: 30 * DIA });
+    const id = await contaDoGoogle(c.env.DB, p);
+    if (!id) return aviso(c, "codigo");
+    await abreSessao(c, id);
     return c.redirect("/conta");
   } catch (e) {
     console.error("Entrada com o Google:", String(e));
     return aviso(c, "falhou");
   }
 });
+
+async function abreSessao(c: C, usuario: number) {
+  const token = sorteia();
+  await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM sessao WHERE vence_em <= ? OR hash = ?").bind(agora(), await sessao(c)),
+    c.env.DB.prepare("INSERT INTO sessao (hash, usuario_id, vence_em) VALUES (?, ?, ?)").bind(await hash(token), usuario, agora() + 30 * DIA),
+  ]);
+  setCookie(c, "sessao", token, { ...SO_NO_SERVIDOR, maxAge: 30 * DIA });
+}
+
+/** Quem já entrou com este Google, ou a conta criada antes com o mesmo e-mail. Sem retorno, a pessoa precisa provar o e-mail pelo código. */
+async function contaDoGoogle(db: D1Database, { sub, email, name = null, picture = null, hd }: Google) {
+  const conhecida = await db.prepare(
+    `UPDATE usuario SET nome = ?2, foto = ?3, email = iif(EXISTS (SELECT 1 FROM usuario outra WHERE outra.email = ?4 AND outra.id <> usuario.id), email, ?4)
+     WHERE google = ?1 RETURNING id`,
+  ).bind(sub, name, picture, email).first<number>("id");
+  if (conhecida) return conhecida;
+  // Fora do Gmail e das empresas no Google, ele conferiu o e-mail só no dia em que a conta de lá foi criada: é pouco para abrir uma conta que já existe aqui.
+  const dono = email.endsWith("@gmail.com") || !!hd;
+  return db.prepare(
+    `INSERT INTO usuario (google, nome, foto, email, criado_em) VALUES (?1, ?2, ?3, ?4, ?5)
+     ON CONFLICT (email) DO UPDATE SET google = ?1, nome = ?2, foto = ?3 WHERE ?6 AND usuario.google IS NULL RETURNING id`,
+  ).bind(sub, name, picture, email, agora(), dono ? 1 : 0).first<number>("id");
+}
+
+type Google = { iss: string; aud: string; exp: number; nonce: string; sub: string; email: string; email_verified: boolean; hd?: string; name?: string | null; picture?: string | null };
 
 /** Troca o código por quem a pessoa é. A resposta vem direto do Google, por conexão segura: por isso basta conferir os campos, sem a assinatura. */
 async function quemEntrou(c: C, prova: string, nonce: string) {
@@ -79,10 +102,57 @@ async function quemEntrou(c: C, prova: string, nonce: string) {
   if (!r.ok) throw new Error(`o Google respondeu ${r.status}`);
   const { id_token } = await r.json() as { id_token: string };
   const meio = atob(id_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"));
-  const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(meio, (l) => l.charCodeAt(0)))) as { iss: string; aud: string; exp: number; nonce: string; sub: string; email: string; name?: string; picture?: string };
-  if (!/^(https:\/\/)?accounts\.google\.com$/.test(p.iss) || p.aud !== c.env.GOOGLE_CLIENTE || p.exp * 1000 < Date.now() || p.nonce !== nonce || !p.sub || !p.email) throw new Error("a identificação não confere");
-  return p;
+  const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(meio, (l) => l.charCodeAt(0)))) as Google;
+  if (!/^(https:\/\/)?accounts\.google\.com$/.test(p.iss) || p.aud !== c.env.GOOGLE_CLIENTE || p.exp * 1000 < Date.now() || p.nonce !== nonce || !p.sub || !p.email || p.email_verified !== true) throw new Error("a identificação não confere");
+  return { ...p, email: p.email.toLowerCase() };
 }
+
+/** Os 6 números chegam por e-mail e só valem no navegador que pediu: o cookie guarda o sorteio que falta para conferir. */
+app.post("/api/codigo", async (c) => {
+  const { email: escrito } = await c.req.json<{ email?: unknown }>().catch(() => ({ email: "" }));
+  const email = String(escrito ?? "").trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(email)) throw falha(400, "Confira o e-mail digitado.");
+  const semCorreio = !c.env.RESEND_SEGREDO;
+  if (semCorreio && !import.meta.env.DEV) throw falha(503, "O envio de códigos ainda não foi configurado neste site.");
+  const { success } = await c.env.LIMITE.limit({ key: c.req.header("cf-connecting-ip") ?? "local" });
+  if (!success) throw falha(429, "Muitos pedidos seguidos. Espere um minuto e tente de novo.");
+
+  const db = c.env.DB, pedido = sorteia(), codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+  await db.prepare("DELETE FROM codigo WHERE criado_em <= ?").bind(agora() - 3600).run();
+  // Contar e gravar no mesmo comando impede que pedidos ao mesmo tempo furem o limite.
+  const { meta } = await db.prepare(
+    "INSERT INTO codigo (pedido, email, hash, criado_em) SELECT ?1, ?2, ?3, ?4 WHERE (SELECT count(*) FROM codigo WHERE email = ?2) < 5",
+  ).bind(await hash(pedido), email, await hash(pedido + codigo), agora()).run();
+  if (!meta.changes) throw falha(429, "Você já pediu 5 códigos. Espere uma hora para pedir outro.");
+  if (!semCorreio)
+    try {
+      await enviaCodigo(c.env, new URL(c.req.url).origin, email, codigo);
+    } catch (e) {
+      console.error("Resend:", String(e));
+      await db.prepare("DELETE FROM codigo WHERE pedido = ?").bind(await hash(pedido)).run(); // não saiu: não conta no limite
+      throw falha(503, "Não deu para enviar o e-mail agora. Tente de novo em alguns minutos.");
+    }
+  setCookie(c, "pedido", pedido, { ...SO_NO_SERVIDOR, maxAge: 600 });
+  // Sem o Resend, o código aparece na tela, só no `npm run dev`: ao compilar, DEV vira `false` e isto some do site publicado.
+  return c.json(import.meta.env.DEV && semCorreio ? { codigo } : {});
+});
+
+app.post("/api/entrar", async (c) => {
+  const { codigo } = await c.req.json<{ codigo?: unknown }>().catch(() => ({ codigo: "" }));
+  const db = c.env.DB, pedido = getCookie(c, "pedido", "host") ?? "";
+  // Cada chamada gasta uma das 5 tentativas, antes de conferir.
+  const guardado = await db.prepare("UPDATE codigo SET tentativas = tentativas + 1 WHERE pedido = ? AND tentativas < 5 AND criado_em > ? RETURNING email, hash")
+    .bind(await hash(pedido), agora() - 600).first<{ email: string; hash: string }>();
+  if (!guardado) throw falha(400, "Este código venceu. Peça outro.");
+  if (guardado.hash !== await hash(pedido + String(codigo))) throw falha(400, "Código errado. Confira no e-mail.");
+  const [conta] = await db.batch<{ id: number }>([
+    db.prepare("INSERT INTO usuario (email, criado_em) VALUES (?, ?) ON CONFLICT (email) DO UPDATE SET email = excluded.email RETURNING id").bind(guardado.email, agora()),
+    db.prepare("DELETE FROM codigo WHERE email = ?").bind(guardado.email),
+  ]);
+  await abreSessao(c, conta.results[0].id);
+  deleteCookie(c, "pedido", SO_NO_SERVIDOR);
+  return c.body(null, 204);
+});
 
 /** Só o hash fica no banco: quem lesse a tabela não conseguiria entrar na conta de ninguém. */
 const sessao = async (c: C) => hash(getCookie(c, "sessao", "host") ?? "");
@@ -99,7 +169,11 @@ app.post("/api/sair", async (c) => {
 
 /** Tudo o que é da pessoa aponta para `usuario` com ON DELETE CASCADE: apagar a linha dela apaga o resto, em todos os aparelhos. */
 app.delete("/api/conta", async (c) => {
-  await c.env.DB.prepare("DELETE FROM usuario WHERE id = (SELECT usuario_id FROM sessao WHERE hash = ? AND vence_em > unixepoch())").bind(await sessao(c)).run();
+  const db = c.env.DB, DONO = "(SELECT usuario_id FROM sessao WHERE hash = ? AND vence_em > unixepoch())", quem = await sessao(c);
+  await db.batch([
+    db.prepare(`DELETE FROM codigo WHERE email = (SELECT email FROM usuario WHERE id = ${DONO})`).bind(quem),
+    db.prepare(`DELETE FROM usuario WHERE id = ${DONO}`).bind(quem),
+  ]);
   deleteCookie(c, "sessao", SO_NO_SERVIDOR);
   return c.body(null, 204);
 });

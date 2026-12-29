@@ -6,11 +6,19 @@
   "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
   // O database_id verdadeiro vem do `wrangler d1 create beevest`, na hora de publicar.
   "d1_databases": [{ "binding": "DB", "database_name": "beevest", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "db/migrations" }],
+  // Códigos por e-mail: no máximo 5 pedidos por minuto de cada endereço de internet.
+  "ratelimits": [{ "name": "LIMITE", "namespace_id": "1", "simple": { "limit": 5, "period": 60 } }],
+  // Quem assina o e-mail. O endereço de teste do Resend só entrega para o dono da conta de lá; para os outros, precisa de um domínio confirmado.
+  "vars": { "REMETENTE": "Beevest <onboarding@resend.dev>" },
   // Guarda os erros, sem registrar cada visita: o registro da Cloudflare teria o endereço de internet da pessoa.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
-  // GOOGLE_CLIENTE e GOOGLE_SEGREDO ficam no .dev.vars deste computador e, no site publicado, em `wrangler secret put`. Nunca aqui.
+  // GOOGLE_CLIENTE, GOOGLE_SEGREDO e RESEND_SEGREDO ficam no .dev.vars deste computador e, no site publicado, em `wrangler secret put`. Nunca aqui.
   "env": {
-    // Os testes têm um banco só deles e um Google de mentira (.dev.vars.e2e).
-    "e2e": { "d1_databases": [{ "binding": "DB", "database_name": "beevest-e2e", "database_id": "00000000-0000-0000-0000-0000000000e2", "migrations_dir": "db/migrations" }] }
+    // Os testes têm um banco só deles e um Google e um Resend de mentira (.dev.vars.e2e).
+    "e2e": {
+      "d1_databases": [{ "binding": "DB", "database_name": "beevest-e2e", "database_id": "00000000-0000-0000-0000-0000000000e2", "migrations_dir": "db/migrations" }],
+      "ratelimits": [{ "name": "LIMITE", "namespace_id": "2", "simple": { "limit": 1000, "period": 60 } }],
+      "vars": { "REMETENTE": "Beevest <teste@exemplo.com>" }
+    }
   }
 }

@@ -1,9 +1,9 @@
 -- Datas em segundos. Toda tabela com dados da pessoa aponta para `usuario` com ON DELETE CASCADE: é isso que faz "Excluir a conta" apagar tudo.
 CREATE TABLE usuario (
   id INTEGER PRIMARY KEY,
-  google TEXT NOT NULL UNIQUE, -- o número da conta no Google: o e-mail pode mudar, ele não
-  nome TEXT NOT NULL,
-  email TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE, -- sempre em minúsculas
+  google TEXT UNIQUE, -- o número da conta no Google: o e-mail pode mudar, ele não. Vazio em quem só entrou com o código
+  nome TEXT,
   foto TEXT,
   criado_em INTEGER NOT NULL
 );
@@ -14,3 +14,13 @@ CREATE TABLE sessao (
   vence_em INTEGER NOT NULL
 );
 CREATE INDEX sessao_usuario ON sessao (usuario_id);
+
+-- Os códigos enviados por e-mail. Some da tabela depois de uma hora: até lá, serve para contar quantos a pessoa pediu.
+CREATE TABLE codigo (
+  pedido TEXT PRIMARY KEY, -- hash do sorteio que fica no navegador de quem pediu
+  email TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  tentativas INTEGER NOT NULL DEFAULT 0,
+  criado_em INTEGER NOT NULL
+);
+CREATE INDEX codigo_email ON codigo (email);

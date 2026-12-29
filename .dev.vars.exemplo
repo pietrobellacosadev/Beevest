@@ -1,3 +1,4 @@
-# Copie este arquivo para .dev.vars e preencha com a credencial criada no Google Cloud (passo a passo no README).
+# Copie este arquivo para .dev.vars e preencha o que for usar (passo a passo no README).
 GOOGLE_CLIENTE=""
 GOOGLE_SEGREDO=""
+RESEND_SEGREDO=""
