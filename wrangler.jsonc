@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "beevest",
+  "compatibility_date": "2026-12-01",
+  "main": "./worker/index.ts",
+  "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  // O database_id verdadeiro vem do `wrangler d1 create beevest`, na hora de publicar.
+  "d1_databases": [{ "binding": "DB", "database_name": "beevest", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "db/migrations" }],
+  // Guarda os erros, sem registrar cada visita: o registro da Cloudflare teria o endereço de internet da pessoa.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  // GOOGLE_CLIENTE e GOOGLE_SEGREDO ficam no .dev.vars deste computador e, no site publicado, em `wrangler secret put`. Nunca aqui.
+  "env": {
+    // Os testes têm um banco só deles e um Google de mentira (.dev.vars.e2e).
+    "e2e": { "d1_databases": [{ "binding": "DB", "database_name": "beevest-e2e", "database_id": "00000000-0000-0000-0000-0000000000e2", "migrations_dir": "db/migrations" }] }
+  }
+}

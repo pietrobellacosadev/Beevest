@@ -1,3 +1,4 @@
+import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { createElement } from "react";
@@ -33,7 +34,7 @@ const abertura: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [ajustaGlisse, abertura, react(), tailwindcss()],
+  plugins: [ajustaGlisse, abertura, react(), tailwindcss(), cloudflare()],
   server: { port: 5177, strictPort: true },
   preview: { port: 4177, strictPort: true },
 });

@@ -8,7 +8,7 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener("fetch", (e) => {
   const { origin, pathname } = new URL(e.request.url);
-  if (e.request.method !== "GET" || origin !== location.origin) return;
+  if (e.request.method !== "GET" || origin !== location.origin || pathname.startsWith("/api/")) return;
   if (e.request.mode === "navigate") e.respondWith(daRede(e.request)); // toda página do site é o mesmo arquivo
   else if (pathname.startsWith("/assets/")) e.respondWith(daCaixa(e.request));
 });
