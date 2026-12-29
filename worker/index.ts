@@ -1,30 +1,18 @@
-import type { D1Database, RateLimit } from "@cloudflare/workers-types";
-import { type Context, Hono } from "hono";
+import type { D1Database } from "@cloudflare/workers-types";
+import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
-import { type Correio, enviaCodigo } from "./email.ts";
-
-type Env = Correio & {
-  DB: D1Database;
-  LIMITE: RateLimit;
-  GOOGLE_CLIENTE?: string;
-  GOOGLE_SEGREDO?: string;
-  /** Só os testes trocam estes dois, para um Google de mentira (.dev.vars.e2e). */
-  GOOGLE_ENTRADA?: string;
-  GOOGLE_TROCA?: string;
-};
-type C = Context<{ Bindings: Env }>;
+import { base64url, type C, type Env, falha, hash, sessao } from "./base.ts";
+import { carteiras } from "./carteiras.ts";
+import { enviaCodigo } from "./email.ts";
 
 const DIA = 86_400;
 const agora = () => Math.floor(Date.now() / 1000);
-const falha = (status: 400 | 409 | 429 | 503, erro: string) => new HTTPException(status, { res: Response.json({ erro }, { status }) });
 /** O nome `__Host-` faz o navegador recusar o cookie fora do endereço exato do site ou sem conexão segura. */
 const SO_NO_SERVIDOR = { path: "/", httpOnly: true, secure: true, sameSite: "Lax", prefix: "host" } as const;
 
-const base64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 const sorteia = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
-const hash = async (t: string) => base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))));
 
 const app = new Hono<{ Bindings: Env }>();
 app.use(async (c, next) => { await next(); c.header("Cache-Control", "no-store"); });
@@ -197,9 +185,6 @@ app.post("/api/entrar", async (c) => {
   return c.body(null, 204);
 });
 
-/** Só o hash fica no banco: quem lesse a tabela não conseguiria entrar na conta de ninguém. */
-const sessao = async (c: C) => hash(getCookie(c, "sessao", "host") ?? "");
-
 /** A conta aberta neste navegador, se for a do e-mail que está na tela: em outra aba, a pessoa pode ter saído ou entrado em outra. */
 const DONO = "(SELECT id FROM usuario JOIN sessao ON usuario_id = id WHERE hash = ? AND vence_em > unixepoch() AND email = ?)";
 
@@ -237,5 +222,7 @@ app.delete("/api/conta", async (c) => {
   deleteCookie(c, "sessao", SO_NO_SERVIDOR);
   return c.body(null, 204);
 });
+
+app.route("/api", carteiras);
 
 export default app;
