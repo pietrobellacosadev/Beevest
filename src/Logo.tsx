@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type AnimationEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 /** Cada parte que se move é um <svg> próprio, empilhado: o navegador só anima com leveza uma camada inteira, nunca um pedaço de dentro do desenho.
     Asas e "vest" seguem a cor do texto: brancos no escuro, azul-marinho no claro, onde o branco sumiria. */
@@ -25,22 +25,26 @@ const pilha = (camadas: Camada[], x: number, y: number, largura: number, altura:
     <svg key={i} viewBox={[x, y, largura, altura].join(" ")} aria-hidden className={`${nome} absolute inset-0 size-full overflow-visible`} style={{ transformOrigin: `${((eixo[0] - x) / largura) * 100}% ${((eixo[1] - y) / altura) * 100}%` }}>{desenho}</svg>
   ));
 
-/** A montagem (no estilo.css) começa no index.html, antes do programa. A cópia que o React desenha acerta o relógio pela que já está na tela e continua do mesmo ponto. */
+/** A montagem (no estilo.css) começa no index.html, antes do programa. A cópia que o React desenha acerta o relógio pela que já está na tela e continua do mesmo ponto.
+    O relógio é o do voo, que acaba por último: a parte que já parou não diz quando começou, e a asa também se mexe com o mouse. */
 function useMontagem() {
   const ref = useRef<HTMLSpanElement>(null);
-  const [inicio] = useState(() => globalThis.document?.querySelector(".abelha .fundo")?.getAnimations()[0]?.startTime);
+  const [inicio] = useState(() => globalThis.document?.querySelector(".abelha .voo")?.getAnimations()[0]?.startTime);
   useLayoutEffect(() => {
     for (const a of ref.current!.getAnimations({ subtree: true })) a.startTime = inicio ?? 0; // já se montou, ou o aparelho está ocupado demais para dizer quando começou: conta desde a abertura da página
   }, []);
   return ref;
 }
 
+/** Tirar o mouse no meio da batida não a corta: a classe segura a animação até o fim. */
+const batida = (e: AnimationEvent<HTMLElement>) => { if (e.animationName === "bate") e.currentTarget.classList.toggle("batendo", e.type === "animationstart"); };
+
 export const Abelha = ({ className = "" }: { className?: string }) => (
-  <span ref={useMontagem()} className={`abelha relative block aspect-[992/956] ${className}`}><span className="voo absolute inset-0">{pilha(ABELHA, 30, 30, 992, 956)}</span></span>
+  <span ref={useMontagem()} onAnimationStart={batida} onAnimationEnd={batida} className={`abelha relative block aspect-[992/956] ${className}`}><span className="voo absolute inset-0">{pilha(ABELHA, 30, 30, 992, 956)}</span></span>
 );
 
 export const Logo = ({ className = "" }: { className?: string }) => (
-  <span ref={useMontagem()} className={`abelha logo relative block aspect-[1566/476] ${className}`}>
+  <span ref={useMontagem()} onAnimationStart={batida} onAnimationEnd={batida} className={`abelha logo relative block aspect-[1566/476] ${className}`}>
     <span className="voo absolute inset-0">{pilha(ABELHA, 32, 32, 3132, 952)}</span>
     {pilha(NOME, 32, 32, 3132, 952)}
   </span>
