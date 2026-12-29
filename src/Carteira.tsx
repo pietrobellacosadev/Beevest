@@ -1,8 +1,9 @@
 import { Button, Dialog, Menu, Modal } from "glisse";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import { type Ativo, avalia, diaBr, hoje, type Movimentacao, quantos } from "../motor/carteira.ts";
+import { type Ativo, avalia, diaBr, hoje, type Movimentacao, nomeDe, quantos } from "../motor/carteira.ts";
 import { faltaRegistrar } from "../motor/evolucao.ts";
+import { ehTitulo } from "../motor/rendafixa.ts";
 import { doAtivo } from "./areas.ts";
 import { useHistorico } from "./busca.ts";
 import { type Carteira as Dados, excluiCarteira, excluiMovimentacao, renomeiaCarteira } from "./carteiras.ts";
@@ -10,7 +11,7 @@ import { ComCarteiras } from "./Carteiras.tsx";
 import { Flor } from "./Colmeia.tsx";
 import { Lados } from "./Inicio.tsx";
 import { Movimento, NOMES } from "./Movimento.tsx";
-import { CAMPO, Dinheiro, Erro, Icone, MostraMais, type NomeDoIcone, POR_VEZ, preco, Quantos, Resultado, tamanho, useAcao } from "./ui.tsx";
+import { DeQuinze, CAMPO, Dinheiro, Erro, Icone, MostraMais, type NomeDoIcone, POR_VEZ, preco, Quantos, Resultado, tamanho, useAcao } from "./ui.tsx";
 
 export function Carteira() {
   const id = Number(useParams().id);
@@ -26,11 +27,11 @@ export function Carteira() {
 
 type Janela = { qual: "movimento"; inicial: Partial<Movimentacao> } | { qual: "apagar"; mov: Movimentacao } | { qual: "renomear" } | { qual: "excluir" };
 const ICONES: Record<Movimentacao["tipo"], NomeDoIcone> = { compra: "mais", venda: "trocas", aporte: "baixar", resgate: "sair", desdobramento: "replay" };
-const TIPOS: Record<string, string> = { acao: "Ação", fii: "FII", fiagro: "Fiagro", etf: "ETF", bdr: "BDR", fundo: "Fundo", cripto: "Cripto", tesouro: "Tesouro" };
+const TIPOS: Record<string, string> = { acao: "Ação", fii: "FII", fiagro: "Fiagro", etf: "ETF", bdr: "BDR", fundo: "Fundo", cripto: "Cripto", tesouro: "Tesouro", rendafixa: "Renda fixa" };
 
 const EVENTOS: Record<string, string> = { desdobramento: "desdobramento", grupamento: "grupamento", bonificacao: "bonificação" };
 
-const curto = (codigo: string, ativos: Record<string, Ativo>) => (ativos[codigo].tipo === "tesouro" ? ativos[codigo].nome : codigo);
+const curto = (codigo: string, ativos: Record<string, Ativo>) => nomeDe(ativos[codigo]);
 
 function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, Ativo> }) {
   const [janela, setJanela] = useState<Janela>();
@@ -42,7 +43,7 @@ function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, 
   const janelas = <>
     {janela?.qual === "movimento" && <Movimento carteira={carteira} ativos={ativos} inicial={janela.inicial} fecha={fecha} />}
     {janela?.qual === "renomear" && <Renomear carteira={carteira} fecha={fecha} />}
-    {janela?.qual === "excluir" && <Apagar titulo={`Excluir “${nome}”?`} texto={`${movimentacoes.length ? `${movimentacoes.length === 1 ? "A movimentação dela é apagada" : `As ${movimentacoes.length} movimentações dela são apagadas`} junto. ` : ""}Não dá para desfazer.`} botao="Excluir carteira" acao={() => excluiCarteira(id)} fecha={fecha} />}
+    {janela?.qual === "excluir" && <Apagar titulo={`Excluir “${nome}”?`} texto={`${movimentacoes.length ? `${movimentacoes.length === 1 ? "A movimentação dela é apagada" : `As ${movimentacoes.length} movimentações dela são apagadas`} junto${carteira.titulos.length ? ", com os títulos de renda fixa" : ""}. ` : ""}Não dá para desfazer.`} botao="Excluir carteira" acao={() => excluiCarteira(id)} fecha={fecha} />}
     {janela?.qual === "apagar" && <Apagar titulo="Excluir esta movimentação?" texto={`${NOMES[janela.mov.tipo]}${janela.mov.codigo ? ` de ${curto(janela.mov.codigo, ativos)}` : ""} em ${diaBr(janela.mov.data)}. As contas da carteira são refeitas sem ela.`} botao="Excluir" acao={() => excluiMovimentacao(id, janela.mov.id)} fecha={fecha} />}
   </>;
 
@@ -108,36 +109,36 @@ function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, 
       <section className="painel xl:col-span-2">
         <h2>Investimentos</h2>
         {!itens.length && <p className="mt-2 text-suave">Nenhum ativo na carteira agora.</p>}
-        <ul className="mt-2 divide-y divide-linha">
-          {itens.map(({ codigo, ativo, quantidade, custo: pago, valor, lucro: ganho }) => (
+        <DeQuinze itens={itens} className="divide-y divide-linha">
+          {({ codigo, ativo, quantidade, custo: pago, valor, lucro: ganho }) => (
             <li key={codigo} className="ativo">
-              <div className="min-w-0"><h3 className="leading-tight font-bold"><Link to={doAtivo(codigo)}>{curto(codigo, ativos)}</Link></h3><p className="truncate text-[0.9375rem] leading-snug text-suave">{TIPOS[ativo.tipo]}{ativo.tipo !== "tesouro" && ` · ${ativo.nome}`}</p></div>
-              <dl className="detalhes">
+              <div className="min-w-0"><h3 className="leading-tight font-bold"><Link to={ehTitulo(codigo) ? `${doAtivo(codigo)}?carteira=${id}` : doAtivo(codigo)}>{curto(codigo, ativos)}</Link></h3><p className="truncate text-[0.9375rem] leading-snug text-suave">{TIPOS[ativo.tipo]}{nomeDe(ativo) === codigo && ` · ${ativo.nome}`}</p></div>
+              {ehTitulo(codigo) ? <dl className="detalhes"><div><dt>Aplicado</dt><dd><Dinheiro valor={pago} /></dd></div><div><dt>Vencimento</dt><dd>{diaBr(ativo.vencimento!)}</dd></div></dl> : <dl className="detalhes">
                 <div><dt>Quantidade</dt><dd><Quantos n={quantidade} /></dd></div>
                 <div><dt>Preço médio</dt><dd><Dinheiro cada valor={pago / quantidade} /></dd></div>
                 <div><dt>Em {diaBr(ativo.data).slice(0, ativo.data.slice(0, 4) === String(new Date().getFullYear()) ? 5 : 10)}</dt><dd className="tabular-nums">{preco(ativo.valor)}</dd></div>
-              </dl>
+              </dl>}
               <div className="text-right"><p className="font-bold"><Dinheiro valor={valor} /></p><p className="text-[0.9375rem] leading-snug"><Resultado lucro={ganho} custo={pago} /></p></div>
-              <Opcoes nome={curto(codigo, ativos)} itens={[
+              {!ehTitulo(codigo) && <Opcoes nome={curto(codigo, ativos)} itens={[
                 { label: "Comprar mais", icon: <Icone nome="mais" />, onSelect: () => registra({ tipo: "compra", codigo }) },
                 { label: "Vender", icon: <Icone nome="trocas" />, onSelect: () => registra({ tipo: "venda", codigo }) },
                 { label: "Desdobramento", icon: <Icone nome="replay" />, onSelect: () => registra({ tipo: "desdobramento", codigo }) },
-              ]} />
+              ]} />}
             </li>
-          ))}
-        </ul>
-        {!!itens.length && <p className="mt-auto pt-4 text-[0.9375rem] leading-snug text-suave">Preços de fechamento. Os dividendos e o que já foi vendido estão em Resultados.</p>}
+          )}
+        </DeQuinze>
+        {!!itens.length && <p className="mt-auto pt-4 text-[0.9375rem] leading-snug text-suave">Preços de fechamento, e a renda fixa antes do imposto. Os dividendos e o que já foi vendido estão em Resultados.</p>}
       </section>
 
-      <Historico movimentacoes={movimentacoes} ativos={ativos} corrige={(m) => registra(m)} apaga={(mov) => setJanela({ qual: "apagar", mov })} />
+      <Historico id={id} movimentacoes={movimentacoes} ativos={ativos} corrige={(m) => registra(m)} apaga={(mov) => setJanela({ qual: "apagar", mov })} />
       {janelas}
     </div>
   );
 }
 
-const Opcoes = ({ nome, itens }: { nome: string; itens: Parameters<typeof Menu>[0]["items"] }) => <Menu className="tres-pontos" align="end" aria-label={`Opções de ${nome}`} items={itens} />;
+export const Opcoes = ({ nome, itens }: { nome: string; itens: Parameters<typeof Menu>[0]["items"] }) => <Menu className="tres-pontos" align="end" aria-label={`Opções de ${nome}`} items={itens} />;
 
-function Historico({ movimentacoes, ativos, corrige, apaga }: { movimentacoes: Movimentacao[]; ativos: Record<string, Ativo>; corrige: (m: Movimentacao) => void; apaga: (m: Movimentacao) => void }) {
+function Historico({ id, movimentacoes, ativos, corrige, apaga }: { id: number; movimentacoes: Movimentacao[]; ativos: Record<string, Ativo>; corrige: (m: Movimentacao) => void; apaga: (m: Movimentacao) => void }) {
   const [quantas, setQuantas] = useState(POR_VEZ);
   const lista = movimentacoes.toSorted((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
   return (
@@ -149,15 +150,15 @@ function Historico({ movimentacoes, ativos, corrige, apaga }: { movimentacoes: M
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ambar/15 text-destaque"><Icone nome={ICONES[m.tipo]} /></span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap justify-between gap-x-3 leading-tight">
-                <h3 className="font-bold">{m.codigo ? curto(m.codigo, ativos) : NOMES[m.tipo]}</h3>
+                <h3 className="font-bold">{m.id < 0 ? <Link to={`${doAtivo(m.codigo!)}?carteira=${id}`}>{curto(m.codigo!, ativos)}</Link> : m.codigo ? curto(m.codigo, ativos) : NOMES[m.tipo]}</h3>
                 {m.tipo !== "desdobramento" && <p className="font-semibold"><Dinheiro valor={m.quantidade * m.valor + (m.tipo === "venda" ? -m.taxas : m.taxas)} /></p>}
               </div>
-              <p className="mt-0.5 text-[0.9375rem] leading-snug text-suave">{m.codigo && `${NOMES[m.tipo]} · `}{diaBr(m.data)}{m.codigo && <> · {detalhe(m)}</>}</p>
+              <p className="mt-0.5 text-[0.9375rem] leading-snug text-suave">{m.codigo && `${m.id > 0 ? NOMES[m.tipo] : m.tipo === "compra" ? "Aplicação" : "Resgate"} · `}{diaBr(m.data)}{m.codigo && m.id > 0 && <> · {detalhe(m)}</>}</p>
             </div>
-            <Opcoes nome={`${NOMES[m.tipo]}${m.codigo ? ` de ${curto(m.codigo, ativos)}` : ""} em ${diaBr(m.data)}`} itens={[
+            {m.id > 0 && <Opcoes nome={`${NOMES[m.tipo]}${m.codigo ? ` de ${curto(m.codigo, ativos)}` : ""} em ${diaBr(m.data)}`} itens={[
               { label: "Corrigir", icon: <Icone nome="lapis" />, onSelect: () => corrige(m) },
               { label: "Excluir", icon: <Icone nome="lixeira" />, destructive: true, onSelect: () => apaga(m) },
-            ]} />
+            ]} />}
           </li>
         ))}
       </ul>
@@ -182,7 +183,7 @@ function Renomear({ carteira, fecha }: { carteira: Dados; fecha: () => void }) {
   );
 }
 
-function Apagar({ titulo, texto, botao, acao, fecha }: { titulo: string; texto: string; botao: string; acao: () => Promise<unknown>; fecha: () => void }) {
+export function Apagar({ titulo, texto, botao, acao, fecha }: { titulo: string; texto: string; botao: string; acao: () => Promise<unknown>; fecha: () => void }) {
   const { ocupado, erro, tenta } = useAcao();
   return (
     <Dialog

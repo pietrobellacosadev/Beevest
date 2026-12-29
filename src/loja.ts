@@ -3,13 +3,13 @@ import { pede, useConta } from "./conta.ts";
 
 /** `null` é quem ainda não entrou. */
 export type Estado<T> = T | null | "abrindo" | "falhou";
-/** Dados da pessoa que ficam no servidor, em `url`: a tela guarda a última cópia e a relê a cada mudança. */
-export function loja<T>(url: string) {
+/** Dados da pessoa que ficam no servidor, em `url`: a tela guarda a última cópia e a relê a cada mudança. `monta` prepara o que chegou. */
+export function loja<T, V = T>(url: string, monta: (veio: V) => T = (veio) => veio as unknown as T) {
   let estado: Estado<T> = "abrindo", dono = "";
   const ouvintes = new Set<() => void>();
   const muda = (novo: Estado<T>) => ((estado = novo), ouvintes.forEach((f) => f()));
   const busca = async () => {
-    const de = dono, dados: T = await (await pede(url)).json();
+    const de = dono, dados = monta(await (await pede(url)).json());
     if (de === dono) muda(dados); // a pessoa pode ter saído e entrado em outra conta enquanto a resposta vinha
   };
   const abre = () => {

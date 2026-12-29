@@ -305,7 +305,7 @@ test("excluir a conta leva as carteiras junto", async ({ page }) => {
   await cria(page, "Corretora", [{}]);
   expect((await page.request.delete("/api/conta", { data: { email } })).status()).toBe(204);
   await comConta(page, email);
-  expect(await (await page.request.get("/api/carteiras")).json()).toEqual({ carteiras: [], ativos: {} });
+  expect(await (await page.request.get("/api/carteiras")).json()).toEqual({ carteiras: [], ativos: {}, indices: [] });
 });
 
 test("sem internet, avisa e deixa tentar de novo", async ({ page }) => {
@@ -340,7 +340,7 @@ test("as telas cabem em qualquer janela, com nomes compridos, muitas carteiras e
     await expect(page.getByRole("link", { name: /Carteira 12/ })).toBeVisible();
     expect(await foraDosFavos(page), `${width}x${height}`).toEqual([]);
     const lugares = await page.locator(".casa:not(.vazio)").evaluateAll((es) => es.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + scrollY), r.left >= -1 && r.right <= innerWidth + 1]; }));
-    expect(new Set(lugares.map(String)).size, "uma em cada favo").toBe(18);
+    expect(new Set(lugares.map(String)).size, "uma em cada favo").toBe(21);
     expect(lugares.every(([, , dentro]) => dentro), `dentro da tela em ${width}px`).toBe(true);
     await page.goto(`/carteira/${milionaria}`);
     await expect(page.getByRole("heading", { name: "Investimentos" })).toBeVisible();

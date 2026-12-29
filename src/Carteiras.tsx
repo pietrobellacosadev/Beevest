@@ -35,6 +35,9 @@ export const Carteiras = () => (
 const FUNCOES = [
   { nome: "Resultados", icone: "grafico", para: "/carteira/resultados", onde: [2, 1] },
   { nome: "Replay", icone: "replay", para: "/carteira/replay", onde: [12, 1] },
+  { nome: "Dividendos", icone: "moedas", para: "/carteira/dividendos", onde: [2, 3] },
+  { nome: "Renda fixa", icone: "cadeado", para: "/carteira/renda-fixa", onde: [12, 3] },
+  { nome: "Score", icone: "medidor", para: "/carteira/score", onde: [1, 2] },
 ] as const;
 /** Onde cabe cada carteira. No computador, em volta da flor, começando pelos lados; no celular e no tablet, embaixo dela, três e duas por fileira. Daí em diante, fileiras inteiras. */
 const EM_VOLTA = [[3, 2], [11, 2], [4, 1], [10, 1], [4, 3], [10, 3]], PONTAS = [[2, 1], [12, 1], [2, 3], [12, 3], [1, 2], [13, 2]];

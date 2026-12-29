@@ -1,8 +1,9 @@
 import { Button, Combobox, Modal } from "glisse";
 import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type Ativo, diaBr, hoje, type Movimentacao, numero, resume, semAtivo, type Tipo } from "../motor/carteira.ts";
+import { ehTitulo } from "../motor/rendafixa.ts";
 import { buscaAtivos, type Carteira, gravaMovimentacao, precoNoDia } from "./carteiras.ts";
-import { CAMPO, Dinheiro, Erro, preco, Quantos, useAcao } from "./ui.tsx";
+import { CAMPO, Dinheiro, Erro, escreve, preco, Quantos, useAcao } from "./ui.tsx";
 
 export const NOMES: Record<Tipo, string> = { compra: "Compra", venda: "Venda", aporte: "Aporte", resgate: "Resgate", desdobramento: "Desdobramento" };
 const EXPLICA: Partial<Record<Tipo, string>> = {
@@ -10,7 +11,6 @@ const EXPLICA: Partial<Record<Tipo, string>> = {
   resgate: "Dinheiro que saiu da carteira para a sua conta.",
   desdobramento: "Quando a empresa troca cada ação por várias, ou junta várias em uma. O que você pagou não muda.",
 };
-const escreve = (n?: number) => (n === undefined ? "" : n.toLocaleString("pt-BR", { maximumFractionDigits: 20, useGrouping: false }));
 const rotulo = (a: Ativo) => (a.tipo === "tesouro" ? a.nome : `${a.codigo} · ${a.nome}`);
 
 /** O formulário de uma movimentação nova ou, se `inicial` já tem número, a correção dela. */
@@ -53,7 +53,7 @@ export function Movimento({ carteira, ativos, inicial, fecha }: { carteira: Cart
   // Quanto havia do ativo naquele dia, sem contar a própria movimentação que está sendo corrigida. O desdobramento vale antes das compras do dia.
   const tinha = useMemo(() => resume(carteira.movimentacoes.filter((m) => m.id !== inicial.id && (m.data < data || (m.data === data && (!desdobra || m.tipo === "desdobramento"))))), [carteira, data, desdobra, inicial.id]);
   const havia = tinha.posicoes.find((p) => p.codigo === codigo)?.quantidade ?? 0;
-  const dela = [...new Set(carteira.movimentacoes.flatMap((m) => m.codigo ?? []))].map((c) => ativos[c]);
+  const dela = [...new Set(carteira.movimentacoes.flatMap((m) => (m.codigo && !ehTitulo(m.codigo) ? [m.codigo] : [])))].map((c) => ativos[c]);
   const q = numero(quantidade), v = numero(valor), t = taxas.trim() ? numero(taxas) : 0;
   const total = q !== undefined && v !== undefined && t !== undefined ? q * v + (tipo === "venda" ? -t : t) : undefined;
 

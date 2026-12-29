@@ -3,13 +3,15 @@ export const TIPOS = ["compra", "venda", "aporte", "resgate", "desdobramento"] a
 export type Tipo = (typeof TIPOS)[number];
 /** O que cada campo quer dizer em cada tipo está em db/migrations/0004_carteiras.sql. */
 export type Movimentacao = { id: number; tipo: Tipo; codigo: string | null; data: string; quantidade: number; valor: number; taxas: number };
-export type Ativo = { codigo: string; tipo: string; nome: string; valor: number; data: string };
+export type Ativo = { codigo: string; tipo: string; nome: string; valor: number; data: string; vencimento?: string | null };
 export type Posicao = { codigo: string; quantidade: number; custo: number };
 
 export const semAtivo = (tipo: Tipo) => tipo === "aporte" || tipo === "resgate";
 /** O dia no Brasil: é o do pregão, e o mesmo para o aparelho e o servidor, onde quer que a pessoa esteja. */
 export const hoje = () => new Date().toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" });
 export const diaBr = (data: string) => data.split("-").reverse().join("/");
+/** Como um ativo aparece nas listas: os títulos têm nome, e o resto, código. */
+export const nomeDe = (a: Pick<Ativo, "codigo" | "tipo" | "nome">) => (a.tipo === "tesouro" || a.tipo === "rendafixa" ? a.nome : a.codigo);
 export const quantos = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 8 });
 /** 0,1 + 0,2 dá 0,30000000000000004: sem isto, vender tudo deixaria um farelo. */
 const semFarelo = (n: number) => Math.round(n * 1e8) / 1e8;
