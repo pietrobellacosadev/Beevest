@@ -4,8 +4,9 @@ import { Link, useNavigate } from "react-router";
 import { avalia } from "../motor/carteira.ts";
 import { Area } from "./Area.tsx";
 import { AREAS } from "./areas.ts";
-import { abreCarteiras, criaCarteira, type Dados, useCarteiras } from "./carteiras.ts";
+import { criaCarteira, type Dados, useCarteiras } from "./carteiras.ts";
 import { Favo, Flor } from "./Colmeia.tsx";
+import { abreConta } from "./conta.ts";
 import { Lados, TelaVazia } from "./Inicio.tsx";
 import { CAMPO, Dinheiro, Erro, Icone, Resultado, tamanho, useAcao } from "./ui.tsx";
 
@@ -18,7 +19,7 @@ export function ComCarteiras({ fora, children }: { fora: ReactNode; children: (d
   if (dados === "falhou") return (
     <TelaVazia titulo="Carteira">
       <p role="alert">Não deu para abrir suas carteiras. Confira a internet.</p>
-      <Button size="lg" variant="filled" tint="var(--color-noite)" className="mt-3 text-branco!" onClick={abreCarteiras}>Tentar de novo</Button>
+      <Button size="lg" variant="filled" tint="var(--color-noite)" className="mt-3 text-branco!" onClick={abreConta}>Tentar de novo</Button>
     </TelaVazia>
   );
   return children(dados);

@@ -18,7 +18,7 @@ export function Movimento({ carteira, ativos, inicial, fecha }: { carteira: Cart
   const [tipo, setTipo] = useState<Tipo>(inicial.tipo ?? "compra");
   const [ativo, setAtivo] = useState<Ativo | undefined>(inicial.codigo ? ativos[inicial.codigo] : undefined);
   const [data, setData] = useState(inicial.data ?? hoje());
-  const [quantidade, setQuantidade] = useState(escreve(inicial.quantidade));
+  const [quantidade, setQuantidade] = useState(inicial.tipo && semAtivo(inicial.tipo) ? "" : escreve(inicial.quantidade)); // no aporte, o banco guarda 1
   const [valor, setValor] = useState(escreve(inicial.valor));
   const [taxas, setTaxas] = useState(inicial.taxas ? escreve(inicial.taxas) : "");
   const [fechamento, setFechamento] = useState<{ valor: number; data: string } | null>(null);
@@ -42,9 +42,10 @@ export function Movimento({ carteira, ativos, inicial, fecha }: { carteira: Cart
   const troca = (novo: Tipo) => {
     // Preço, valor e "de cada" são o mesmo campo: o número de um não serve para o outro.
     if (semAtivo(novo) !== dinheiro || (novo === "desdobramento") !== desdobra) {
-      setValor("");
-      if (desdobra || novo === "desdobramento") setQuantidade("");
-      digitou.current = !!inicial.id;
+      const volta = !!inicial.id && novo === inicial.tipo; // de volta ao tipo que está sendo corrigido, voltam os números dele
+      setValor(volta ? escreve(inicial.valor) : "");
+      if (desdobra || novo === "desdobramento") setQuantidade(volta ? escreve(inicial.quantidade) : "");
+      digitou.current = volta;
     }
     setTipo(novo);
   };
@@ -114,10 +115,12 @@ function EscolheAtivo({ so, ativo, aoMudar }: { so?: Ativo[]; ativo?: Ativo; aoM
     return () => { vale = false; clearTimeout(espera); };
   }, [procura]);
   const lista = so ?? (procura ? achados : []), itens = ativo && !procura && !lista.some((a) => a.codigo === ativo.codigo) ? [...lista, ativo] : lista;
+  const andou = useRef(false); // com as setas, desde a última letra
   /** O Glisse marca a opção na hora em que a tecla é apertada, com a lista da busca anterior: sem isto, Enter escolheria outro ativo. */
   const aoTeclar = (e: KeyboardEvent<HTMLInputElement>) => {
     const campo = e.currentTarget, pronta = de === procura;
-    if (e.key !== "Enter" || !procura || (pronta && campo.getAttribute("aria-activedescendant"))) return;
+    if (e.key.startsWith("Arrow")) andou.current = pronta;
+    if (e.key !== "Enter" || !procura || (pronta && andou.current && campo.getAttribute("aria-activedescendant"))) return;
     e.preventDefault();
     if (pronta) document.getElementById(campo.getAttribute("aria-controls") ?? "")?.querySelector<HTMLElement>("[role=option]")?.click();
   };
@@ -126,7 +129,7 @@ function EscolheAtivo({ so, ativo, aoMudar }: { so?: Ativo[]; ativo?: Ativo; aoM
       <Combobox
         aria-label="Ativo" size="lg" onKeyDown={aoTeclar} placeholder={so ? "Escolha um da carteira" : "PETR4, HGLG11, Bitcoin, Tesouro…"} empty={so ? "Esta carteira ainda não tem ativos." : vazio}
         items={itens.map((a) => ({ value: a.codigo, label: rotulo(a) }))} value={ativo?.codigo ?? null} filter={so ? undefined : () => true}
-        inputValue={texto} onInputValueChange={setTexto} onValueChange={(c) => aoMudar(itens.find((a) => a.codigo === c))}
+        inputValue={texto} onInputValueChange={(t) => { andou.current = false; setTexto(t); }} onValueChange={(c) => aoMudar(itens.find((a) => a.codigo === c))}
       />
     </label>
   );

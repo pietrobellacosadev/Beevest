@@ -95,6 +95,18 @@ test("só com o teclado: Enter escolhe o que está escrito, e o preço acompanha
   await page.keyboard.press("Enter");
   await expect(ativo).toHaveValue("ITUB4 · ITAUUNIBANCO PN");
   await expect(preco, "sem cotação no dia, não fica o preço do outro").toHaveValue("");
+  // A lista de antes começava por outro que também está na nova.
+  await ativo.selectText();
+  await ativo.pressSequentially("xr");
+  await expect(page.getByRole("option")).toHaveText([/^XRPH11/, /^XRP ·/]);
+  await ativo.press("p");
+  await expect(page.getByRole("option").first()).toHaveText(/^XRP ·/);
+  await page.keyboard.press("Enter");
+  await expect(ativo).toHaveValue("XRP · XRP");
+  await ativo.selectText();
+  await ativo.pressSequentially("itub4");
+  await expect(page.getByRole("option")).toHaveText([/^ITUB4/]);
+  await page.keyboard.press("Enter");
   // Mais rápido que a busca: não escolhe nada errado nem envia.
   await ativo.selectText();
   await ativo.pressSequentially("hglg");
@@ -105,6 +117,21 @@ test("só com o teclado: Enter escolhe o que está escrito, e o preço acompanha
   await page.keyboard.press("Escape");
   await expect(form).toBeHidden();
   await expect(abrir, "o foco volta para quem abriu").toBeFocused();
+});
+
+test("ao corrigir, trocar o tipo por engano e voltar devolve os números", async ({ page }) => {
+  await comConta(page);
+  await abre(page, await cria(page, "Corretora", [{ quantidade: 70, valor: 29.5 }, { tipo: "aporte", codigo: null, quantidade: 1, valor: 500 }]));
+  const form = janela(page);
+  await opcao(page, /^Opções de Compra de PETR4 em/, "Corrigir");
+  await form.getByText("Desdobramento", { exact: true }).click();
+  await form.getByText("Compra", { exact: true }).click();
+  await expect(form.getByLabel("Quantidade")).toHaveValue("70");
+  await expect(form.getByLabel("Preço de cada")).toHaveValue("29,5");
+  await page.keyboard.press("Escape");
+  await opcao(page, /^Opções de Aporte em/, "Corrigir");
+  await form.getByText("Compra", { exact: true }).click();
+  await expect(form.getByLabel("Quantidade")).toHaveValue("");
 });
 
 test("trocar o tipo não leva o preço para a proporção do desdobramento nem para o aporte", async ({ page }) => {
@@ -295,10 +322,10 @@ test("excluir a conta leva as carteiras junto", async ({ page }) => {
 test("sem internet, avisa e deixa tentar de novo", async ({ page }) => {
   await comConta(page);
   const id = await cria(page, "Corretora", [{}]);
-  await page.route("**/api/carteiras", (rota) => rota.abort());
+  for (const url of ["**/api/carteiras", "**/api/conta"]) await page.route(url, (rota) => rota.abort());
   await page.goto("/carteira");
   await expect(page.getByRole("alert")).toContainText("Não deu para abrir suas carteiras");
-  await page.unroute("**/api/carteiras");
+  await page.unrouteAll();
   await page.getByRole("button", { name: "Tentar de novo" }).click();
   await page.getByRole("link", { name: /Corretora/ }).click();
   await expect(page).toHaveURL(`/carteira/${id}`);
