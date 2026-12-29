@@ -1,7 +1,9 @@
 import { Button, Dialog, Menu, Modal } from "glisse";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import { type Ativo, avalia, diaBr, type Movimentacao, quantos } from "../motor/carteira.ts";
+import { type Ativo, avalia, diaBr, hoje, type Movimentacao, quantos } from "../motor/carteira.ts";
+import { faltaRegistrar } from "../motor/evolucao.ts";
+import { useHistorico } from "./busca.ts";
 import { type Carteira as Dados, excluiCarteira, excluiMovimentacao, renomeiaCarteira } from "./carteiras.ts";
 import { ComCarteiras } from "./Carteiras.tsx";
 import { Flor } from "./Colmeia.tsx";
@@ -25,6 +27,8 @@ type Janela = { qual: "movimento"; inicial: Partial<Movimentacao> } | { qual: "a
 const ICONES: Record<Movimentacao["tipo"], NomeDoIcone> = { compra: "mais", venda: "trocas", aporte: "baixar", resgate: "sair", desdobramento: "replay" };
 const TIPOS: Record<string, string> = { acao: "Ação", fii: "FII", fiagro: "Fiagro", etf: "ETF", bdr: "BDR", fundo: "Fundo", cripto: "Cripto", tesouro: "Tesouro" };
 
+const EVENTOS: Record<string, string> = { desdobramento: "desdobramento", grupamento: "grupamento", bonificacao: "bonificação" };
+
 const curto = (codigo: string, ativos: Record<string, Ativo>) => (ativos[codigo].tipo === "tesouro" ? ativos[codigo].nome : codigo);
 
 function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, Ativo> }) {
@@ -33,6 +37,7 @@ function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, 
   const registra = (inicial: Partial<Movimentacao> = {}) => setJanela({ qual: "movimento", inicial });
   const { id, nome, simulada, movimentacoes } = carteira;
   useEffect(() => { document.title = `${nome} · Beevest`; }, [nome]);
+  const { dados: historico } = useHistorico(movimentacoes.flatMap((m) => m.codigo ?? []), Number(movimentacoes.reduce((d, m) => (m.data < d ? m.data : d), hoje()).slice(0, 4)) - 1);
   const janelas = <>
     {janela?.qual === "movimento" && <Movimento carteira={carteira} ativos={ativos} inicial={janela.inicial} fecha={fecha} />}
     {janela?.qual === "renomear" && <Renomear carteira={carteira} fecha={fecha} />}
@@ -59,6 +64,7 @@ function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, 
   );
 
   const { itens, caixa, custo, total, lucro } = avalia(movimentacoes, ativos);
+  const faltam = historico ? faltaRegistrar(movimentacoes, historico.eventos, hoje()) : [];
   return (
     <div className="malha area carteira">
       <section className="painel painel-mel xl:col-span-3">
@@ -83,6 +89,21 @@ function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, 
         </div>
       </section>
 
+      {!!faltam.length && (
+        <section className="painel aviso xl:col-span-3">
+          <h2 className="flex items-center gap-2 text-xl!"><Icone nome="alerta" className="size-6 shrink-0 text-destaque" />Falta registrar</h2>
+          <p className="mt-1 leading-snug">A bolsa mudou a quantidade destes papéis. Sem o registro, a conta da carteira fica errada.</p>
+          <ul className="mt-2 divide-y divide-linha">
+            {faltam.map((e) => (
+              <li key={e.codigo + e.data} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
+                <p className="leading-snug"><b>{e.codigo}</b>: {EVENTOS[e.tipo]} em {diaBr(e.dia)}. De cada {quantos(e.valor)}, passou a ter {quantos(e.vira)}.</p>
+                <Button size="lg" variant="filled" className="text-noite!" aria-label={`Registrar ${EVENTOS[e.tipo]} de ${e.codigo}`} onClick={() => registra({ tipo: "desdobramento", codigo: e.codigo, data: e.dia, quantidade: e.vira, valor: e.valor })}>Registrar</Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="painel xl:col-span-2">
         <h2>Investimentos</h2>
         {!itens.length && <p className="mt-2 text-suave">Nenhum ativo na carteira agora.</p>}
@@ -104,7 +125,7 @@ function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, 
             </li>
           ))}
         </ul>
-        {!!itens.length && <p className="mt-auto pt-4 text-[0.9375rem] leading-snug text-suave">Preços de fechamento. O resultado não inclui os dividendos.</p>}
+        {!!itens.length && <p className="mt-auto pt-4 text-[0.9375rem] leading-snug text-suave">Preços de fechamento. Os dividendos e o que já foi vendido estão em Resultados.</p>}
       </section>
 
       <Historico movimentacoes={movimentacoes} ativos={ativos} corrige={(m) => registra(m)} apaga={(mov) => setJanela({ qual: "apagar", mov })} />

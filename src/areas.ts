@@ -1,6 +1,7 @@
 import type { NomeDoIcone } from "./ui.tsx";
 
-export type Funcao = [nome: string, icone: NomeDoIcone, linha: string];
+/** Sem `para`, a função ainda não abriu. */
+export type Funcao = [nome: string, icone: NomeDoIcone, linha: string, para?: string];
 export type Area = { para: string; nome: string; icone: NomeDoIcone; frase: string; grupos: [titulo: string, funcoes: Funcao[]][] };
 /** As áreas do menu e o que cada uma reúne. */
 export const AREAS: Area[] = [
@@ -14,10 +15,10 @@ export const AREAS: Area[] = [
         ["Carteira virtual", "frasco", "Teste ideias sem dinheiro real."],
       ]],
       ["Seus resultados", [
-        ["Rentabilidade", "porcento", "Lucros, prejuízos e desempenho."],
+        ["Rentabilidade", "porcento", "Lucros, prejuízos e desempenho.", "/carteira/resultados"],
         ["Dividendos", "moedas", "O que já caiu e o que está previsto."],
-        ["Histórico patrimonial", "grafico", "Seu total ao longo do tempo."],
-        ["Replay financeiro", "replay", "A carteira em outra data."],
+        ["Histórico patrimonial", "grafico", "Seu total ao longo do tempo.", "/carteira/resultados"],
+        ["Replay financeiro", "replay", "A carteira em outra data.", "/carteira/replay"],
         ["Score da carteira", "medidor", "Uma nota para o equilíbrio dela."],
       ]],
     ],

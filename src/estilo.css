@@ -111,6 +111,32 @@
     .detalhes > div { @apply min-w-22 text-right; }
     .detalhes { @apply flex-nowrap; }
   }
+  /* Números em destaque, listas de contas, legendas e tabelas das páginas de resultado. */
+  .numeros { @apply flex flex-wrap gap-x-8 gap-y-3 *:flex *:flex-col-reverse; }
+  .numeros dd { @apply text-xl leading-tight font-bold; }
+  .linhas > div { @apply flex flex-wrap justify-between gap-x-4 border-b border-linha py-2.5 leading-snug; }
+  .linhas dd { @apply ml-auto font-semibold; }
+  .linhas > .total { @apply border-0 text-lg font-bold; }
+  .linhas > .total dd { @apply font-bold; }
+  .legenda { @apply flex flex-wrap gap-x-6 gap-y-1 text-[0.9375rem]; }
+  .legenda li { @apply flex items-center gap-2; }
+  .legenda .principal { @apply text-lg font-semibold; }
+  .tabela { @apply w-full border-collapse text-right text-[0.9375rem] leading-snug tabular-nums; }
+  .tabela :is(th, td) { @apply border-b border-linha px-2.5 py-2 whitespace-nowrap; }
+  .tabela thead th { @apply sticky top-0 z-10 bg-cartao font-semibold text-suave; }
+  .tabela :is(th:first-child, tbody th) { @apply sticky left-0 bg-cartao pl-0 text-left font-semibold; }
+  .tabela thead th:first-child { @apply z-20; }
+  .seletor { max-width: 100%; }
+  /* A visão geral, embaixo da colmeia do início. */
+  .painel-geral { @apply mx-auto mt-4 grid max-w-7xl gap-4 px-4 md:grid-cols-2 md:px-8 lg:mt-8; }
+  .painel-geral > * { @apply min-w-0; }
+  /* O replay: os controles acompanham a rolagem, acima das abas do celular. */
+  .controle { @apply sticky bottom-24 z-10 col-span-full mt-[calc(var(--c)*0.4)] w-[calc(100vw-2rem)] max-w-2xl justify-self-center md:bottom-6 lg:max-w-4xl; }
+  .controle .painel { @apply flex-row items-center gap-3 p-3 sm:px-4; }
+  .quieto { animation: none; }
+  .quieto .forma path { transition: none; }
+  .apagado { @apply opacity-45; }
+
   /* As janelas com formulário: o Glisse as desenha no tamanho de um programa de computador, com letra de 13 px. */
   .janela .lg-modal-card { --lg-surface: color-mix(in srgb, var(--color-cartao) 95%, transparent); font-size: 1rem; }
   .janela .lg-sheet-title { font-size: 1.125rem !important; line-height: 1.25 !important; }
@@ -123,6 +149,9 @@
   .ficha { @apply inline-flex min-h-11 cursor-pointer items-center rounded-full border border-linha px-4 font-semibold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-tinta; }
   .ficha:has(:checked) { @apply border-transparent bg-noite text-ambar; }
   :root[data-theme="dark"] .ficha:has(:checked) { @apply bg-ambar text-noite; }
+
+  .painel-mel .ficha { border-color: color-mix(in srgb, var(--color-noite) 35%, transparent); }
+  :root .painel-mel .ficha:has(:checked) { @apply border-transparent bg-noite text-ambar; }
 
   /* O lugar de cada carteira na colmeia vem de Carteiras.tsx, um para o celular e outro para o computador. */
   .casa { grid-column-start: var(--cx); grid-row-start: var(--cy); }

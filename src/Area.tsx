@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { Link } from "react-router";
 import type { Area as Dados } from "./areas.ts";
 import { Favo, Flor, Forma } from "./Colmeia.tsx";
 import { Icone, type NomeDoIcone } from "./ui.tsx";
@@ -24,12 +25,10 @@ const Paineis = ({ nome, icone, frase, grupos, aviso }: Props) => (
       <section key={titulo} className={`painel ${grupos.length === 1 ? "md:col-span-2" : ""}`}>
         <h2>{titulo}</h2>
         <ul className="mt-2 divide-y divide-linha">
-          {funcoes.map(([funcao, icone, linha]) => (
-            <li key={funcao} className="flex items-center gap-4 py-3 last:pb-0">
-              <Selo icone={icone} className="w-11" />
-              <div className="min-w-0"><h3 className="leading-tight font-semibold">{funcao}</h3><p className="mt-0.5 text-[0.9375rem] leading-snug text-suave">{linha}</p></div>
-            </li>
-          ))}
+          {funcoes.map(([funcao, icone, linha, para]) => {
+            const dentro = <><Selo icone={icone} className="w-11" /><div className="min-w-0 flex-1"><h3 className="leading-tight font-semibold">{funcao}</h3><p className="mt-0.5 text-[0.9375rem] leading-snug text-suave">{linha}</p></div></>, linhaDaLista = "flex items-center gap-4 py-3";
+            return <li key={funcao} className="last:-mb-3">{para ? <Link to={para} className={linhaDaLista}>{dentro}<Icone nome="volta" className="size-5 shrink-0 rotate-180 text-suave" /></Link> : <div className={linhaDaLista}>{dentro}</div>}</li>;
+          })}
         </ul>
       </section>
     ))}
@@ -60,10 +59,10 @@ function Colmeia({ nome, frase, grupos, aviso }: Props) {
       </Flor>
       <h2 className="sr-only">O que vai ter aqui</h2>
       <ul className="contents">
-        {funcoes.map(([funcao, icone, linha], i) => {
+        {funcoes.map(([funcao, icone, linha, para], i) => {
           const [x, y, par] = lugares[i];
           return (
-            <Favo key={funcao} forma={<Forma de={par ? "par" : "favo"} />} className={`funcao ${par ? "par" : ""} ${BRONZE[funcoes.length].includes(i) ? "bronze" : ""}`} style={lugar(x, y)}>
+            <Favo key={funcao} para={para} forma={<Forma de={par ? "par" : "favo"} />} className={`funcao ${par ? "par" : ""} ${BRONZE[funcoes.length].includes(i) ? "bronze" : ""}`} style={lugar(x, y)}>
               <Icone nome={icone} className="size-[calc(var(--c)*0.18)]" />
               <h3>{funcao}<small>{linha}</small></h3>
             </Favo>

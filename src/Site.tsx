@@ -14,6 +14,8 @@ import { useConta } from "./conta.ts";
 import { Inicio } from "./Inicio.tsx";
 import { Logo } from "./Logo.tsx";
 import { trocaPrivado, trocaTema, useEscuro, usePrivado } from "./preferencias.ts";
+import { Replay } from "./Replay.tsx";
+import { Resultados } from "./Resultados.tsx";
 import { Icone } from "./ui.tsx";
 
 /** A tela antiga sai para um lado e a nova entra pelo outro, na ordem das abas. */
@@ -22,14 +24,16 @@ const TELA = {
   fica: { opacity: 1, x: 0 },
   sai: (lado: number) => ({ opacity: 0, x: lado * -32, transition: { duration: 0.22, ease: "easeIn" as const } }),
 };
-const ordem = (tela: string) => { const i = ABAS.findIndex((a) => a.para === tela); return i >= 0 ? i : tela.startsWith("/carteira/") ? 1.5 : ABAS.length; }; // cada carteira fica logo depois da aba delas, e a conta, no fim
+const ordem = (tela: string) => { const i = ABAS.findIndex((a) => a.para === tela); const area = ABAS.findIndex((a) => a.para !== "/" && tela.startsWith(`${a.para}/`)); return i >= 0 ? i : area > 0 ? area + 0.5 : ABAS.length; }; // cada página fica logo depois da aba da área dela, e a conta, no fim
+
+const TITULOS: Record<string, string> = { "/conta": "Minha conta", "/carteira/resultados": "Resultados", "/carteira/replay": "Replay" };
 
 export function Site() {
   const endereco = useLocation(), { pathname } = endereco;
   const [atual, setAtual] = useState({ pathname, lado: 0 });
   if (atual.pathname !== pathname) setAtual({ pathname, lado: Math.sign(ordem(pathname) - ordem(atual.pathname)) });
   useEffect(() => {
-    const nome = pathname === "/conta" ? "Minha conta" : AREAS.find((a) => a.para === pathname)?.nome;
+    const nome = TITULOS[pathname] ?? AREAS.find((a) => a.para === pathname)?.nome;
     document.title = nome ? `${nome} · Beevest` : "Beevest";
   }, [pathname]);
   return (
@@ -50,6 +54,8 @@ export function Site() {
           <Routes location={endereco}>
             <Route index element={<Inicio />} />
             <Route path="/carteira" element={<Carteiras />} />
+            <Route path="/carteira/resultados" element={<Resultados />} />
+            <Route path="/carteira/replay" element={<Replay />} />
             <Route path="/carteira/:id" element={<Carteira />} />
             {AREAS.filter((a) => a.para !== "/carteira").map((a) => <Route key={a.para} path={a.para} element={<Area {...a} />} />)}
             <Route path="/conta" element={<Conta />} />

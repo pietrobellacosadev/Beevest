@@ -31,15 +31,21 @@ export const Carteiras = () => (
   </ComCarteiras>
 );
 
+/** O que as carteiras contam juntas. No computador, os favos das pontas são destas funções. */
+const FUNCOES = [
+  { nome: "Resultados", icone: "grafico", para: "/carteira/resultados", onde: [2, 1] },
+  { nome: "Replay", icone: "replay", para: "/carteira/replay", onde: [12, 1] },
+] as const;
 /** Onde cabe cada carteira. No computador, em volta da flor, começando pelos lados; no celular e no tablet, embaixo dela, três e duas por fileira. Daí em diante, fileiras inteiras. */
-const EM_VOLTA = [[3, 2], [11, 2], [4, 1], [10, 1], [4, 3], [10, 3], [2, 1], [12, 1], [2, 3], [12, 3], [1, 2], [13, 2]];
+const EM_VOLTA = [[3, 2], [11, 2], [4, 1], [10, 1], [4, 3], [10, 3]], PONTAS = [[2, 1], [12, 1], [2, 3], [12, 3], [1, 2], [13, 2]];
 const fileiras = (cheia: number[], meia: number[]) => (i: number) => {
   const par = cheia.length + meia.length, linha = i % par, y = 4 + 2 * Math.floor(i / par);
   return linha < cheia.length ? [cheia[linha], y] : [meia[linha - cheia.length], y + 1];
 };
 const embaixo = fileiras([5, 7, 9], [6, 8]), sobra = fileiras([7, 5, 9, 3, 11, 1, 13], [6, 8, 4, 10, 2, 12]);
-const lugar = (i: number) => {
-  const [x, y] = EM_VOLTA[i] ?? sobra(i - EM_VOLTA.length), [cx, cy] = embaixo(i);
+/** Sem funções nas pontas, elas também recebem favos. */
+export const lugar = (i: number, em: readonly (readonly number[])[] = [...EM_VOLTA, ...PONTAS]) => {
+  const [x, y] = em[i] ?? sobra(i - em.length), [cx, cy] = embaixo(i);
   return { "--x": x, "--y": y, "--cx": cx, "--cy": cy } as CSSProperties;
 };
 
@@ -65,7 +71,8 @@ function Colmeia({ carteiras, ativos }: Dados) {
   );
   const contas = carteiras.map((k) => ({ ...k, ...avalia(k.movimentacoes, ativos) }));
   const reais = contas.filter((k) => !k.simulada), soma = (qual: "total" | "lucro" | "custo") => reais.reduce((s, k) => s + k[qual], 0);
-  const casa = (i: number) => ({ className: `casa ${i % 3 === 1 ? "bronze" : ""}`, style: lugar(i) });
+  const casa = (i: number) => ({ className: `casa ${i % 3 === 1 ? "bronze" : ""}`, style: lugar(i, EM_VOLTA) });
+  const livres = PONTAS.filter(([x, y]) => !FUNCOES.some(({ onde }) => onde[0] === x && onde[1] === y));
   return (
     <div className="malha colmeia inicio">
       <Flor>
@@ -83,11 +90,17 @@ function Colmeia({ carteiras, ativos }: Dados) {
             <span className="text-[max(0.8125rem,var(--c)*0.09)] font-normal"><Dinheiro curto valor={k.total} /></span>
           </Favo>
         ))}
-        <Favo ao={() => setCriando({ nome: "", simulada: false })} className="casa nova" style={lugar(contas.length)}>
+        <Favo ao={() => setCriando({ nome: "", simulada: false })} className="casa nova" style={lugar(contas.length, EM_VOLTA)}>
           <Icone nome="mais" className="size-[calc(var(--c)*0.2)]" />
           <span className="text-[max(0.8125rem,var(--c)*0.1)] leading-tight font-bold">Nova carteira</span>
         </Favo>
-        {Array.from({ length: Math.max(0, EM_VOLTA.length - contas.length - 1) }, (_, i) => <Favo key={`v${i}`} className="casa vazio max-lg:hidden" style={lugar(contas.length + 1 + i)} />)}
+        {FUNCOES.map((f, i) => (
+          <Favo key={f.nome} para={f.para} className="casa mel" style={{ ...lugar(contas.length + 1 + i), "--x": f.onde[0], "--y": f.onde[1] } as CSSProperties}>
+            <Icone nome={f.icone} className="size-[calc(var(--c)*0.2)]" />
+            <span className="text-[max(0.8125rem,var(--c)*0.1)] leading-tight font-bold">{f.nome}</span>
+          </Favo>
+        ))}
+        {[...EM_VOLTA.slice(contas.length + 1), ...livres].map(([x, y]) => <Favo key={`${x} ${y}`} className="casa vazio max-lg:hidden" style={{ "--x": x, "--y": y } as CSSProperties} />)}
       </ul>
       {janela}
     </div>

@@ -4,6 +4,7 @@ import { avalia } from "../motor/carteira.ts";
 import { AREAS } from "./areas.ts";
 import { useCarteiras } from "./carteiras.ts";
 import { Favo, Flor, Forma } from "./Colmeia.tsx";
+import { Resumo } from "./Resumo.tsx";
 import { Dinheiro, Icone, type NomeDoIcone, Resultado, tamanho } from "./ui.tsx";
 
 /** O lugar de cada favo na malha: embaixo da flor no celular, dos dois lados dela no computador. */
@@ -50,7 +51,7 @@ export function Inicio() {
   const dados = useCarteiras(), pronto = dados && typeof dados === "object";
   const contas = pronto ? dados.carteiras.filter((k) => !k.simulada).map((k) => avalia(k.movimentacoes, dados.ativos)) : [];
   const [total, lucro, custo] = (["total", "lucro", "custo"] as const).map((qual) => contas.reduce((s, k) => s + k[qual], 0));
-  return (
+  return <>
     <div className="malha colmeia inicio">
       <Flor>
         <h1 className="text-[min(1.125rem,var(--c)*0.19)]! leading-tight! font-semibold! tracking-normal!">Seu patrimônio</h1>
@@ -64,5 +65,6 @@ export function Inicio() {
       <h2 className="sr-only">Por onde começar</h2>
       <Lados itens={AREAS} />
     </div>
-  );
+    {pronto && <Resumo {...dados} />}
+  </>;
 }
