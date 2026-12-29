@@ -1,21 +1,31 @@
-import { Button, Dialog, Glass, Menu, TabBar } from "glisse";
+import { Button, Dialog, Glass, Menu } from "glisse";
+import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
-import { type ComponentProps, useEffect, useLayoutEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
+import { ABAS, Abas } from "./Abas.tsx";
 import { comoInstalar, instalar, jaInstalado, useConvite } from "./aplicativo.ts";
+import { Area } from "./Area.tsx";
 import { AREAS } from "./areas.ts";
-import { Retrato } from "./Conta.tsx";
+import { Conta, Retrato } from "./Conta.tsx";
 import { useConta } from "./conta.ts";
+import { Inicio } from "./Inicio.tsx";
 import { Logo } from "./Logo.tsx";
 import { trocaPrivado, trocaTema, useEscuro, usePrivado } from "./preferencias.ts";
 import { Icone } from "./ui.tsx";
 
-const Aba = ({ href, ...resto }: ComponentProps<"a">) => <Link to={href!} {...resto} />;
-const ABAS = [{ para: "/", nome: "Início", icone: "inicio" as const }, ...AREAS];
+/** A tela antiga sai para um lado e a nova entra pelo outro, na ordem das abas. */
+const TELA = {
+  entra: (lado: number) => ({ opacity: 0, x: lado * 48 }),
+  fica: { opacity: 1, x: 0 },
+  sai: (lado: number) => ({ opacity: 0, x: lado * -32, transition: { duration: 0.22, ease: "easeIn" as const } }),
+};
+const ordem = (tela: string) => { const i = ABAS.findIndex((a) => a.para === tela); return i < 0 ? ABAS.length : i; }; // a conta vem depois das abas
 
 export function Site() {
-  const { pathname, key } = useLocation(); // na primeira página aberta, `key` é "default"
-  useLayoutEffect(() => { scrollTo(0, 0); }, [pathname]);
+  const endereco = useLocation(), { pathname } = endereco;
+  const [atual, setAtual] = useState({ pathname, lado: 0 });
+  if (atual.pathname !== pathname) setAtual({ pathname, lado: Math.sign(ordem(pathname) - ordem(atual.pathname)) });
   useEffect(() => {
     const nome = pathname === "/conta" ? "Minha conta" : AREAS.find((a) => a.para === pathname)?.nome;
     document.title = nome ? `${nome} · Beevest` : "Beevest";
@@ -27,20 +37,22 @@ export function Site() {
         <div aria-hidden className="absolute -inset-x-1 -top-1 bottom-0 -z-10 border-b border-linha max-md:hidden"><Glass className="barra size-full" /></div>
         <div className="mx-auto flex h-20 max-w-7xl items-center gap-4 px-4 md:h-18 md:px-8 lg:gap-10">
           <Link to="/" aria-label="Beevest, início"><Logo className="h-[min(2.75rem,14vw)]" /></Link>
-          <nav aria-label="Principal" className="flex flex-1 gap-1 max-md:hidden">
-            {ABAS.map(({ para, nome }) => (
-              <NavLink key={para} to={para} end className="relative rounded-full px-3 py-2 font-medium text-suave transition-colors lg:px-4 hover:text-tinta aria-[current]:font-semibold aria-[current]:text-tinta">
-                {({ isActive }) => <>{isActive && <span className="absolute inset-x-3 bottom-0.5 h-1 rounded-full bg-ambar lg:inset-x-4" />}{nome}</>}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2 max-md:fixed max-md:top-[max(1.125rem,env(safe-area-inset-top))] max-md:right-4"><Privacidade /><Opcoes /></div>
+          <Abas className="relative max-md:hidden" />
+          <div className="ml-auto flex items-center gap-2 max-md:fixed max-md:top-[max(1.125rem,env(safe-area-inset-top))] max-md:right-4"><Privacidade /><Opcoes /></div>
         </div>
       </header>
-      <nav aria-label="Principal" className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex justify-center *:pointer-events-auto md:hidden">
-        <TabBar items={ABAS.map(({ para, nome, icone }) => ({ value: para, label: nome, href: para, icon: <Icone nome={icone} /> }))} value={pathname} link={Aba} />
-      </nav>
-      <m.main className="isolate" key={pathname} initial={key !== "default" && { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}><Outlet /></m.main>
+      <Abas embaixo className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 md:hidden" />
+      <AnimatePresence mode="wait" initial={false} custom={atual.lado} onExitComplete={() => scrollTo(0, 0)}>
+        <m.main key={pathname} className="isolate" custom={atual.lado} variants={TELA} initial="entra" animate="fica" exit="sai">
+          {/* Com o endereço dela, a tela que sai não muda enquanto some. */}
+          <Routes location={endereco}>
+            <Route index element={<Inicio />} />
+            {AREAS.map((a) => <Route key={a.para} path={a.para} element={<Area {...a} />} />)}
+            <Route path="/conta" element={<Conta />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </m.main>
+      </AnimatePresence>
     </div>
   );
 }
@@ -60,7 +72,7 @@ function Opcoes() {
   return (
     <>
       <Menu className="opcoes" align="end" aria-label="Conta e opções" icon={foto ? <Retrato key={foto} foto={foto} className="size-7"><Icone nome="pessoa" /></Retrato> : <Icone nome="pessoa" />} items={[
-        { label: conta === null ? "Entrar ou criar conta" : "Minha conta", icon: <Icone nome="pessoa" />, onSelect: () => irPara("/conta") },
+        { label: conta === null ? "Entrar" : "Minha conta", icon: <Icone nome="pessoa" />, onSelect: () => irPara("/conta") },
         { label: escuro ? "Modo claro" : "Modo escuro", icon: <Icone nome={escuro ? "sol" : "lua"} />, onSelect: trocaTema },
         ...(jaInstalado ? [] : [{ label: "Instalar o app", icon: <Icone nome="baixar" />, onSelect: () => (convite ? instalar() : setAjuda(true)) }]),
       ]} />

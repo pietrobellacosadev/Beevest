@@ -27,11 +27,12 @@
   --color-linha: color-mix(in srgb, var(--color-bronze) 75%, transparent);
 }
 
-/* A aba escolhida seria âmbar também no claro, onde some. */
-:root[data-theme="light"] .lg-tab-bar { --lg-tab-selected: var(--color-bronze); }
-/* Em celular estreito, as cinco abas encolhem para caber. O vidro mais fechado não deixa o texto de trás sujar os ícones. */
-:root .lg-tab-bar[data-icons] { --lg-tab-width: min(72px, 18.5vw); }
-:root :is(.lg-tab-bar, header) { --lg-field-glass: color-mix(in srgb, var(--color-cartao) 88%, transparent); }
+/* O vidro mais fechado não deixa o texto de trás sujar os ícones. */
+:root header { --lg-field-glass: color-mix(in srgb, var(--color-cartao) 88%, transparent); }
+.abas { --lg-glass: color-mix(in srgb, var(--color-cartao) 88%, transparent); }
+/* A aba escolhida: âmbar só se lê sobre escuro, por isso a pílula é azul-marinho também no claro. */
+.escolhida { background: var(--color-noite); color: var(--color-ambar); forced-color-adjust: none; }
+:root[data-theme="dark"] .escolhida { background: color-mix(in srgb, var(--color-ambar) 17%, var(--color-noite)); }
 
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-new(root) { animation: tema 0.7s cubic-bezier(0.5, 0, 0.2, 1); }
@@ -95,12 +96,12 @@
   /* A explicação só cabe se a janela também for alta. */
   @media (width >= 80rem) and (height >= 50rem) { .funcao small { display: block; } }
 
-  /* Para entrar, a flor cresce até o formulário caber no meio dela: no celular, os lados passam da tela. */
-  .entrar { --c: max(10.25rem, min(52vw, 14rem)); --topo: calc(4.75rem + var(--c) * 0.55); }
+  /* Para entrar, a flor cresce até o formulário caber no meio dela, mais ainda com um campo ou um recado a mais: no celular, os lados passam da tela. */
+  .entrar { --c: max(var(--minimo), min(52vw, 14rem)); --topo: calc(4.75rem + var(--c) * 0.55); }
   .entrar .pousada { transform: scale(0.65); transform-origin: 50% 100%; }
   .entrar .flor > div { @apply mx-auto w-[min(21rem,calc(var(--c)*1.8),94vw)] px-0!; }
   .entrar small { display: block !important; } /* os favos daqui são maiores: a frase cabe até em janela baixa */
-  @media (width >= 64rem) { .entrar { --c: max(10.25rem, min(12.4vw, 23svh, 14rem)); --topo: calc(5rem + var(--c) * 0.58); } }
+  @media (width >= 64rem) { .entrar { --c: max(var(--minimo), min(12.4vw, 23svh, 14rem)); --topo: calc(5rem + var(--c) * 0.58); } }
 
   .retrato { @apply aspect-[100/115.47] object-cover; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 115.470'%3E%3Cpath d='M43.1 6.3Q50 2.3 56.9 6.3L91.1 26Q98 30 98 38L98 77.4Q98 85.4 91.1 89.4L56.9 109.2Q50 113.2 43.1 109.2L8.9 89.4Q2 85.4 2 77.4L2 38Q2 30 8.9 26z'/%3E%3C/svg%3E") center / 100% 100%; }
 
