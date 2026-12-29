@@ -3,7 +3,7 @@
 const CAIXA = "beevest-1";
 
 // Os arquivos da página já desceram antes de este começar a valer: sem buscá-los aqui, a primeira abertura sem internet seria uma tela branca.
-self.addEventListener("install", (e) => e.waitUntil(caches.open(CAIXA).then(async (c) => c.addAll(["/", ...(await (await fetch("/")).text()).match(/\/assets\/[^"]+/g)])).then(() => self.skipWaiting())));
+self.addEventListener("install", (e) => e.waitUntil(guarda().then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener("fetch", (e) => {
@@ -12,6 +12,13 @@ self.addEventListener("fetch", (e) => {
   if (e.request.mode === "navigate") e.respondWith(daRede(e.request)); // toda página do site é o mesmo arquivo
   else if (pathname.startsWith("/assets/")) e.respondWith(daCaixa(e.request));
 });
+
+async function guarda() {
+  const citados = async (url) => (await (await fetch(url)).text()).match(/\/assets\/[^")]+/g) ?? [];
+  const arquivos = await citados("/");
+  const letras = await citados(arquivos.find((a) => a.endsWith(".css"))); // só o estilo cita as letras
+  await (await caches.open(CAIXA)).addAll(["/", ...arquivos, ...letras]);
+}
 
 async function daRede(pedido) {
   const caixa = await caches.open(CAIXA);
