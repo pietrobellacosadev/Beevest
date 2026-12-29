@@ -1,4 +1,4 @@
-# Copie este arquivo para .dev.vars e preencha o que for usar (passo a passo no README).
+# Copie este arquivo para .dev.vars e preencha o que for usar (passo a passo em docs/CONFIGURAR.md).
 GOOGLE_CLIENTE=""
 GOOGLE_SEGREDO=""
 RESEND_SEGREDO=""
