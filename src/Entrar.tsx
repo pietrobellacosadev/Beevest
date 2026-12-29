@@ -1,9 +1,9 @@
 import { Spinner } from "glisse";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { Lista } from "./Area.tsx";
-import { Moldura } from "./Conta.tsx";
+import { Flor } from "./Colmeia.tsx";
 import { entraComCodigo, pedeCodigo } from "./conta.ts";
+import { Lados } from "./Inicio.tsx";
 
 /** O que o servidor avisa pelo endereço quando a pessoa volta do Google (worker/index.ts), e a despedida de quem excluiu a conta. */
 const AVISOS: Record<string, ReactNode> = {
@@ -11,7 +11,7 @@ const AVISOS: Record<string, ReactNode> = {
   falhou: "Não deu para confirmar sua conta do Google. Tente de novo.",
   codigo: "Já existe uma conta com esse e-mail. Receba um código nele para entrar.",
   desligado: "A entrada com o Google ainda não foi configurada neste site.",
-  excluida: <>Sua conta foi excluída. Se você entrava com o Google, tire também o Beevest da lista de <a className="font-semibold underline" href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">apps conectados</a>.</>,
+  excluida: <>Sua conta foi excluída. Se entrava com o Google, tire o Beevest dos <a className="font-semibold underline" href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">apps conectados</a>.</>,
 };
 
 const BOTAO = "inline-flex min-h-12 items-center justify-center gap-3 rounded-full font-semibold transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-70";
@@ -49,52 +49,46 @@ export function Entrar() {
     aoEnviar(e, () => void tenta(() => entraComCodigo(codigo).then(recomeca)));
   };
   return (
-    <Moldura lado={<>
-      <section className="painel">
-        <h2>O que guardamos</h2>
-        <Lista itens={[
-          ["Pelo Google", "pessoa", "Seu nome, e-mail e foto."],
-          ["Pelo código", "carta", "Só o seu e-mail."],
-          ["Nenhuma senha", "cadeado", "Você não cria senha no Beevest."],
-        ]} />
-      </section>
-      <section className="painel">
-        <h2>O que nunca chega aqui</h2>
-        <Lista itens={[
-          ["A senha do Google", "cadeado", "Só é digitada na página dele."],
-          ["Suas mensagens", "balao", "O Beevest não pede para ler."],
-          ["Arquivos e contatos", "documento", "Continuam só no Google."],
-        ]} />
-      </section>
-    </>}>
-      {recado && <p role="alert" className="mt-4 rounded-2xl bg-noite px-4 py-3 leading-snug text-branco">{recado}</p>}
-      {enviado ? (
-        <form key="codigo" onSubmit={confere} className="mt-2">
-          <p className="text-lg leading-snug wrap-anywhere">Enviamos um código de 6 números para <strong>{enviado.email}</strong>. Ele vale por 10 minutos.</p>
-          {enviado.codigo && <p className="mt-2 leading-snug">Neste computador, sem o Resend, o código é <strong>{enviado.codigo}</strong>.</p>}
-          <label className="mt-4 block font-semibold">Código
-            <input ref={campo} name="codigo" required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" onInput={({ currentTarget: c }) => { c.value = c.value.replace(/\D/g, "").slice(0, 6); }} title="Os 6 números do e-mail" className={`${CAMPO} mt-1 text-2xl font-bold tracking-[0.35em]`} />
-          </label>
-          <button className={`${CHEIO} mt-3 w-full`} aria-busy={ocupado}>{ocupado && <Spinner />}Entrar</button>
-          <div className="mt-2 flex flex-wrap justify-between gap-x-4 *:min-h-11 *:font-semibold *:underline *:underline-offset-4">
-            <button type="button" disabled={ocupado} onClick={() => envia(enviado.email, "Enviamos outro código. O anterior não vale mais.")}>Enviar outro</button>
-            <button type="button" disabled={ocupado} onClick={() => (setEmail(enviado.email), setTrocando(true), setResposta(""), recomeca())}>Trocar o e-mail</button>
-          </div>
-        </form>
-      ) : (
-        <form key="email" onSubmit={(e) => aoEnviar(e, () => void envia(email))}>
-          <p className="mt-2 text-lg leading-snug">Entre ou crie sua conta. Suas carteiras vão ficar guardadas nela.</p>
-          <a href="/api/google" className={`${CHEIO} mt-5 w-full`}>
-            <span className="grid size-8 place-items-center rounded-full bg-branco"><Google /></span>Entrar com o Google
-          </a>
-          <p className="my-3 flex items-center gap-3 before:h-px before:flex-1 before:bg-noite/40 after:h-px after:flex-1 after:bg-noite/40">ou</p>
-          <label className="block font-semibold">Seu e-mail
-            <input type="email" required autoFocus={trocando} maxLength={254} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${CAMPO} mt-1 font-normal`} />
-          </label>
-          <button className={`${BOTAO} mt-3 w-full border-2 border-noite px-6`} aria-busy={ocupado}>{ocupado && <Spinner />}Receber código</button>
-        </form>
-      )}
-    </Moldura>
+    <div className="malha colmeia inicio entrar">
+      <Flor>
+        <h1 tabIndex={-1} className="text-[min(1.75rem,var(--c)*0.15)]! outline-none">{enviado ? "Confira seu e-mail" : "Entre ou crie sua conta"}</h1>
+        {/* O recado toma o lugar da explicação: os dois juntos não cabem na flor. */}
+        {recado && <p role="alert" className="mt-2 rounded-2xl bg-noite px-4 py-2 text-[0.9375rem] leading-snug text-branco">{recado}</p>}
+        {enviado ? (
+          <form key="codigo" onSubmit={confere} className="mt-2">
+            {!recado && <p className="leading-snug wrap-anywhere">Enviamos um código de 6 números para <strong className="line-clamp-2">{enviado.email}</strong> Ele vale por 10 minutos.</p>}
+            {enviado.codigo && <p className="mt-2 leading-snug">Neste computador, sem o Resend, o código é <strong>{enviado.codigo}</strong>.</p>}
+            <label className="mt-4 block text-left font-semibold">Código
+              <input ref={campo} name="codigo" required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" onInput={({ currentTarget: c }) => { c.value = c.value.replace(/\D/g, "").slice(0, 6); }} title="Os 6 números do e-mail" className={`${CAMPO} mt-1 text-2xl font-bold tracking-[0.35em]`} />
+            </label>
+            <button className={`${CHEIO} mt-3 w-full`} aria-busy={ocupado}>{ocupado && <Spinner />}Continuar</button>
+            <div className="mt-2 flex flex-wrap justify-between gap-x-4 *:min-h-11 *:font-semibold *:underline *:underline-offset-4">
+              <button type="button" disabled={ocupado} onClick={() => envia(enviado.email, "Enviamos outro código. O anterior não vale mais.")}>Enviar outro</button>
+              <button type="button" disabled={ocupado} onClick={() => (setEmail(enviado.email), setTrocando(true), setResposta(""), recomeca())}>Trocar o e-mail</button>
+            </div>
+          </form>
+        ) : (
+          <form key="email" onSubmit={(e) => aoEnviar(e, () => void envia(email))}>
+            {!recado && <p className="mt-1 leading-snug text-balance">Na primeira vez, sua conta é criada na hora. Sem senha.</p>}
+            <label className="mt-3 block text-left font-semibold">Seu e-mail
+              <input type="email" required autoFocus={trocando} maxLength={254} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${CAMPO} mt-1 font-normal`} />
+            </label>
+            <button className={`${CHEIO} mt-3 w-full`} aria-busy={ocupado}>{ocupado && <Spinner />}Continuar com o e-mail</button>
+            <p className="my-1.5 flex items-center gap-3 before:h-px before:flex-1 before:bg-noite/40 after:h-px after:flex-1 after:bg-noite/40">ou</p>
+            <a href="/api/google" className={`${BOTAO} w-full border-2 border-noite px-4`}>
+              <span className="grid size-8 place-items-center rounded-full bg-branco"><Google /></span>Continuar com o Google
+            </a>
+          </form>
+        )}
+      </Flor>
+      <Lados className="hidden lg:contents" itens={[
+        { nome: "Sem senha", icone: "cadeado", frase: "O código chega no seu e-mail." },
+        { nome: "Pelo Google", icone: "pessoa", frase: "Guardamos nome, e-mail e foto." },
+        { nome: "Pelo e-mail", icone: "carta", frase: "Guardamos só o e-mail." },
+        { nome: "Você decide", icone: "lixeira", frase: "Exclua a conta quando quiser." },
+      ]} />
+      <p className="col-span-10 col-start-3 row-start-4 mx-auto mt-[calc(var(--c)*0.36)] max-w-[88vw] text-center text-[0.9375rem] leading-snug text-suave lg:hidden">Guardamos o seu e-mail e, se você usar o Google, também o nome e a foto.</p>
+    </div>
   );
 }
 

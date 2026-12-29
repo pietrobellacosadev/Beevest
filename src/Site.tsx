@@ -60,7 +60,7 @@ function Opcoes() {
   return (
     <>
       <Menu className="opcoes" align="end" aria-label="Conta e opções" icon={foto ? <Retrato key={foto} foto={foto} className="size-7"><Icone nome="pessoa" /></Retrato> : <Icone nome="pessoa" />} items={[
-        { label: conta === null ? "Entrar" : "Minha conta", icon: <Icone nome="pessoa" />, onSelect: () => irPara("/conta") },
+        { label: conta === null ? "Entrar ou criar conta" : "Minha conta", icon: <Icone nome="pessoa" />, onSelect: () => irPara("/conta") },
         { label: escuro ? "Modo claro" : "Modo escuro", icon: <Icone nome={escuro ? "sol" : "lua"} />, onSelect: trocaTema },
         ...(jaInstalado ? [] : [{ label: "Instalar o app", icon: <Icone nome="baixar" />, onSelect: () => (convite ? instalar() : setAjuda(true)) }]),
       ]} />
