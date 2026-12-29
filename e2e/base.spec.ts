@@ -73,6 +73,7 @@ test("dá para instalar e abrir sem internet", async ({ page, context, request }
   }
   await page.goto("/");
   await page.evaluate(() => navigator.serviceWorker.ready);
+  expect(await page.evaluate(async () => (await (await caches.open("beevest-1")).keys()).some((r) => r.url.endsWith(".woff2"))), "a letra do site fica guardada").toBe(true);
   await context.setOffline(true);
   await page.goto("/carteira");
   await expect(page.getByRole("heading", { level: 1, name: "Carteira" })).toBeVisible();
@@ -97,12 +98,14 @@ test("a logo se monta antes do programa e não muda de lugar nem recomeça", asy
   const logo = page.locator("#app .logo");
   await expect(logo).toBeVisible();
   const antes = await logo.boundingBox();
-  const quando = () => logo.locator(".vest").evaluate((e) => e.getAnimations()[0]?.startTime ?? null);
+  await page.addStyleTag({ content: ".abelha .voo { animation-duration: 60s }" }); // não termina no meio do teste, por mais lenta que esteja a máquina
+  const quando = () => logo.locator(".voo").evaluate((e) => e.getAnimations()[0]?.startTime ?? null);
   await expect.poll(quando).not.toBeNull();
   const inicio = await quando();
+  await expect.poll(() => logo.locator(".fundo").evaluate((e) => e.getAnimations().length)).toBe(0); // o programa chega com a montagem pela metade
   libera();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect([inicio, null]).toContain(await quando()); // o mesmo começo, ou já terminada
+  expect(await quando()).toBe(inicio);
   expect(await page.getByRole("link", { name: "Beevest, início" }).locator(".logo").boundingBox()).toEqual(antes);
 });
 
@@ -112,4 +115,24 @@ test("em celular lento a logo também não recomeça quando o programa chega", a
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const [comeco, pintou] = await page.evaluate(() => [Number(document.querySelector(".logo .vest")!.getAnimations()[0]?.startTime ?? 0), performance.getEntriesByName("first-contentful-paint")[0].startTime]);
   expect(comeco).toBeLessThanOrEqual(pintou + 50);
+});
+
+test("em janela baixa de notebook, o texto dos favos não sai do desenho", async ({ page }) => {
+  for (const [width, height] of [[1366, 641], [1280, 585], [1024, 768], [320, 640]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // Confere cada linha de texto de ponta a ponta, em cima e embaixo: o entalhe do favo corta o meio dela.
+    const fora = await page.locator(".favo:not(.vazio)").evaluateAll((favos) => favos.flatMap((favo) => {
+      const forma = [...favo.querySelectorAll<SVGPathElement>(".forma path")].find((p) => p.checkVisibility())!, m = forma.getScreenCTM()!.inverse();
+      const nos = document.createTreeWalker(favo, NodeFilter.SHOW_TEXT), ruins: string[] = [];
+      while (nos.nextNode()) {
+        const trecho = document.createRange();
+        trecho.selectNodeContents(nos.currentNode);
+        for (const r of trecho.getClientRects()) if (r.width > 1 && Array.from({ length: 22 }, (_, i) => new DOMPoint(r.left + (r.width * (i >> 1)) / 10, r.top + r.height * (i % 2 ? 0.8 : 0.2))).some((p) => !forma.isPointInFill(p.matrixTransform(m)))) ruins.push(nos.currentNode.textContent!);
+      }
+      return ruins;
+    }));
+    expect(fora, `${width}x${height}`).toEqual([]);
+  }
 });
