@@ -4,8 +4,9 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { deflateRawSync } from "node:zlib";
 import { abreZip, csv, linhas } from "./baixa.ts";
+import { CONFERE } from "../worker/alertas.ts";
 import { Colheita } from "./banco.ts";
-import { acoesDe, codigoDoIsin, cotacao, fatorDe, FONTES, lancaConta, lucroDe, nomeDoTitulo } from "./fontes.ts";
+import { acoesDe, codigoDoIsin, cotacao, divulgacao, fatorDe, FONTES, lancaConta, lucroDe, nomeDoTitulo, feed, interessa } from "./fontes.ts";
 
 // Linhas de verdade do arquivo da B3 de 28/12/2026.
 const PETR4 = "012026122802PETR4       010PETROBRAS   PN  EDJ N2   R$  000000000410400000000041690000000004091000000000413700000000041630000000004163000000000416428494000000000048807000000000201953581300000000000000009999123100000010000000000000BRPETRACNPR6232";
@@ -155,4 +156,38 @@ test("as variações descontam desdobramentos e ignoram quem parou de ser negoci
   assert.deepEqual(le("ONTEM3"), [null, null, null, null], "não teve negócio no último pregão");
   assert.deepEqual(le("BKNG34"), [0.2, 0.2, null, null]);
   for (const c of ["VELHA3", "PARADA3", "NOVA3", "CDI"]) assert.deepEqual(le(c), [null, null, null, null], c);
+});
+
+test("os alertas olham cada fechamento novo uma vez e acompanham os desdobramentos", () => {
+  const db = new DatabaseSync(":memory:");
+  for (const f of ["0001_conta", "0003_mercado", "0005_proventos", "0008_noticias_e_alertas"]) db.exec(readFileSync(`db/migrations/${f}.sql`, "utf8"));
+  db.exec("PRAGMA foreign_keys = OFF; INSERT INTO ativo (codigo, tipo, nome, valor, data) VALUES ('PETR4', 'acao', 'PETROBRAS PN', 40, '2026-12-28')");
+  const cria = db.prepare("INSERT INTO alerta (id, usuario_id, codigo, acima, valor, base, email) VALUES (?, 1, 'PETR4', ?, ?, '2026-12-28', 0)"), confere = () => db.prepare(CONFERE).run(null);
+  cria.run(1, 1, 44); cria.run(2, 0, 36); cria.run(3, 0, 30);
+  const le = () => db.prepare("SELECT valor, data, preco FROM alerta ORDER BY id").all().map((r) => [r.valor, r.data, r.preco]);
+  db.exec("UPDATE ativo SET valor = 50");
+  confere();
+  assert.deepEqual(le(), [[44, null, null], [36, null, null], [30, null, null]], "o mesmo dia não vale de novo");
+  db.exec("INSERT INTO evento VALUES ('PETR4', '2026-12-28', 'desdobramento', 2); UPDATE ativo SET valor = 17, data = '2026-12-29'");
+  confere();
+  assert.deepEqual(le(), [[22, null, null], [18, "2026-12-29", 17], [15, null, null]]);
+  db.exec("UPDATE ativo SET valor = 23, data = '2026-12-30'");
+  confere();
+  assert.deepEqual(le(), [[22, "2026-12-30", 23], [18, "2026-12-29", 17], [15, null, null]], "o desdobramento só conta uma vez");
+});
+
+test("das notícias, só o que é de dinheiro, com a hora e o endereço certos", () => {
+  const [a, b] = feed(`<rss><item><title><![CDATA[Dólar cai &#8216;um pouco&#8217; &amp; fecha a R$ 5]]></title><link>https://x.com/dolar/?utm=1</link><pubDate>Tue, 29 Dec 2026 20:23:27 +0000</pubDate><category><![CDATA[Mercados]]></category></item>
+    <entry><title type="html">BC &amp;amp; CMN</title><link rel="alternate" href="https://www.bcb.gov.br//detalhenoticia/1/nota" /><updated>2026-12-28T14:57:57-03:00</updated></entry><item><title>Sem endereço</title><link>javascript:alert(1)</link></item></rss>`);
+  assert.deepEqual(a, { url: "https://x.com/dolar/", titulo: "Dólar cai ‘um pouco’ & fecha a R$ 5", em: Date.parse("2026-12-29T20:23:27Z") / 1000, secoes: ["Mercados"] });
+  assert.deepEqual([b.url, b.titulo, b.em], ["https://www.bcb.gov.br/detalhenoticia/1/nota", "BC & CMN", Date.parse("2026-12-28T17:57:57Z") / 1000]);
+  assert.equal(feed("<item><title>x</title><link>https://x.com/a</link><pubDate>2026-12-29T17:21:57</pubDate></item>")[0].em, Date.parse("2026-12-29T20:21:57Z") / 1000);
+  assert.deepEqual([["Mercados", "B3"], ["Sem Categoria", "Economia"], ["Internacional", "Economia"], ["Política"], []].map(interessa), [true, true, false, false, true]);
+});
+
+test("a agenda do IBGE só com o que mexe com investimentos", () => {
+  const d = (alias_produto: string, inicio: number, fim = 0) => divulgacao({ data_divulgacao: "12/01/2027 09:00:00", alias_produto, ano_referencia_inicio: 2026, mes_referencia_inicio: inicio, mes_referencia_fim: fim });
+  assert.deepEqual(d("indice-nacional-de-precos-ao-consumidor-amplo", 12), [{ data: "2027-01-12", titulo: "IPCA de dezembro" }]);
+  assert.equal(d("contas-nacionais-trimestrais", 7, 9)[0]?.titulo, "PIB do 3º trimestre");
+  assert.deepEqual(d("censo-da-educacao", 1), []);
 });

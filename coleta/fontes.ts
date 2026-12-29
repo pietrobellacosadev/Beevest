@@ -79,7 +79,15 @@ const empresas: Fonte = async (c, p) => {
   c.ate = p.hoje;
 };
 
-const TIPO_DE_PROVENTO: Record<string, string> = { DIVIDENDO: "dividendo", "JRS CAP PROPRIO": "jcp", RENDIMENTO: "rendimento" };
+const TIPO_DE_PROVENTO: Record<string, string> = { DIVIDENDO: "dividendo", "JRS CAP PROPRIO": "jcp", RENDIMENTO: "rendimento", "AMORTIZACAO RF": "amortizacao", "REST CAP DIN": "amortizacao" };
+/** Desdobramentos que a lista da B3 não traz, com o fator que a empresa anunciou ou, em SEQL3, VIVR3, LUXM4, SHUL4 e HGAG11, o do salto do preço. */
+const FALTAM: [codigo: string, com: string, tipo: string, fator: number][] = [
+  ["KEPL3", "2022-05-05", "desdobramento", 3], ["CASH3", "2021-09-09", "desdobramento", 6], ["IFCM3", "2025-07-30", "grupamento", 0.05], ["IFCM3", "2025-11-06", "grupamento", 0.05],
+  ["SEQL3", "2024-05-29", "grupamento", 0.05], ["SEQL3", "2025-12-01", "grupamento", 0.1], ["VIVR3", "2023-06-09", "grupamento", 0.1], ["LUXM4", "2023-04-27", "desdobramento", 4], ["SHUL4", "2021-04-15", "desdobramento", 2],
+  ["JFEN3", "2024-11-21", "grupamento", 0.05], ["RCSL3", "2024-05-29", "grupamento", 0.25], ["RCSL4", "2024-05-29", "grupamento", 0.25], ["HGAG11", "2023-01-04", "desdobramento", 4],
+];
+/** E um que ela lista, mas que o preço negociado mostra que não houve. */
+const NAO_HOUVE = "BTAG11 2025-02-07";
 /** O número no fim do código da bolsa, pelo que o ISIN diz do papel: BRPETRACNPR6 é PETR4. Os recibos e direitos de subscrição ficam de fora. */
 export const codigoDoIsin = (isin: string) => {
   const fim = { ACNOR: "3", ACNPR: "4", ACNPA: "5", ACNPB: "6", ACNPC: "7", ACNPD: "8" }[isin.slice(6, 11)] ?? (/^(CDA|UNT|CTF)/.test(isin.slice(6)) ? "11" : "");
@@ -110,9 +118,11 @@ const proventos: Fonte = async (c, p, consulta) => {
       if (existe.has(codigo) && com && tipo && valor > 0) c.provento({ codigo, com, tipo, valor, pagamento: data(d.paymentDate) });
     }
     for (const e of s?.stockDividends ?? []) {
-      const codigo = codigoDoIsin(e.isinCode), com = data(e.lastDatePrior), fator = fatorDe(e.label.trim(), numero(e.factor));
-      // A bonificação em papéis de outra classe não muda a quantidade destes.
-      if (existe.has(codigo) && e.assetIssued === e.isinCode && com && com >= "2000-01-01" && /^(DESDOBRAMENTO|GRUPAMENTO|BONIFICACAO)$/.test(e.label.trim()) && fator > 0 && fator !== 1) c.evento(codigo, com, e.label.trim().toLowerCase(), fator);
+      const codigo = codigoDoIsin(e.isinCode), com = data(e.lastDatePrior), tipo = e.label.trim(), fator = fatorDe(tipo, numero(e.factor));
+      if (!existe.has(codigo) || !com || com < "2000-01-01" || `${codigo} ${com}` === NAO_HOUVE) continue;
+      // Quem recebe papéis de outra classe ou de outra empresa fica com a mesma quantidade destes, mas o preço cai: a tela avisa.
+      if (/^(BONIFICACAO|CIS RED CAP|REST CAP ACOES)$/.test(tipo) && e.assetIssued !== e.isinCode) c.evento(codigo, com, "distribuicao", 1);
+      else if (/^(DESDOBRAMENTO|GRUPAMENTO|BONIFICACAO)$/.test(tipo) && e.assetIssued === e.isinCode && fator > 0 && fator !== 1) c.evento(codigo, com, tipo.toLowerCase(), fator);
     }
     if (!empresa || !s?.tradingName || p.desde > soma(p.hoje, -365)) return;
     for (let n = 1, total = 1; n <= total; n++) {
@@ -125,6 +135,7 @@ const proventos: Fonte = async (c, p, consulta) => {
       }
     }
   };
+  for (const [codigo, com, tipo, fator] of FALTAM) if (existe.has(codigo)) c.evento(codigo, com, tipo, fator);
   // Quatro de cada vez, para não pesar no site da B3.
   const fila = raizes.values();
   await Promise.all(Array.from({ length: 4 }, async () => { for (const r of fila) await busca(r); }));
@@ -235,6 +246,17 @@ const fiis: Fonte = async (c, p) => {
     if (cota > 0) c.anota(`${raiz}11 patrimonio`, m.Data_Referencia, cota);
     if (rendimento >= 0 && rendimento <= 0.2) c.anota(`${raiz}11 rendimento`, m.Data_Referencia, rendimento); // fora disso é erro de quem preencheu: há fundo com -2.074% no mês
   }
+  // Desde maio de 2025, os Fiagros informam em outro arquivo, um por mês.
+  for (let mes = [soma(p.desde, -90), "2025-05-01"].sort()[1].slice(0, 7); mes <= p.hoje.slice(0, 7); mes = soma(`${mes}-28`, 5).slice(0, 7)) {
+    const maior = new Map<string, number>(); // dois fundos com o mesmo ISIN: vale o de mais cotistas
+    for await (const m of arquivo(await zip(`${CVM}FIAGRO/DOC/INF_MENSAL/DADOS/inf_mensal_fiagro_${mes.replace("-", "")}.zip`), "_fiagro_2")) {
+      const raiz = m.Codigo_ISIN.slice(2, 6), cota = +m.Valor_Patrimonial_Cotas, cotistas = +m.Numero_Cotistas;
+      if (!/^BR[A-Z0-9]{4}(CTF|R01M)/.test(m.Codigo_ISIN) || !(cota > 0) || cotistas < (maior.get(raiz) ?? 0)) continue;
+      if (Math.abs(Math.log10((cota * +m.Cotas_Emitidas) / +m.Patrimonio_Liquido)) > 1) continue; // há quem escreva o patrimônio inteiro no lugar do valor de cada cota
+      maior.set(raiz, cotistas);
+      c.anota(`${raiz}11 patrimonio`, m.Data_Referencia, cota);
+    }
+  }
 };
 
 type Conta = Record<"CNPJ_CIA" | "DT_REFER" | "VERSAO" | "ESCALA_MOEDA" | "ORDEM_EXERC" | "DT_INI_EXERC" | "CD_CONTA" | "DS_CONTA" | "VL_CONTA", string>;
@@ -293,4 +315,63 @@ const balancos: Fonte = async (c, p) => {
   }
 };
 
-export const FONTES: Record<string, Fonte> = { b3, indices, bancoCentral, tesouro, binance, empresas, fiis, balancos, proventos };
+/* ---------- IBGE ---------- */
+
+/** As divulgações que mexem com os investimentos, entre as dezenas que o IBGE faz. */
+const DIVULGACOES: Record<string, string> = {
+  "indice-nacional-de-precos-ao-consumidor-amplo": "IPCA", "indice-nacional-de-precos-ao-consumidor-amplo-15": "IPCA-15", "indice-nacional-de-precos-ao-consumidor": "INPC",
+  "contas-nacionais-trimestrais": "PIB", "pesquisa-nacional-por-amostra-de-domicilios-continua-mensal": "Desemprego",
+  "pesquisa-industrial-mensal-producao-fisica-brasil": "Produção da indústria", "pesquisa-mensal-de-comercio": "Vendas do comércio", "pesquisa-mensal-de-servicos": "Volume de serviços",
+};
+const MESES = ["", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+type Divulgacao = { data_divulgacao: string; alias_produto: string; ano_referencia_inicio: number; mes_referencia_inicio: number; mes_referencia_fim: number };
+export function divulgacao(i: Divulgacao) {
+  const nome = DIVULGACOES[i.alias_produto], mes = i.mes_referencia_fim || i.mes_referencia_inicio;
+  if (!nome) return [];
+  return [{ data: vira(i.data_divulgacao.slice(0, 10)), titulo: nome === "PIB" ? `PIB do ${Math.ceil(mes / 3)}º trimestre` : mes ? `${nome} de ${MESES[mes]}` : nome }];
+}
+const agenda: Fonte = async (c, p) => {
+  const dia = (d: string) => `${d.slice(5)}-${d.slice(0, 4)}`, desde = [p.desde, soma(p.hoje, -365)].sort()[1]; // esta API quer mês-dia-ano, e a tela só mostra o último ano
+  const r = await json<{ items: Divulgacao[]; totalPages: number }>(`https://servicodados.ibge.gov.br/api/v3/calendario/?${new URLSearchParams({ de: dia(desde), ate: dia(soma(p.hoje, 400)), qtd: "1000" })}`);
+  if (!r?.items.length || r.totalPages > 1) throw new Error("o calendário do IBGE veio vazio ou em partes");
+  const itens = r.items.flatMap(divulgacao);
+  if (!itens.length) throw new Error("o IBGE mudou os nomes das divulgações");
+  c.agenda(desde, itens);
+};
+
+/* ---------- Notícias ---------- */
+
+const SINAIS: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const decodifica = (t: string) => t.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (tudo, hexa, decimal, nome) => (nome ? SINAIS[nome] ?? tudo : String.fromCodePoint(hexa ? parseInt(hexa, 16) : +decimal)));
+/** O título, o endereço, a hora e as seções de cada notícia de um RSS ou Atom. */
+export function feed(xml: string) {
+  return [...xml.matchAll(/<(item|entry)\b.*?<\/\1>/gs)].flatMap(([item]) => {
+    const campo = (nome: string) => decodifica(decodifica((new RegExp(`<${nome}\\b[^>]*>(.*?)</${nome}>`, "s").exec(item)?.[1] ?? "").replace(/<!\[CDATA\[(.*?)\]\]>/gs, "$1"))).replace(/\s+/g, " ").trim(); // no Atom, o título é HTML dentro de XML: tem os sinais trocados duas vezes
+    const url = (campo("link") || decodifica(/<link\b[^>]*href="([^"]+)"/.exec(item)?.[1] ?? "")).split(/[?#]/)[0].replace(/(?<!:)\/\/+/g, "/"), hora = campo("pubDate") || campo("updated");
+    const em = Date.parse(/^\d{4}-\d\d-\d\dT[\d:.]+$/.test(hora) ? `${hora}-03:00` : hora) / 1000; // a Exame não diz o fuso, e o horário é o de Brasília
+    const titulo = campo("title"), secoes = [...item.matchAll(/<category\b[^>]*>(.*?)<\/category>/gs)].map((m) => decodifica(m[1].replace(/<!\[CDATA\[(.*?)\]\]>/gs, "$1")).trim());
+    return url.startsWith("https://") && titulo && em ? [{ url, titulo, em, secoes }] : [];
+  });
+}
+/** Os jornais misturam política, esportes e crimes: fica só o que é de dinheiro. */
+const DE_DINHEIRO = /^(mercados?|economia|empresas|neg[óo]cios|business|invest|onde investir|a[çc][õo]es|fundos? imobili[áa]rios?|dividendos|renda fixa|criptomoedas|future of money|minhas finan[çc]as|exame insight)/i, FORA = /^(pol[íi]tica|internacional|mundo|brasil|esportes?|consumo)/i;
+export const interessa = (secoes: string[]) => !secoes.length || (!FORA.test(secoes[0]) && secoes.some((s) => DE_DINHEIRO.test(s)));
+const JORNAIS = [
+  ["InfoMoney", "https://www.infomoney.com.br/feed/", 3], ["Money Times", "https://www.moneytimes.com.br/feed/", 3], ["Exame", "https://exame.com/feed/", 1],
+  ["Banco Central", "https://www.bcb.gov.br/api/feed/sitebcb/sitefeeds/notasImprensa", 1],
+] as const;
+const noticias: Fonte = async (c, p) => {
+  const falhas: string[] = [], amanha = Date.parse(p.hoje) / 1000 + 2 * 86_400;
+  for (const [nome, url, paginas] of JORNAIS) {
+    try {
+      let lidas = 0;
+      for (let n = 1; n <= paginas; n++) for (const i of feed((await baixa(n > 1 ? `${url}?paged=${n}` : url, (r) => r.text())) ?? "")) { lidas++; if (interessa(i.secoes) && i.em < amanha) c.noticia(i, nome); }
+      if (!lidas) throw new Error("veio sem nenhuma notícia");
+    } catch (e) { falhas.push(`${nome}: ${e instanceof Error ? e.message : e}`); }
+  }
+  // Um jornal fora do ar não impede os outros.
+  if (falhas.length === JORNAIS.length) throw new Error(falhas.join("; "));
+  for (const f of falhas) console.warn(`  notícias sem ${f}`);
+};
+
+export const FONTES: Record<string, Fonte> = { b3, indices, bancoCentral, tesouro, binance, empresas, fiis, balancos, proventos, agenda, noticias };

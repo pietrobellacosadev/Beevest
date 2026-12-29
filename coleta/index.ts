@@ -43,7 +43,7 @@ try {
     }
   }
   // Com os preços novos no banco, refaz as variações.
-  try { d1("--file", "coleta/variacoes.sql"); } catch (e) {
+  if (so.some((f) => f !== "noticias")) try { d1("--file", "coleta/variacoes.sql"); } catch (e) {
     console.error(`✗ variações: ${e instanceof Error ? e.message : e}`);
     process.exitCode = 1;
   }
