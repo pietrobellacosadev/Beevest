@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { AREAS } from "./areas.ts";
 import { Favo, Flor, Forma } from "./Colmeia.tsx";
 import { Dinheiro, Icone } from "./ui.tsx";
@@ -11,6 +12,23 @@ const LUGARES = [
 ];
 const VAZIOS = ["col-start-3 row-start-2", "col-start-11 row-start-2", "col-start-10 row-start-5 lg:hidden", "col-start-1 row-start-2 max-lg:hidden", "col-start-13 row-start-2 max-lg:hidden"];
 
+const doLugar = (i: number) => ({ className: `lg:col-span-4 lg:*:last:flex-row lg:*:last:gap-4 lg:*:last:text-left ${LUGARES[i]}`, forma: i === 3 ? <Forma de="par" /> : <><Forma de="favo" className="lg:hidden" /><Forma de="par" className="max-lg:hidden" /></> });
+const Vazios = () => VAZIOS.map((lugar) => <Favo key={lugar} className={`vazio ${lugar}`} />);
+
+/** Tela sem conteúdo: a colmeia do início, com o recado na flor e os favos em volta vazios. */
+export const TelaVazia = ({ titulo, children, className = "" }: { titulo: string; children: ReactNode; className?: string }) => (
+  <div className={`malha colmeia inicio ${className}`}>
+    <Flor>
+      <h1 className="text-[min(1.75rem,var(--c)*0.26)]! lg:text-4xl!">{titulo}</h1>
+      <div className="mx-auto mt-2 max-w-[min(20rem,var(--c)*1.8)] text-[min(1.0625rem,3.7vw)] leading-snug text-balance">{children}</div>
+    </Flor>
+    <ul aria-hidden className="contents">
+      {LUGARES.map((lugar, i) => <Favo key={lugar} forma={doLugar(i).forma} className={`vazio lg:col-span-4 ${lugar}`} />)}
+      <Vazios />
+    </ul>
+  </div>
+);
+
 export const Inicio = () => (
   <div className="malha colmeia inicio">
     <Flor>
@@ -22,12 +40,12 @@ export const Inicio = () => (
     <h2 className="sr-only">Por onde começar</h2>
     <ul className="contents">
       {AREAS.map(({ para, nome, icone, frase }, i) => (
-        <Favo key={para} para={para} className={`lg:col-span-4 lg:*:last:flex-row lg:*:last:gap-4 lg:*:last:text-left ${LUGARES[i]}`} forma={i === 3 ? <Forma de="par" /> : <><Forma de="favo" className="lg:hidden" /><Forma de="par" className="max-lg:hidden" /></>}>
+        <Favo key={para} para={para} {...doLugar(i)}>
           <Icone nome={icone} className={i === 3 ? "size-9 lg:size-11" : "size-[min(1.75rem,var(--c)*0.29)] lg:size-11"} />
           <span className="text-[min(1.125rem,var(--c)*0.19)] leading-tight font-bold lg:text-xl">{nome}<small className="mt-1 block text-[0.9375rem] leading-snug font-normal text-balance max-xl:hidden [@media(max-height:42rem)]:hidden">{frase}</small></span>
         </Favo>
       ))}
-      {VAZIOS.map((lugar) => <Favo key={lugar} className={`vazio ${lugar}`} />)}
+      <Vazios />
     </ul>
   </div>
 );

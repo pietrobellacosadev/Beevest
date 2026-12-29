@@ -1,6 +1,6 @@
 import type { NomeDoIcone } from "./ui.tsx";
 
-type Funcao = [nome: string, icone: NomeDoIcone, linha: string];
+export type Funcao = [nome: string, icone: NomeDoIcone, linha: string];
 export type Area = { para: string; nome: string; icone: NomeDoIcone; frase: string; grupos: [titulo: string, funcoes: Funcao[]][] };
 /** As áreas do menu e o que cada uma reúne. */
 export const AREAS: Area[] = [

@@ -1,9 +1,11 @@
 import { Button, Dialog, Glass, Menu, TabBar } from "glisse";
 import * as m from "motion/react-m";
 import { type ComponentProps, useEffect, useLayoutEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { comoInstalar, instalar, jaInstalado, useConvite } from "./aplicativo.ts";
 import { AREAS } from "./areas.ts";
+import { Retrato } from "./Conta.tsx";
+import { useConta } from "./conta.ts";
 import { Logo } from "./Logo.tsx";
 import { trocaPrivado, trocaTema, useEscuro, usePrivado } from "./preferencias.ts";
 import { Icone } from "./ui.tsx";
@@ -15,15 +17,15 @@ export function Site() {
   const { pathname, key } = useLocation(); // na primeira página aberta, `key` é "default"
   useLayoutEffect(() => { scrollTo(0, 0); }, [pathname]);
   useEffect(() => {
-    const area = AREAS.find((a) => a.para === pathname);
-    document.title = area ? `${area.nome} · Beevest` : "Beevest";
+    const nome = pathname === "/conta" ? "Minha conta" : AREAS.find((a) => a.para === pathname)?.nome;
+    document.title = nome ? `${nome} · Beevest` : "Beevest";
   }, [pathname]);
   return (
     <div className="min-h-dvh overflow-clip pb-28 md:pb-12">
       {/* No celular quem navega são as abas de baixo: a logo sai da tela ao rolar e só os botões da direita acompanham. */}
       <header className="inset-x-0 top-0 z-30 max-md:absolute md:fixed">
         <div aria-hidden className="absolute -inset-x-1 -top-1 bottom-0 -z-10 border-b border-linha max-md:hidden"><Glass className="barra size-full" /></div>
-        <div className="mx-auto flex h-20 max-w-6xl items-center gap-4 px-4 md:h-18 md:px-8 lg:gap-10">
+        <div className="mx-auto flex h-20 max-w-7xl items-center gap-4 px-4 md:h-18 md:px-8 lg:gap-10">
           <Link to="/" aria-label="Beevest, início"><Logo className="h-[min(2.75rem,14vw)]" /></Link>
           <nav aria-label="Principal" className="flex flex-1 gap-1 max-md:hidden">
             {ABAS.map(({ para, nome }) => (
@@ -51,10 +53,14 @@ function Privacidade() {
 function Opcoes() {
   const escuro = useEscuro();
   const convite = useConvite();
+  const conta = useConta();
+  const irPara = useNavigate();
+  const foto = conta && typeof conta === "object" && conta.foto;
   const [ajuda, setAjuda] = useState(false);
   return (
     <>
-      <Menu className="opcoes" align="end" aria-label="Opções" icon={<Icone nome="opcoes" />} items={[
+      <Menu className="opcoes" align="end" aria-label="Conta e opções" icon={foto ? <Retrato key={foto} foto={foto} className="size-7" /> : <Icone nome="pessoa" />} items={[
+        { label: conta === null ? "Entrar" : "Minha conta", icon: <Icone nome="pessoa" />, onSelect: () => irPara("/conta") },
         { label: escuro ? "Modo claro" : "Modo escuro", icon: <Icone nome={escuro ? "sol" : "lua"} />, onSelect: trocaTema },
         ...(jaInstalado ? [] : [{ label: "Instalar o app", icon: <Icone nome="baixar" />, onSelect: () => (convite ? instalar() : setAjuda(true)) }]),
       ]} />
