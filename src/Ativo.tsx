@@ -48,8 +48,8 @@ function Dentro({ a }: { a: Cotacao }) {
   return (
     <Pagina titulo={nome} area="/mercado" frase={`${tipo === "tesouro" ? "" : `${a.nome} · `}${CLASSES[tipo]}${setor ? ` · ${setor}` : ""}`} topo={
       <div className="mt-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div><p className="text-5xl leading-tight font-bold tracking-tight tabular-nums">{preco(a.valor)}</p><p className="mt-1">{a.dia !== null && <span className="placa"><Muda v={a.dia} /></span>} <span className="ml-1">{tipo === "tesouro" ? "Compra" : "Fechamento"} de {diaBr(a.data)}</span></p></div>
-        <div className="flex items-center gap-3"><span className="rounded-full bg-noite [&_.estrela]:text-branco [&_.estrela[aria-pressed=true]]:text-ambar"><Estrela codigo={codigo} meus={meus} /></span><Link to={`/mercado/comparar?ativos=${encodeURIComponent(codigo)}`} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-noite px-5 font-semibold text-branco"><Icone nome="balanca" />Comparar</Link></div>
+        <div><p className="text-5xl leading-tight font-bold tracking-tight tabular-nums">{preco(a.valor)}</p><p className="mt-1">{a.dia !== null && <span className="placa"><Muda v={a.dia} /></span>} <span className="ml-1">{tipo === "tesouro" ? "Preço de venda" : "Fechamento"} de {diaBr(a.data)}</span></p></div>
+        <div className="flex flex-wrap items-center gap-3"><span className="rounded-full bg-noite [&_.estrela]:text-branco [&_.estrela[aria-pressed=true]]:text-ambar"><Estrela codigo={codigo} meus={meus} /></span><Link to={`/mercado/comparar?ativos=${encodeURIComponent(codigo)}`} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-noite px-5 font-semibold text-branco"><Icone nome="balanca" />Comparar</Link><Link to={`/mercado/alertas?ativo=${encodeURIComponent(codigo)}`} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-noite px-5 font-semibold text-branco"><Icone nome="sino" />Criar alerta</Link></div>
       </div>}>
       {!historico.dados ? <section className="painel xl:col-span-3"><Espera erro={erro} refaz={refaz} /></section> : <>
         <div className="coluna xl:col-span-2">
@@ -64,7 +64,7 @@ function Dentro({ a }: { a: Cotacao }) {
                 <dl className="linhas mt-2">
                   {INDICADORES.filter(([chave]) => i[chave] !== null).map(([chave, nome, ajuda, escreve]) => <div key={chave} className="flex-nowrap!"><dt><b>{nome}</b><small className="block text-[0.875rem] text-suave">{ajuda}</small></dt><dd className="shrink-0 text-right">{escreve(i[chave] as number)}</dd></div>)}
                 </dl>
-                <p className="mt-3 text-[0.9375rem] leading-snug text-suave">{i.em ? `${tipo === "acao" ? "Balanço" : "Informe mensal"} de ${diaBr(i.em)}, enviado à CVM.` : "Não há balanço recente na CVM para este papel."}{tipo === "acao" && i.em && i.lpa === null && " Falta o número de ações para as contas por papel."}</p>
+                <p className="mt-3 text-[0.9375rem] leading-snug text-suave">{i.em ? `${tipo === "acao" ? "Balanço" : "Informe mensal"} de ${diaBr(i.em)}, enviado à CVM.` : `Não há ${tipo === "acao" ? "balanço" : "informe"} recente na CVM para este papel.`}{tipo === "acao" && i.em && i.lpa === null && " Falta o número de ações para as contas por papel."}</p>
               </>}
             </Painel>
           ) : <Ficha a={a} historico={historico.dados} />}
@@ -97,16 +97,18 @@ function Precos({ a, historico }: { a: Cotacao; historico: Historico }) {
   const opcao = useCallback((cor: Cores) => ({
     ...noTempo(cor, serie.map(([d]) => d), preco),
     tooltip: { trigger: "axis", ...quadro(cor), formatter: ([{ dataIndex: i }]: { dataIndex: number }[]) => dica({ titulo: diaBr(serie[i][0]), linhas: [{ cor: cor.ambar, nome: "Preço", valor: preco(serie[i][1]) }] }) },
-    series: [{ type: "line", data: serie.map(([, v]) => v), showSymbol: false, sampling: "lttb", color: cor.ambar, lineStyle: { width: 3 }, areaStyle: { color: cor.ambar, opacity: 0.12, origin: "start" } }],
+    series: [{ type: "line", data: serie.map(([, v]) => v), showSymbol: false, color: cor.ambar, lineStyle: { width: 3 }, areaStyle: { color: cor.ambar, opacity: 0.12, origin: "start" } }],
   }), [serie]);
-  if (serie.length < 2) return <Painel titulo="Preço"><p className="mt-2 text-suave">Ainda não há histórico para desenhar.</p></Painel>;
+  const fichas = <Fichas nome="Período" valor={periodo} opcoes={PERIODOS} aoMudar={setPeriodo} />;
+  if (serie.length < 2) return <Painel titulo="Preço" lado={pontos.length > 1 && fichas}><p className="mt-3 text-suave">{pontos.length > 1 ? `Sem negócios neste período. O último preço é de ${diaBr(a.data)}.` : "Ainda não há histórico para desenhar."}</p></Painel>;
   const muda = serie.at(-1)![1] / serie[0][1] - 1, salto = saltoSemAviso(a.tipo, serie);
   return (
-    <Painel titulo="Preço" lado={<Fichas nome="Período" valor={periodo} opcoes={PERIODOS} aoMudar={setPeriodo} />}>
+    <Painel titulo="Preço" lado={fichas}>
       <p className="mt-3 text-lg font-semibold"><Muda v={muda} casas={1} /> no período{Math.abs(total - 1 - muda) > 0.0005 && <span className="font-normal">, ou <b><Muda v={total - 1} casas={1} /></b> com os proventos reinvestidos</span>}</p>
       <Grafico opcao={opcao} className="mt-2 h-72" resumo={`${a.codigo}: de ${preco(serie[0][1])} em ${diaBr(serie[0][0])} a ${preco(serie.at(-1)![1])} em ${diaBr(serie.at(-1)![0])}.`} tabela={{ colunas: ["Data", "Preço"], linhas: amostra(serie.map(([data]) => ({ data }))).map((i) => [diaBr(serie[i][0]), preco(serie[i][1])]) }} />
       {salto && <p className="mt-2 text-[0.9375rem] leading-snug"><Icone nome="alerta" className="mr-2 inline size-5 align-[-0.2em] text-destaque" />O salto de {diaBr(salto)} tem jeito de desdobramento ou grupamento. A B3 não lista os deste tipo de papel, e por isso a variação do período não vale.</p>}
-      {historico.eventos.length > 0 && <p className="mt-2 text-[0.9375rem] leading-snug text-suave">Os preços antigos já descontam os desdobramentos e grupamentos.</p>}
+      <Distribuiu codigos={[a.codigo]} historico={historico} desde={serie[0][0]} />
+      {historico.eventos.some((e) => e.fator !== 1) && <p className="mt-2 text-[0.9375rem] leading-snug text-suave">Os preços antigos já descontam os desdobramentos e grupamentos.</p>}
     </Painel>
   );
 }
@@ -129,9 +131,15 @@ function Empresa({ balancos }: { balancos: Balanco[] }) {
   );
 }
 
+/** Quando a empresa entrega papéis de outra classe ou de outra empresa, o preço cai sem que a pessoa perca, e a conta não tem como somar o que ela recebeu. */
+export function Distribuiu({ codigos, historico, desde }: { codigos: string[]; historico: Historico; desde: string }) {
+  const deles = historico.eventos.filter((e) => e.tipo === "distribuicao" && codigos.includes(e.codigo) && e.data >= desde);
+  return deles.length > 0 && <p className="mt-2 text-[0.9375rem] leading-snug"><Icone nome="alerta" className="mr-2 inline size-5 align-[-0.2em] text-destaque" />{[...new Set(deles.map((e) => `Em ${diaBr(e.data)}, quem tinha ${e.codigo} também recebeu ações de outro código.`))].join(" ")} Elas ficam de fora deste rendimento.</p>;
+}
+
 /** Há provento de um centésimo de centavo. */
 const porPapel = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
-const NOMES: Record<string, string> = { dividendo: "Dividendo", jcp: "Juros sobre capital próprio", rendimento: "Rendimento" };
+const NOMES: Record<string, string> = { dividendo: "Dividendo", jcp: "Juros sobre capital próprio", rendimento: "Rendimento", amortizacao: "Devolução de capital" };
 function Proventos({ lista }: { lista: Provento[] }) {
   const [quantos, setQuantos] = useState(POR_VEZ), ordenada = lista.toSorted((a, b) => b.com.localeCompare(a.com)), dia = hoje();
   return (

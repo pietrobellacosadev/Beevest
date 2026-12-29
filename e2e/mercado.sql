@@ -19,12 +19,13 @@ INSERT OR REPLACE INTO ativo (codigo, tipo, nome, valor, data) VALUES
 INSERT OR REPLACE INTO serie (codigo, ano, dias) VALUES
   ('PETR4', 2024, '{"12-30": 35.5}'),
   ('PETR4', 2025, '{"01-02": 36, "03-14": 30, "03-17": 31}'),
-  ('PETR4', 2026, '{"12-28": 40}'),
+  ('PETR4', 2026, '{"03-02": 40, "12-28": 40}'),
   ('BTC', 2025, '{"03-14": 200000}'),
-  ('BTC', 2026, '{"12-28": 280000}'),
+  ('BTC', 2026, '{"03-02": 280000, "12-28": 280000}'),
   ('BBAS3', 2024, '{"04-12": 56, "04-15": 28}'),
   ('HGLG11', 2025, '{"03-14": 150}'),
-  ('HGLG11', 2026, '{"12-23": 158, "12-28": 160}'),
+  ('HGLG11', 2026, '{"03-02": 158, "12-23": 158, "12-28": 160}'),
+  ('BTOW3', 2021, '{"07-15": 70, "07-16": 68}'),
   ('IBOV', 2025, '{"03-14": 120000}'),
   ('IBOV', 2026, '{"12-28": 150000}'),
   ('CDI', 2025, '{"03-14": 5, "03-17": 1, "03-18": 1}'),
@@ -43,3 +44,10 @@ INSERT OR REPLACE INTO balanco (cnpj, fim, inicio, receita, lucro, patrimonio, a
   ('33000167000101', '2024-12-31', '2024-01-01', 900, -30, 500, 12), ('33000167000101', '2025-09-30', '2025-01-01', 700, 70, 550, 12),
   ('33000167000101', '2025-12-31', '2025-01-01', 1000, 100, 560, 12), ('33000167000101', '2026-09-30', '2026-01-01', 900, 90, 600, 12);
 INSERT OR REPLACE INTO serie (codigo, ano, dias) VALUES ('HGLG11 patrimonio', 2026, '{"11-01": 200}');
+INSERT OR REPLACE INTO agenda (data, titulo) VALUES ('2027-01-12', 'IPCA de dezembro');
+-- As manchetes: duas citam a Petrobras, e as outras enchem a página para o "Mostrar mais".
+INSERT OR REPLACE INTO noticia (url, titulo, fonte, em) VALUES
+  ('https://exemplo.com/petrobras', 'Petrobras (PETR4) anuncia dividendos', 'InfoMoney', unixepoch('2026-12-29 12:00')), ('https://exemplo.com/petroleo', 'Petrobras descobre óleo novo', 'Money Times', unixepoch('2026-12-28 12:00')), ('https://exemplo.com/pix', 'BC muda regras do Pix', 'Banco Central', unixepoch('2026-12-20 12:00'));
+WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20) INSERT OR REPLACE INTO noticia SELECT 'https://exemplo.com/' || i, 'Bolsas da Europa fecham de lado ' || i, 'Exame', unixepoch('2026-12-10 12:00') + i FROM n;
+-- Os preços daqui não mudam: um alerta do XRP nasce como se o último fechamento conferido fosse antigo, e assim o de 28/12 vale como novo.
+CREATE TRIGGER IF NOT EXISTS alerta_que_chega AFTER INSERT ON alerta WHEN new.codigo = 'XRP' BEGIN UPDATE alerta SET base = '2026-12-01', valor = 12 WHERE id = new.id; END;

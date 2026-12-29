@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
+import { alertas, avisa } from "./alertas.ts";
 import { base64url, type C, type Env, falha, hash, sessao } from "./base.ts";
 import { carteiras } from "./carteiras.ts";
 import { enviaCodigo } from "./email.ts";
@@ -228,5 +229,6 @@ app.delete("/api/conta", async (c) => {
 app.route("/api", carteiras);
 app.route("/api/mercado", mercado);
 app.route("/api/favoritos", favoritos);
+app.route("/api/alertas", alertas);
 
-export default app;
+export default { fetch: app.fetch, scheduled: (_: unknown, env: Env) => avisa(env) };

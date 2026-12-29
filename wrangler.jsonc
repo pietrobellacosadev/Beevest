@@ -8,8 +8,11 @@
   "d1_databases": [{ "binding": "DB", "database_name": "beevest", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "db/migrations" }],
   // Códigos por e-mail: no máximo 5 pedidos por minuto de cada endereço de internet.
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "1", "simple": { "limit": 5, "period": 60 } }],
+  // Depois de publicar, inclua aqui "SITE": "https://…", o endereço do site: é o link dos e-mails de alerta.
   // Quem assina o e-mail. O endereço de teste do Resend só entrega para o dono da conta de lá; para os outros, precisa de um domínio confirmado.
   "vars": { "REMETENTE": "Beevest <onboarding@resend.dev>" },
+  // De hora em hora, no minuto 50: confere os alertas de preço e manda os e-mails (worker/alertas.ts).
+  "triggers": { "crons": ["50 * * * *"] },
   // Guarda os erros, sem registrar cada visita: o registro da Cloudflare teria o endereço de internet da pessoa.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   // GOOGLE_CLIENTE, GOOGLE_SEGREDO e RESEND_SEGREDO ficam no .dev.vars deste computador e, no site publicado, em `wrangler secret put`. Nunca aqui.
@@ -18,7 +21,7 @@
     "e2e": {
       "d1_databases": [{ "binding": "DB", "database_name": "beevest-e2e", "database_id": "00000000-0000-0000-0000-0000000000e2", "migrations_dir": "db/migrations" }],
       "ratelimits": [{ "name": "LIMITE", "namespace_id": "2", "simple": { "limit": 1000, "period": 60 } }],
-      "vars": { "REMETENTE": "Beevest <teste@exemplo.com>" }
+      "vars": { "REMETENTE": "Beevest <teste@exemplo.com>", "SITE": "http://localhost:4177" }
     }
   }
 }
