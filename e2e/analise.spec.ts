@@ -65,6 +65,23 @@ test("o comparador soma investimentos pelo endereço, com rendimento e indicador
   await expect(quadro.getByRole("link", { name: "HGLG11" })).toBeVisible();
 });
 
+test("papel parado: dá para mudar o período, e o comparador diz desde quando não há preço", async ({ page }) => {
+  await comConta(page);
+  await page.goto("/mercado/ativo/BTOW3");
+  await expect(painel(page, "Preço")).toContainText("Sem negócios neste período. O último preço é de 16/07/2021.");
+  await painel(page, "Preço").getByText("Tudo").click();
+  await expect(painel(page, "Preço")).toContainText("-2,9% no período");
+  await page.goto("/mercado/comparar?ativos=PETR4|BTOW3");
+  await expect(painel(page, "Quanto rendeu").getByRole("img")).not.toHaveAccessibleName(/BTOW3/);
+  await expect(painel(page, "Quanto rendeu")).toContainText("BTOW3 não tem preço desde 16/07/2021.");
+  // O período escolhido continua valendo quando a lista muda, e o foco vai para o próximo campo.
+  await painel(page, "Quanto rendeu").getByText("6 meses").click();
+  await page.getByRole("combobox", { name: "Adicionar outro" }).fill("hglg11");
+  await page.getByRole("option", { name: /HGLG11/ }).click();
+  await expect(painel(page, "Quanto rendeu").getByRole("radio", { name: "6 meses" })).toBeChecked();
+  await expect(page.getByRole("combobox", { name: "Adicionar outro" })).toBeFocused();
+});
+
 test("a análise e o comparador cabem em qualquer janela", async ({ page }) => {
   test.slow();
   await comConta(page);

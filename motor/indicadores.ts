@@ -12,8 +12,10 @@ const virou = (eventos: Evento[], codigo: string, de: string, ate = "9") => even
 
 /** Os preços na quantidade de papéis de hoje: sem isto, um desdobramento pareceria uma queda. */
 export function ajustados(codigo: string, { series, eventos }: Pick<Historico, "series" | "eventos">): [string, number][] {
-  const deles = eventos.filter((e) => e.codigo === codigo);
-  return pontosDe(series[codigo]).map(([dia, v]) => [dia, deles.length ? v / virou(deles, codigo, dia) : v]);
+  const deles = eventos.filter((e) => e.codigo === codigo), todos = pontosDe(series[codigo]);
+  // Um código parado por mais de um ano volta como outro papel: NATU3 foi de uma empresa até 2019 e é de outra desde 2025.
+  const volta = Math.max(0, todos.findLastIndex(([d], i) => i > 0 && Date.parse(d) - Date.parse(todos[i - 1][0]) > 365 * 864e5));
+  return todos.slice(volta).map(([dia, v]) => [dia, deles.length ? v / virou(deles, codigo, dia) : v]);
 }
 
 /** O dia de um salto que só um desdobramento explica, nos papéis cujos eventos a B3 não lista. */
@@ -56,15 +58,16 @@ const dividido = (a: number | null | undefined, b: number | null | undefined) =>
 /** Os números que se usam para olhar um papel. O que não dá para calcular fica `null`. As contas usam o preço de `papel` e os 12 meses até o último balanço. */
 export function indicadores(papel: Papel, balancos: Balanco[], historico: Historico) {
   const { codigo, tipo, valor, data } = papel, eventos = historico.eventos, fundo = tipo === "fii" || tipo === "fiagro";
-  const ano = somaMeses(data, -12), pago = historico.proventos.filter((p) => p.codigo === codigo && p.com > ano && p.com <= data).reduce((s, p) => s + p.valor / virou(eventos, codigo, p.com, data), 0);
+  const ano = somaMeses(data, -12), pago = historico.proventos.filter((p) => p.codigo === codigo && p.tipo !== "amortizacao" && p.com > ano && p.com <= data).reduce((s, p) => s + p.valor / virou(eventos, codigo, p.com, data), 0);
   const precos = ajustados(codigo, historico).filter(([d]) => d > ano && d <= data).map(([, v]) => v);
   const doPreco = { dy: tipo === "acao" || fundo ? pago / valor : null, pago, minimo: precos.length ? Math.min(...precos) : null, maximo: precos.length ? Math.max(...precos) : null };
   if (fundo) {
-    const [em, vpa] = pontosDe(historico.series[`${codigo} patrimonio`]).at(-1) ?? [];
-    return { ...doPreco, em: em ?? null, vpa: vpa ?? null, pvp: dividido(valor, vpa), pl: null, lpa: null, roe: null, margem: null, mercado: null, receita: null, lucro: null, cresceReceita: null, cresceLucro: null };
+    // O informe do mês de um desdobramento já vem com as cotas novas. Um de mais de seis meses não serve para comparar com o preço de hoje.
+    const [em, informado] = pontosDe(historico.series[`${codigo} patrimonio`]).at(-1) ?? [], vpa = em && em >= somaMeses(data, -6) ? informado! / virou(eventos, codigo, somaMeses(em, 1), data) : null;
+    return { ...doPreco, em: vpa === null ? null : em!, vpa, pvp: dividido(valor, vpa), pl: null, lpa: null, roe: null, margem: null, mercado: null, receita: null, lucro: null, cresceReceita: null, cresceLucro: null };
   }
   const b = tipo === "acao" ? balancos[0] : undefined, agora = dozeMeses(balancos), umAno = b ? balancos.findIndex((x) => x.fim.slice(0, 7) === mesDe(b.fim, -12)) : -1, antes = umAno > 0 ? dozeMeses(balancos, umAno) : undefined;
-  const comAcoes = b && balancos.find((x) => x.acoes && x.fim >= somaMeses(b.fim, -12)), unidade = codigo.endsWith("11") ? UNITS[codigo] : 1;
+  const comAcoes = b && balancos.find((x) => x.acoes && x.fim >= somaMeses(b.fim, -12)), unidade = /^(?!IGTI)[A-Z0-9]{4}[3-8]B?$/.test(codigo) ? 1 : UNITS[codigo]; // a preferencial do Iguatemi vale por três ordinárias, e nem toda unit termina em 11
   const acoes = comAcoes && unidade ? (comAcoes.acoes! * virou(eventos, codigo, comAcoes.fim, data)) / unidade : null; // quantos papéis como este dariam a empresa inteira
   const lucro = (b && agora?.lucro) ?? null, receita = (b && agora?.receita) ?? null, patrimonio = b?.patrimonio ?? null, lpa = dividido(lucro, acoes), vpa = dividido(patrimonio, acoes);
   const cresce = (hoje: number | null, ontem?: number | null) => (hoje !== null && ontem && ontem > 0 ? hoje / ontem - 1 : null); // de prejuízo para lucro não há porcentagem que faça sentido

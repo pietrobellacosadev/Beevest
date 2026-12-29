@@ -69,7 +69,7 @@ function Historico({ qual, serie }: { qual: Linha; serie: [string, number][] }) 
   const opcao = useCallback((cor: Cores) => ({
     ...noTempo(cor, serie.map(([d]) => d), (v) => (qual === "USD" || qual === "EUR" ? preco(v) : qual === "IBOV" || qual === "IFIX" ? pontos(v) : taxa(v, 0))),
     tooltip: { trigger: "axis", ...quadro(cor), formatter: ([{ dataIndex: i }]: { dataIndex: number }[]) => dica({ titulo: diaBr(serie[i][0]), linhas: [{ cor: cor.ambar, nome, valor: escreve(qual, serie[i][1]) }] }) },
-    series: [{ type: "line", data: serie.map(([, v]) => v), showSymbol: false, sampling: "lttb", step: qual === "SELIC" ? "end" : false, color: cor.ambar, lineStyle: { width: 3 } }],
+    series: [{ type: "line", data: serie.map(([, v]) => v), showSymbol: false, step: qual === "SELIC" ? "end" : false, color: cor.ambar, lineStyle: { width: 3 } }],
   }), [qual, serie, nome]);
   const muda = serie.at(-1)![1] / serie[0][1] - 1;
   return <Grafico className="mt-3 h-72" opcao={opcao} resumo={`${nome}: de ${escreve(qual, serie[0][1])} em ${diaBr(serie[0][0])} a ${escreve(qual, serie.at(-1)![1])} em ${diaBr(serie.at(-1)![0])}${/USD|EUR|IBOV|IFIX/.test(qual) ? `, ${porcento(muda)}` : ""}.`}

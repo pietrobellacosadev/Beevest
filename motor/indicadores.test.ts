@@ -55,3 +55,16 @@ test("o retorno com proventos é igual ao da carteira que registrou tudo", () =>
   assert.deepEqual([saltoSemAviso("bdr", [["2026-04-02", 127], ["2026-04-06", 5]]), saltoSemAviso("acao", [["2026-04-02", 127], ["2026-04-06", 5]]), saltoSemAviso("bdr", [["2026-04-02", 5]])], ["2026-04-06", undefined, undefined]);
   assert.deepEqual(ajustados("BBAS3", historico).map(([, v]) => v), [25, 28, 27, 30]);
 });
+
+test("código reaproveitado, devolução de capital, units de outros números e FII desdobrado", () => {
+  const h = { ...vazio, series: { NATU3: { 2019: { "12-17": 36 }, 2025: { "07-02": 10 }, 2026: { "01-02": 9 } } } };
+  assert.deepEqual(ajustados("NATU3", h), [["2025-07-02", 10], ["2026-01-02", 9]]);
+  const devolve = { ...vazio, series: { PETR4: { 2026: { "12-20": 30, "12-28": 24 } } }, proventos: [{ codigo: "PETR4", com: "2026-12-20", tipo: "amortizacao", valor: 6, pagamento: null }] };
+  perto(retorno("PETR4", devolve, "2026-12-20").at(-1)![1], 1);
+  assert.equal(indicadores(papel, BALANCOS, devolve).dy, 0, "devolver o capital não é renda");
+  assert.deepEqual(["RAIZ44", "IGTI3", "AZUL97"].map((codigo) => indicadores({ ...papel, codigo }, BALANCOS, vazio).pl), [null, null, null]);
+  const fundo = (em: string) => indicadores({ codigo: "TEPP11", tipo: "fii", valor: 8.5, data: "2025-12-10" }, [], { ...vazio, series: { "TEPP11 patrimonio": { 2025: { [em]: 98 } } }, eventos: [{ codigo: "TEPP11", data: "2025-11-27", tipo: "desdobramento", fator: 10 }] });
+  perto(fundo("10-01").vpa, 9.8);
+  perto(fundo("11-01").vpa, 98, "o informe de novembro já tem as cotas novas");
+  assert.deepEqual([fundo("05-01").pvp, fundo("05-01").em], [null, null], "velho demais");
+});

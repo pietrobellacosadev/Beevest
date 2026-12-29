@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Movimentacao } from "../motor/carteira.ts";
 import { hoje } from "../motor/carteira.ts";
 import { evolucao, type Historico } from "../motor/evolucao.ts";
+import { ehTitulo } from "../motor/rendafixa.ts";
 import type { Carteira } from "./carteiras.ts";
 import { pede } from "./conta.ts";
 
@@ -33,7 +34,7 @@ async function buscaHistorico(codigos: string[], desde: number): Promise<Histori
   return { series: Object.assign({}, ...partes.map((p) => p.series)), proventos: partes.flatMap((p) => p.proventos), eventos: partes.flatMap((p) => p.eventos) };
 }
 export function useHistorico(codigos: string[], desde: number) {
-  const lista = [...new Set(codigos)].sort();
+  const lista = [...new Set(codigos)].filter((c) => !ehTitulo(c)).sort(); // o dos títulos é calculado aqui mesmo
   return useBusca(lista.length ? `historico ${desde} ${lista.join("|")}` : "", () => buscaHistorico(lista, desde));
 }
 
@@ -45,6 +46,7 @@ export function useEvolucao(carteiras: Carteira[]) {
   // Um ano a mais: a primeira compra pode ter sido antes do primeiro pregão do ano dela.
   const busca = useHistorico(movs.length ? [...movs.flatMap((m) => m.codigo ?? []), ...Object.keys(INDICES)] : [], Number(inicio.slice(0, 4)) - 1);
   // Os preços de outra escolha não servem para esta.
-  const historico = busca.velho ? undefined : busca.dados, vazia = !movs.length, pontos = useMemo(() => (vazia ? [] : historico && evolucao(contas, historico, hoje())), [historico, contas, vazia]);
+  const veio = busca.velho ? undefined : busca.dados, historico = useMemo(() => veio && { ...veio, series: { ...veio.series, ...Object.fromEntries(carteiras.flatMap((k) => k.titulos.map((t) => [t.codigo, t.serie]))) } }, [veio, carteiras]);
+  const vazia = !movs.length, pontos = useMemo(() => (vazia ? [] : historico && evolucao(contas, historico, hoje())), [historico, contas, vazia]);
   return { ...busca, contas, historico, pontos };
 }
