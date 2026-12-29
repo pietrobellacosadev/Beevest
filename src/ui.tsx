@@ -48,6 +48,8 @@ const TRACOS = {
   alvo: "M16.700 8a7 7 0 1 1-4.700-4.700M13 10a3 3 0 1 1-3-3M10 10l6.500-6.500",
   alerta: "M10 3.500l7.500 13h-15zM10 8.500v3.500M10 14.300h.01",
   documento: "M5 3h7l3 3v11H5zM12 3v3h3M7.500 10h5M7.500 13h5",
+  sobe: "M10 16V4M5 9l5-5 5 5",
+  desce: "M10 4v12M5 11l5 5 5-5",
   capelo: "M1.500 8 10 4l8.500 4L10 12zM5 9.800V14c2.500 2 7.500 2 10 0V9.800M18.500 8v5",
 };
 export type NomeDoIcone = keyof typeof TRACOS;
@@ -73,6 +75,8 @@ export const taxaDe = (nome: string, taxa: number | null) => taxa === null ? "" 
 export const numero = (v: number, casas = 2) => v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
 /** Uma porcentagem sem o sinal de mais: os juros, e não uma mudança. */
 export const taxa = (v: number, casas = 2) => `${numero(v, casas)}%`;
+/** Um número do jeito que se digita num campo. */
+export const escreve = (n?: number) => (n === undefined ? "" : n.toLocaleString("pt-BR", { maximumFractionDigits: 20, useGrouping: false }));
 /** Preço de mercado, que é público e aparece até no modo privacidade. Há criptomoeda que custa uma fração de centavo. */
 export const preco = (valor: number) => (valor && valor < 0.1 ? MIUDO : REAIS).format(valor);
 /** Todo valor em dinheiro passa por aqui: no modo privacidade o número nem chega à página. `cada` é o preço de uma unidade. */
@@ -91,7 +95,7 @@ export const Resultado = ({ lucro, custo = 0, className = "" }: { lucro: number;
   );
 };
 /** O total de cada tela, menor conforme fica comprido: R$ 1.234.567,89 também cabe na flor. */
-export const tamanho = (valor: number) => (Math.abs(valor) < 1e4 ? "text-[min(3rem,var(--c)*0.42)] lg:text-6xl" : Math.abs(valor) < 1e6 ? "text-[min(2.5rem,var(--c)*0.31)] lg:text-5xl" : "text-[min(2rem,var(--c)*0.24,8.6vw)] lg:text-4xl");
+export const tamanho = (valor: number) => (Math.abs(valor) < 1e4 ? "text-[min(3rem,var(--c)*0.42)] lg:text-6xl" : Math.abs(valor) < 1e6 ? "text-[min(2.5rem,var(--c)*0.31,10vw)] lg:text-5xl" : "text-[min(2rem,var(--c)*0.24,8.6vw)] lg:text-4xl");
 
 /** As listas compridas aparecem de 15 em 15. */
 export const POR_VEZ = 15;
@@ -123,4 +127,10 @@ export function useAcao() {
     setOcupado(false);
   };
   return { ocupado, erro: privado ? erro.replace(/a carteira tinha .*/, "a carteira não tinha o bastante.") : erro, tenta };
+}
+
+/** Uma lista que mostra 15 por vez. */
+export function DeQuinze<T>({ itens, className = "", children }: { itens: T[]; className?: string; children: (item: T, i: number) => React.ReactNode }) {
+  const [quantos, setQuantos] = useState(POR_VEZ);
+  return <><ul className={`mt-2 ${className}`}>{itens.slice(0, quantos).map(children)}</ul><MostraMais vistos={quantos} total={itens.length} ao={setQuantos} /></>;
 }

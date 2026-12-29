@@ -119,6 +119,24 @@
   .linhas dd { @apply ml-auto font-semibold; }
   .linhas > .total { @apply border-0 text-lg font-bold; }
   .linhas > .total dd { @apply font-bold; }
+  /* O mês do calendário: no celular, pontos; na janela larga, o nome do que acontece. */
+  .mes { @apply mt-1 grid grid-cols-7 gap-1; }
+  .mes li { @apply min-w-0; }
+  .mes button { @apply flex h-full min-h-13 w-full cursor-pointer flex-col items-center gap-1 rounded-xl border border-transparent p-1 text-center transition-colors hover:border-ambar lg:min-h-24 lg:items-start lg:border-linha lg:p-2 lg:text-left focus-visible:outline-3 focus-visible:outline-tinta; }
+  .mes .fora { @apply opacity-45; }
+  .mes b { @apply grid size-7 place-items-center rounded-full leading-none font-semibold tabular-nums; }
+  .mes [aria-current] b { @apply bg-ambar text-noite; }
+  .mes [aria-pressed="true"] { @apply border-ambar bg-ambar/15; }
+  .mes small { @apply block truncate text-[0.8125rem] leading-snug; }
+  .mes small:is(.meu, .economia, .feriado) { @apply rounded-md px-1.5 py-0.5; }
+  .mes small.meu { @apply bg-ambar font-semibold text-noite; }
+  .mes small.economia { @apply border border-destaque; }
+  .mes small.feriado { @apply bg-linha; }
+  .pontos { @apply flex h-2 gap-0.5; }
+  .pontos i, .ponto { @apply size-2 rounded-full; }
+  :is(.pontos i, .ponto).meu { @apply bg-ambar; }
+  :is(.pontos i, .ponto).economia { @apply border-2 border-destaque; }
+  :is(.pontos i, .ponto).feriado { @apply rounded-none bg-suave; }
   .legenda { @apply flex flex-wrap gap-x-6 gap-y-1 text-[0.9375rem]; }
   .legenda li { @apply flex items-center gap-2; }
   .legenda .principal { @apply text-lg font-semibold; }

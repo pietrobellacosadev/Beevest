@@ -8,7 +8,7 @@ export const Pagina = ({ titulo, area, frase, topo, children }: { titulo: string
   <div className="malha area carteira">
     <section className="painel painel-mel xl:col-span-3">
       <Link to={area} className="-ml-1 inline-flex min-h-11 items-center gap-1 self-start pr-2 font-semibold"><Icone nome="volta" />{AREAS.find((a) => a.para === area)!.nome}</Link>
-      <h1 className="text-3xl!">{titulo}</h1>
+      <h1 tabIndex={-1} className="text-3xl! outline-none">{titulo}</h1>
       {frase && <p className="mt-1 max-w-2xl leading-snug">{frase}</p>}
       {topo}
     </section>

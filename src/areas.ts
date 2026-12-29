@@ -1,7 +1,7 @@
 import type { NomeDoIcone } from "./ui.tsx";
 
 /** A página de um ativo. Os títulos do Tesouro têm barras no código, que ficam como estão: ao recarregar, a Cloudflare trocaria %2F por elas. */
-export const doAtivo = (codigo: string) => `/mercado/ativo/${encodeURIComponent(codigo).replaceAll("%2F", "/")}`;
+export const doAtivo = (codigo: string) => codigo.startsWith("RF ") ? "/carteira/renda-fixa" : `/mercado/ativo/${encodeURIComponent(codigo).replaceAll("%2F", "/")}`;
 
 /** Sem `para`, a função ainda não abriu. */
 export type Funcao = [nome: string, icone: NomeDoIcone, linha: string, para?: string];
@@ -14,15 +14,15 @@ export const AREAS: Area[] = [
       ["Seus investimentos", [
         ["Minhas carteiras", "carteira", "Por corretora ou objetivo."],
         ["Movimentações", "trocas", "Compras, vendas e aportes."],
-        ["Renda fixa", "cadeado", "Taxas, rendimentos e vencimentos."],
+        ["Renda fixa", "cadeado", "Taxas, rendimentos e vencimentos.", "/carteira/renda-fixa"],
         ["Carteira virtual", "frasco", "Teste ideias sem dinheiro real."],
       ]],
       ["Seus resultados", [
         ["Rentabilidade", "porcento", "Lucros, prejuízos e desempenho.", "/carteira/resultados"],
-        ["Dividendos", "moedas", "O que já caiu e o que está previsto."],
+        ["Dividendos", "moedas", "O que já caiu e o que está previsto.", "/carteira/dividendos"],
         ["Histórico patrimonial", "grafico", "Seu total ao longo do tempo.", "/carteira/resultados"],
         ["Replay financeiro", "replay", "A carteira em outra data.", "/carteira/replay"],
-        ["Score da carteira", "medidor", "Uma nota para o equilíbrio dela."],
+        ["Score da carteira", "medidor", "Uma nota para o equilíbrio dela.", "/carteira/score"],
       ]],
     ],
   },
@@ -33,13 +33,13 @@ export const AREAS: Area[] = [
         ["Cotações", "velas", "Ações, FIIs, ETFs e criptomoedas.", "/mercado/cotacoes"],
         ["Mapa de calor", "mapa", "O que mais subiu e caiu.", "/mercado/mapa"],
         ["Indicadores econômicos", "banco", "Selic, CDI, IPCA e dólar.", "/mercado/indicadores"],
-        ["Notícias", "jornal", "Economia e mercado financeiro."],
+        ["Notícias", "jornal", "Economia e mercado financeiro.", "/mercado/noticias"],
       ]],
       ["Para pesquisar", [
         ["Análise de ativos", "lupa", "Indicadores e histórico.", "/mercado/ativo"],
         ["Comparador", "balanca", "Investimentos lado a lado.", "/mercado/comparar"],
         ["Favoritos", "estrela", "Os ativos que interessam a você.", "/mercado/cotacoes?tipo=favoritos"],
-        ["Alertas de preço", "sino", "Aviso no valor que você quer."],
+        ["Alertas de preço", "sino", "Aviso no valor que você quer.", "/mercado/alertas"],
       ]],
     ],
   },
@@ -47,9 +47,9 @@ export const AREAS: Area[] = [
     para: "/planejar", nome: "Planejar", icone: "planejar", frase: "Veja aonde seus aportes podem chegar.",
     grupos: [
       ["Para os seus planos", [
-        ["Simulador de investimentos", "calculadora", "O crescimento do patrimônio com juros compostos."],
-        ["Renda passiva", "broto", "Quanto seus investimentos podem render por mês."],
-        ["Calendário financeiro", "calendario", "Dividendos, vencimentos e eventos econômicos."],
+        ["Simulador de investimentos", "calculadora", "O crescimento do patrimônio com juros compostos.", "/planejar/simulador"],
+        ["Renda passiva", "broto", "Quanto seus investimentos podem render por mês.", "/planejar/renda-passiva"],
+        ["Calendário financeiro", "calendario", "Dividendos, vencimentos e eventos econômicos.", "/planejar/calendario"],
       ]],
     ],
   },

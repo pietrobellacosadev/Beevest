@@ -17,9 +17,9 @@ Plataforma de inteligência financeira e gestão de investimentos, com tema de a
 - [x] Dashboard, rentabilidade, histórico patrimonial e replay
 - [x] Mercado, indicadores, mapa de calor e favoritos
 - [x] Análise e comparador de ativos
-- [ ] Renda fixa, dividendos e calendário
-- [ ] Simuladores e score da carteira
-- [ ] Notícias e alertas de preço
+- [x] Renda fixa, dividendos e calendário
+- [x] Simuladores e score da carteira
+- [x] Notícias e alertas de preço
 - [ ] BeeAI: conversa (no computador, também num botão flutuante nas outras telas), resumos e explicações
 - [ ] BeeAI: radares, notícias da carteira e leitura de documentos
 
@@ -56,9 +56,11 @@ npm run coleta -- --so=b3,indices    # só algumas fontes
 | `tesouro` | Preço e taxa dos títulos do Tesouro Direto |
 | `binance` | Fechamento das criptomoedas negociadas em real |
 | `empresas` | CNPJ e setor de cada empresa da bolsa |
-| `fiis` | Valor patrimonial da cota e rendimento de cada mês, informados à CVM |
+| `fiis` | Valor patrimonial da cota e rendimento de cada mês de FIIs, e valor patrimonial dos Fiagros, informados à CVM |
 | `balancos` | Receita, lucro, patrimônio e quantidade de ações, dos balanços entregues à CVM |
-| `proventos` | Dividendos, JCP e rendimentos de FIIs, por papel, e os desdobramentos, grupamentos e bonificações, da B3 |
+| `proventos` | Dividendos, JCP, rendimentos de FIIs e devoluções de capital, por papel, e os desdobramentos, grupamentos e bonificações, da B3 |
+| `agenda` | Dias em que o IBGE divulga IPCA, PIB, desemprego, indústria, comércio e serviços |
+| `noticias` | Manchetes do InfoMoney, do Money Times, da Exame e do Banco Central: só o título, o endereço e a hora, dos últimos 60 dias |
 
 No fim de cada coleta, `coleta/variacoes.sql` calcula quanto cada ativo mudou no dia, na semana (7 dias), no mês (30 dias) e em 12 meses, já descontados os desdobramentos. É o que as cotações e o mapa de calor mostram. A B3 não lista os desdobramentos de BDRs, ETFs e outros fundos: quando o preço deles salta como em um, o período fica sem variação. Em um banco coletado antes desta versão, rode `npm run coleta` uma vez para preencher as variações.
 
@@ -68,7 +70,7 @@ O que saber antes de usar os números:
 - O valor de um título do Tesouro é o de venda antes do vencimento.
 - O que é claramente erro de preenchimento fica de fora: rendimento de FII negativo ou acima de 20% no mês, e quantidade de ações que não bate com o lucro nem com o patrimônio.
 
-Depois de publicado o site, o GitHub Actions faz a coleta sozinho, de noite e de manhã (`.github/workflows/coleta.yml`). Para ligar, em **Settings > Secrets and variables > Actions** do repositório, crie a variável `CLOUDFLARE_ACCOUNT_ID` e o segredo `CLOUDFLARE_API_TOKEN`, com permissão só de editar o D1. Depois, na aba **Actions**, rode a Coleta à mão uma vez com o ano 2017, para trazer o histórico: o agendamento só busca os últimos dez dias.
+Depois de publicado o site, o GitHub Actions faz a coleta sozinho, de noite e de manhã, e as notícias de três em três horas (`.github/workflows/coleta.yml`). Para ligar, em **Settings > Secrets and variables > Actions** do repositório, crie a variável `CLOUDFLARE_ACCOUNT_ID` e o segredo `CLOUDFLARE_API_TOKEN`, com permissão só de editar o D1. Depois, na aba **Actions**, rode a Coleta à mão uma vez com o ano 2017, para trazer o histórico: o agendamento só busca os últimos dez dias.
 
 Se uma fonte falhar, as outras seguem e o GitHub avisa por e-mail. Cada coleta refaz os últimos dez dias, então uma falha se corrige na seguinte. Com 60 dias sem atividade no repositório, o GitHub desliga o agendamento: ligue de novo na aba **Actions**. Se a coleta ficou parada mais de dez dias, rode-a à mão ali mesmo, com o ano em que parou.
 
@@ -97,10 +99,40 @@ Saem de `motor/indicadores.ts`, com o preço do último fechamento e o último b
 - **Doze meses**: no meio do ano, o lucro e a receita são os do ano até agora, mais os do ano passado inteiro, menos os do mesmo trecho dele.
 - **P/L, P/VP, lucro por ação e valor patrimonial**: usam o total de ações fora da tesouraria, já com os desdobramentos feitos depois do balanço. Nas units, contam quantas ações há em cada uma; unit que o Beevest não conhece fica sem esses números.
 - **Dividend yield**: os proventos dos últimos 12 meses sobre o preço atual, antes do imposto.
-- **FIIs**: o valor patrimonial vem do informe mensal à CVM.
+- **FIIs e Fiagros**: o valor patrimonial vem do informe mensal à CVM. Um informe com mais de seis meses não é comparado com o preço de hoje.
 - **Comparador**: considera os proventos reinvestidos no próprio papel, a partir do primeiro dia em que todos os escolhidos já tinham preço.
 
 O que não dá para calcular não aparece: nenhum número é estimado.
+
+A lista da B3 deixa de fora alguns desdobramentos. Os que encontramos estão em `FALTAM`, em `coleta/fontes.ts`: os de SEQL3, VIVR3, LUXM4, SHUL4 e HGAG11 saem do salto do preço, e não de um comunicado.
+
+### Como a renda fixa é calculada
+
+Sai de `motor/rendafixa.ts`, dia útil por dia útil, com os feriados nacionais:
+
+- **Valor de hoje**: a taxa contratada sobre o que foi aplicado, com o CDI e o IPCA já publicados. É a curva do título: vender antes do prazo pode dar mais ou menos.
+- **Imposto**: 22,5% a 15% do rendimento, conforme o prazo, e IOF nos primeiros 30 dias. LCI, LCA, CRI e CRA são isentos quando emitidos até 31/12/2026 e pagam 5% depois disso, pela Lei 15.588/2026. Debênture incentivada é isenta.
+- **No vencimento**: a única estimativa do sistema, e a tela diz isso. Supõe que o CDI de agora e o IPCA dos últimos 12 meses continuem iguais.
+
+### Como são a nota da carteira e os simuladores
+
+A nota sai de `motor/score.ts`, de 0 a 100, e mede só o equilíbrio:
+
+- **Diversificação, 40%**: quantos tipos de investimento e quantas posições de peso parecido. Três tipos e dez posições iguais valem a nota inteira. Um ETF que reúne muitos papéis conta como dez posições; um que segue uma coisa só, como bitcoin ou ouro, conta como uma.
+- **Concentração, 35%**: perde pontos quando uma posição passa de 10% ou três passam de 30%. Tesouro, ETFs de muitos papéis e dinheiro não contam.
+- **Liquidez, 25%**: quanto vira dinheiro em poucos dias. Um papel da bolsa só conta se a posição é até 10% do que ele negociou no último pregão.
+
+Os limites são escolhas do projeto, e não uma regra do mercado.
+
+Os simuladores saem de `motor/simula.ts`: juros compostos com o aporte no fim de cada mês e a mesma taxa o tempo todo. O imposto segue a idade de cada aporte. Com a inflação descontada, os valores saem no dinheiro de hoje e o aporte sobe junto com os preços.
+
+As datas do Copom ficam em `motor/calendario.ts` e precisam ser incluídas a cada ano, quando o Banco Central publica o calendário.
+
+### Como funcionam os alertas de preço
+
+O alerta olha o preço de fechamento, porque é o que as fontes gratuitas trazem: o que acontece durante o pregão não conta. Cada fechamento novo é conferido uma vez, quando a pessoa abre o site ou de hora em hora, pelo agendamento da Cloudflare (`triggers` no `wrangler.jsonc`). Se houver desdobramento, o valor pedido muda junto.
+
+O aviso aparece no topo do site e, se a pessoa quiser, vai por e-mail, pelo mesmo Resend do código de entrada. Depois de publicar, escreva o endereço do site em `SITE`, dentro de `vars` no `wrangler.jsonc`: é o link do e-mail.
 
 ### Entrar com o Google
 
