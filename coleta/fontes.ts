@@ -88,7 +88,7 @@ export const codigoDoIsin = (isin: string) => {
 /** A B3 dá o desdobramento e a bonificação em % a mais, e o grupamento em quanto cada papel passa a valer. */
 export const fatorDe = (tipo: string, n: number) => (tipo === "GRUPAMENTO" ? n : 1 + n / 100);
 
-type Suplemento = { cashDividends?: { isinCode: string; rate: string; label: string; lastDatePrior: string; paymentDate: string }[]; stockDividends?: { isinCode: string; factor: string; label: string; lastDatePrior: string }[]; tradingName?: string };
+type Suplemento = { cashDividends?: { isinCode: string; rate: string; label: string; lastDatePrior: string; paymentDate: string }[]; stockDividends?: { isinCode: string; assetIssued: string; factor: string; label: string; lastDatePrior: string }[]; tradingName?: string };
 type Antigos = { page: { totalPages: number }; results: { typeStock: string; valueCash: string; corporateAction: string; lastDatePriorEx: string; quotedPerShares: string }[] };
 
 /** Proventos, desdobramentos, grupamentos e bonificações das ações e dos FIIs negociados neste mês. A B3 mostra um ano deles; com `--desde`, os mais antigos das empresas vêm de outra lista, sem a data do pagamento. */
@@ -111,19 +111,18 @@ const proventos: Fonte = async (c, p, consulta) => {
     }
     for (const e of s?.stockDividends ?? []) {
       const codigo = codigoDoIsin(e.isinCode), com = data(e.lastDatePrior), fator = fatorDe(e.label.trim(), numero(e.factor));
-      if (existe.has(codigo) && com && com >= "2000-01-01" && /^(DESDOBRAMENTO|GRUPAMENTO|BONIFICACAO)$/.test(e.label.trim()) && fator > 0 && fator !== 1) c.evento(codigo, com, e.label.trim().toLowerCase(), fator);
+      // A bonificação em papéis de outra classe não muda a quantidade destes.
+      if (existe.has(codigo) && e.assetIssued === e.isinCode && com && com >= "2000-01-01" && /^(DESDOBRAMENTO|GRUPAMENTO|BONIFICACAO)$/.test(e.label.trim()) && fator > 0 && fator !== 1) c.evento(codigo, com, e.label.trim().toLowerCase(), fator);
     }
     if (!empresa || !s?.tradingName || p.desde > soma(p.hoje, -365)) return;
     for (let n = 1, total = 1; n <= total; n++) {
       const pagina = await json<Antigos>(`${LISTADOS}listedCompaniesProxy/CompanyCall/GetListedCashDividends/${pedido({ pageNumber: n, pageSize: 120, tradingName: s.tradingName.trim().replace(/[/.]/g, "") })}`);
       total = pagina?.page.totalPages ?? 0;
-      let acabou = false;
+      // A lista vem por classe de ação, e só dentro de cada uma por data: não dá para parar no primeiro antigo demais.
       for (const d of pagina?.results ?? []) {
         const codigo = raiz + ({ ON: "3", PN: "4", PNA: "5", PNB: "6", UNT: "11" }[d.typeStock.trim()] ?? ""), com = data(d.lastDatePriorEx), tipo = TIPO_DE_PROVENTO[d.corporateAction.trim()], valor = numero(d.valueCash) / (numero(d.quotedPerShares) || 1);
-        if (com && com < p.desde) acabou = true;
-        else if (existe.has(codigo) && com && com < primeiro && tipo && valor > 0) c.provento({ codigo, com, tipo, valor });
+        if (existe.has(codigo) && com && com >= p.desde && com < primeiro && tipo && valor > 0) c.provento({ codigo, com, tipo, valor });
       }
-      if (acabou) break;
     }
   };
   // Quatro de cada vez, para não pesar no site da B3.

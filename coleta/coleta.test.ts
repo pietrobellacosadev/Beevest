@@ -90,14 +90,15 @@ test("lê proventos e desdobramentos da B3, inclusive os antigos", async (t) => 
   assert.deepEqual(["BRPETRACNPR6", "BRPETRACNOR9", "BRUSIMACNPA6", "BRTAEECDAM10", "BRSANBCDAM13", "BRHGLGCTF004", "BRHGLGR26M17", "BRBBASA04OR8"].map(codigoDoIsin), ["PETR4", "PETR3", "USIM5", "TAEE11", "SANB11", "HGLG11", "", ""]);
   assert.deepEqual([fatorDe("DESDOBRAMENTO", 100), fatorDe("BONIFICACAO", 3), fatorDe("GRUPAMENTO", 0.1)], [2, 1.03, 0.1]);
   const d = (rate: string, paymentDate: string, label = "DIVIDENDO") => ({ isinCode: "BRPETRACNPR6", rate, label, lastDatePrior: "21/12/2026", paymentDate });
-  const suplemento = [{ tradingName: "PETROBRAS ", cashDividends: [d("0,50000000000", "22/03/2027"), d("0,25", "22/02/2027"), d("9", "22/02/2027", "RESTITUICAO")], stockDividends: [{ isinCode: "BRPETRACNPR6", factor: "100,00000000000", label: "DESDOBRAMENTO", lastDatePrior: "25/04/2025" }] }];
-  const antigos = { page: { totalPages: 1 }, results: [["21/12/2026", "7"], ["10/05/2025", "1.000,5"], ["10/05/2020", "3"]].map(([lastDatePriorEx, valueCash]) => ({ typeStock: "PN", valueCash, corporateAction: "JRS CAP PROPRIO", lastDatePriorEx, quotedPerShares: "1" })) };
-  t.mock.method(globalThis, "fetch", async (url: string) => (url.includes("CashDividends") ? Response.json(antigos) : url.includes("Funds") ? new Response("") : Response.json(JSON.stringify(suplemento))));
+  const suplemento = [{ tradingName: "PETROBRAS ", cashDividends: [d("0,50000000000", "22/03/2027"), d("0,25", "22/02/2027"), d("9", "22/02/2027", "RESTITUICAO")], stockDividends: [{ isinCode: "BRPETRACNPR6", assetIssued: "BRPETRACNPR6", factor: "100,00000000000", label: "DESDOBRAMENTO", lastDatePrior: "25/04/2025" }, { isinCode: "BRPETRACNPR6", assetIssued: "BRPETRACNPA5", factor: "26,00000000000", label: "BONIFICACAO", lastDatePrior: "26/04/2025" }] }];
+  // Duas páginas, com uma ação ON antiga demais antes das PN.
+  const antigos = (n: number) => ({ page: { totalPages: 2 }, results: n === 1 ? [{ typeStock: "ON", valueCash: "5", corporateAction: "DIVIDENDO", lastDatePriorEx: "10/05/2019", quotedPerShares: "1" }] : [["21/12/2026", "7"], ["10/05/2025", "1.000,5"], ["10/05/2020", "3"]].map(([lastDatePriorEx, valueCash]) => ({ typeStock: "PN", valueCash, corporateAction: "JRS CAP PROPRIO", lastDatePriorEx, quotedPerShares: "1" })) });
+  t.mock.method(globalThis, "fetch", async (url: string) => (url.includes("CashDividends") ? Response.json(antigos(JSON.parse(atob(url.split("/").at(-1)!)).pageNumber)) : url.includes("Funds") ? new Response("") : Response.json(JSON.stringify(suplemento))));
   const c = new Colheita();
   await FONTES.proventos(c, { desde: "2025-01-01", hoje: "2026-12-29" }, <T>() => [{ codigo: "PETR4", tipo: "acao" }, { codigo: "HGLG11", tipo: "fii" }] as T[]);
   const sql = c.paraSql("proventos", 1);
   assert.match(sql, /'PETR4','2026-12-21','dividendo',0,0.25,'2027-02-22'.*'PETR4','2026-12-21','dividendo',1,0.5,'2027-03-22'.*'PETR4','2025-05-10','jcp',0,1000.5,NULL\) ON/s);
-  assert.doesNotMatch(sql, /2020|,7,|,9,/, "nem o de antes do período, nem o repetido, nem o que não é provento");
+  assert.doesNotMatch(sql, /2019|2020|,7,|,9,|1\.26/, "nem o de antes do período, nem o repetido, nem o que não é provento");
   assert.match(sql, /'PETR4','2025-04-25','desdobramento',2/);
 });
 
@@ -129,4 +130,29 @@ test("grava sem repetir, soma os dias novos e não troca o valor de hoje pelo de
   assert.equal(db.prepare("SELECT ate FROM coleta").get()!.ate, "2026-12-28");
   assert.throws(() => new Colheita().paraSql("b3", 1), /nenhum valor/);
   assert.throws(() => new Colheita().anota("X", "2026-12-28", NaN));
+});
+
+test("as variações descontam desdobramentos e ignoram quem parou de ser negociado", () => {
+  const db = new DatabaseSync(":memory:");
+  for (const f of ["0001_conta", "0003_mercado", "0005_proventos", "0006_mercado"]) db.exec(readFileSync(`db/migrations/${f}.sql`, "utf8"));
+  const poe = (codigo: string, tipo: string, dias: Record<string, number>) => {
+    const ultimo = Object.keys(dias).sort().at(-1)!;
+    db.prepare("INSERT INTO ativo (codigo, tipo, nome, valor, data) VALUES (?, ?, ?, ?, ?)").run(codigo, tipo, codigo, dias[ultimo], ultimo);
+    for (const [ano, lista] of Map.groupBy(Object.entries(dias), ([d]) => d.slice(0, 4))) db.prepare("INSERT INTO serie VALUES (?, ?, ?)").run(codigo, +ano, JSON.stringify(Object.fromEntries(lista.map(([d, v]) => [d.slice(5), v]))));
+  };
+  poe("PETR4", "acao", { "2025-12-30": 10, "2026-12-04": 16, "2026-12-07": 18, "2026-12-29": 20, "2027-01-04": 11, "2027-01-05": 12.1 });
+  poe("VELHA3", "acao", { "2024-01-02": 1, "2024-01-03": 2 });
+  poe("PARADA3", "acao", { "2026-11-03": 4, "2027-01-05": 5 });
+  poe("NOVA3", "acao", { "2027-01-05": 5 });
+  poe("CDI", "juros", { "2027-01-04": 1, "2027-01-05": 2 });
+  poe("ONTEM3", "acao", { "2026-12-29": 4, "2027-01-04": 5 });
+  poe("BKNG34", "bdr", { "2026-01-02": 120, "2026-12-04": 100, "2026-12-29": 5, "2027-01-05": 6 }); // um grupamento que a B3 não lista
+  db.exec("UPDATE ativo SET dia = 0.5, ano = 9 WHERE codigo = 'VELHA3'"); // calculada quando ainda era negociada
+  db.exec("INSERT INTO evento VALUES ('PETR4', '2026-12-30', 'desdobramento', 2), ('PETR4', '2027-01-05', 'desdobramento', 5)"); // o segundo só vale no pregão seguinte
+  db.exec(readFileSync("coleta/variacoes.sql", "utf8"));
+  const le = (codigo: string) => { const r = db.prepare("SELECT dia, semana, mes, ano FROM ativo WHERE codigo = ?").get(codigo)!; return [r.dia, r.semana, r.mes, r.ano]; };
+  assert.deepEqual(le("PETR4"), [0.1, 0.21, 0.5125, 1.42]);
+  assert.deepEqual(le("ONTEM3"), [null, null, null, null], "não teve negócio no último pregão");
+  assert.deepEqual(le("BKNG34"), [0.2, 0.2, null, null]);
+  for (const c of ["VELHA3", "PARADA3", "NOVA3", "CDI"]) assert.deepEqual(le(c), [null, null, null, null], c);
 });
