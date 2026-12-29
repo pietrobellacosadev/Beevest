@@ -117,14 +117,15 @@ test("em celular lento a logo também não recomeça quando o programa chega", a
   expect(comeco).toBeLessThanOrEqual(pintou + 50);
 });
 
-for (const para of ["/", "/conta"]) test(`em janela baixa de notebook, o texto dos favos de ${para} não sai do desenho`, async ({ page }) => {
-  await page.route("**/api/conta", (rota) => rota.abort()); // sem a conta, o recado aparece na flor
-  for (const [width, height] of [[1366, 641], [1280, 585], [1024, 768], [320, 640]]) {
+for (const para of ["/", "/carteira", "/mercado", "/planejar", "/beeai", "/conta", "/conta?aviso=excluida", "/conta sem internet"]) test(`em qualquer janela, o texto dos favos de ${para} não sai do desenho`, async ({ page }) => {
+  const [endereco, semInternet] = para.split(" ");
+  if (semInternet) await page.route("**/api/conta", (rota) => rota.abort());
+  for (const [width, height] of [[1366, 641], [1280, 585], [1024, 768], [1280, 800], [1726, 856], [1920, 1080], [768, 1024], [412, 839], [320, 640]]) {
     await page.setViewportSize({ width, height });
-    await page.goto(para);
-    await expect(para === "/" ? page.getByRole("heading", { level: 1 }) : page.getByRole("alert")).toBeVisible();
+    await page.goto(endereco);
+    await expect(semInternet ? page.getByRole("alert") : endereco.startsWith("/conta") ? page.getByLabel("Seu e-mail") : page.getByRole("heading", { level: 1 })).toBeVisible();
     // Confere cada linha de texto de ponta a ponta, em cima e embaixo: o entalhe do favo corta o meio dela.
-    const fora = await page.locator(".favo:not(.vazio)").evaluateAll((favos) => favos.flatMap((favo) => {
+    const fora = await page.locator(".favo:not(.vazio)").filter({ visible: true }).evaluateAll((favos) => favos.flatMap((favo) => {
       const forma = [...favo.querySelectorAll<SVGPathElement>(".forma path")].find((p) => p.checkVisibility())!, m = forma.getScreenCTM()!.inverse();
       const nos = document.createTreeWalker(favo, NodeFilter.SHOW_TEXT), ruins: string[] = [];
       while (nos.nextNode()) {
