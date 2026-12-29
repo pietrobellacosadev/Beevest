@@ -17,17 +17,24 @@ const periodo = { desde: ano ? `${ano}-01-01` : dia(new Date(Date.now() - 10 * 8
 const wrangler = pedidos.filter((a) => !/^--(desde|so)=/.test(a));
 if (!wrangler.includes("--remote")) wrangler.push("--local");
 
+const d1 = (...args: string[]) => {
+  const r = spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "d1", "execute", "DB", "--config", "wrangler.jsonc", "--yes", ...args, ...wrangler], { encoding: "utf8", maxBuffer: 1e9 });
+  if (r.status !== 0) throw new Error(`o banco recusou: ${(r.stderr + r.stdout).slice(-1500)}`);
+  return r.stdout;
+};
+/** Para a fonte que precisa saber o que já está no banco. */
+const consulta = <T>(sql: string): T[] => JSON.parse(d1("--json", "--command", sql))[0].results;
+
 const pasta = mkdtempSync(join(tmpdir(), "beevest-"));
 try {
   for (const fonte of so) {
     const inicio = Date.now();
     try {
       const c = new Colheita();
-      await FONTES[fonte](c, periodo);
+      await FONTES[fonte](c, periodo, consulta);
       const sql = c.paraSql(fonte, Math.floor(Date.now() / 1000)), arquivo = join(pasta, `${fonte}.sql`);
       writeFileSync(arquivo, sql);
-      const r = spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "d1", "execute", "DB", "--config", "wrangler.jsonc", "--yes", "--file", arquivo, ...wrangler], { encoding: "utf8", maxBuffer: 1e9 });
-      if (r.status !== 0) throw new Error(`o banco recusou: ${(r.stderr + r.stdout).slice(-1500)}`);
+      d1("--file", arquivo);
       console.log(`✓ ${fonte.padEnd(13)} até ${c.ate}  ${(sql.length / 1024).toFixed(0).padStart(6)} KB  ${((Date.now() - inicio) / 1000).toFixed(0)} s`);
     } catch (e) {
       // Uma fonte fora do ar não impede as outras, mas a coleta termina em erro: é o que faz o GitHub avisar por e-mail.

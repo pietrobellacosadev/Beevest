@@ -3,7 +3,7 @@ import { type Balanco, Colheita } from "./banco.ts";
 
 /** O período pedido, em AAAA-MM-DD. */
 export type Periodo = { desde: string; hoje: string };
-type Fonte = (c: Colheita, p: Periodo) => Promise<void>;
+type Fonte = (c: Colheita, p: Periodo, consulta: <T>(sql: string) => T[]) => Promise<void>;
 
 const DIA = 86_400_000;
 const soma = (data: string, dias: number) => new Date(Date.parse(data) + dias * DIA).toISOString().slice(0, 10);
@@ -76,6 +76,59 @@ const empresas: Fonte = async (c, p) => {
   };
   const total = await pagina(1);
   await Promise.all(Array.from({ length: total - 1 }, (_, i) => pagina(i + 2)));
+  c.ate = p.hoje;
+};
+
+const TIPO_DE_PROVENTO: Record<string, string> = { DIVIDENDO: "dividendo", "JRS CAP PROPRIO": "jcp", RENDIMENTO: "rendimento" };
+/** O número no fim do código da bolsa, pelo que o ISIN diz do papel: BRPETRACNPR6 é PETR4. Os recibos e direitos de subscrição ficam de fora. */
+export const codigoDoIsin = (isin: string) => {
+  const fim = { ACNOR: "3", ACNPR: "4", ACNPA: "5", ACNPB: "6", ACNPC: "7", ACNPD: "8" }[isin.slice(6, 11)] ?? (/^(CDA|UNT|CTF)/.test(isin.slice(6)) ? "11" : "");
+  return fim && isin.slice(2, 6) + fim;
+};
+/** A B3 dá o desdobramento e a bonificação em % a mais, e o grupamento em quanto cada papel passa a valer. */
+export const fatorDe = (tipo: string, n: number) => (tipo === "GRUPAMENTO" ? n : 1 + n / 100);
+
+type Suplemento = { cashDividends?: { isinCode: string; rate: string; label: string; lastDatePrior: string; paymentDate: string }[]; stockDividends?: { isinCode: string; factor: string; label: string; lastDatePrior: string }[]; tradingName?: string };
+type Antigos = { page: { totalPages: number }; results: { typeStock: string; valueCash: string; corporateAction: string; lastDatePriorEx: string; quotedPerShares: string }[] };
+
+/** Proventos, desdobramentos, grupamentos e bonificações das ações e dos FIIs negociados neste mês. A B3 mostra um ano deles; com `--desde`, os mais antigos das empresas vêm de outra lista, sem a data do pagamento. */
+const proventos: Fonte = async (c, p, consulta) => {
+  const papeis = consulta<{ codigo: string; tipo: string }>(`SELECT codigo, tipo FROM ativo WHERE tipo IN ('acao', 'fii', 'fiagro') AND data >= '${soma(p.hoje, -30)}'`);
+  if (!papeis.length) throw new Error("o banco ainda não tem ações: rode a fonte b3 antes");
+  const existe = new Set(papeis.map((a) => a.codigo)), raizes = [...Map.groupBy(papeis, (a) => a.codigo.slice(0, 4))].map(([raiz, a]) => [raiz, a[0].tipo === "acao"] as const);
+  const data = (d: string) => (/^\d\d\/\d\d\/(19|20)\d\d$/.test(d ?? "") ? vira(d) : undefined);
+  const busca = async ([raiz, empresa]: (typeof raizes)[number]) => {
+    const caminho = empresa ? `listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/${pedido({ issuingCompany: raiz })}` : `fundsProxy/fundsCall/GetListedSupplementFunds/${pedido({ cnpj: "0", identifierFund: raiz, typeFund: 7 })}`;
+    // Quem não tem nada volta vazio, sem ser JSON; e o JSON às vezes vem dentro de um texto.
+    let r = await baixa(LISTADOS + caminho, async (x) => { const t = await x.text(); return t ? JSON.parse(t) : undefined; });
+    if (typeof r === "string") r = r ? JSON.parse(r) : undefined;
+    const s: Suplemento | undefined = Array.isArray(r) ? r[0] : r;
+    let primeiro = p.hoje;
+    for (const d of s?.cashDividends ?? []) {
+      const codigo = codigoDoIsin(d.isinCode), com = data(d.lastDatePrior), tipo = TIPO_DE_PROVENTO[d.label.trim()], valor = numero(d.rate);
+      if (com && com < primeiro) primeiro = com;
+      if (existe.has(codigo) && com && tipo && valor > 0) c.provento({ codigo, com, tipo, valor, pagamento: data(d.paymentDate) });
+    }
+    for (const e of s?.stockDividends ?? []) {
+      const codigo = codigoDoIsin(e.isinCode), com = data(e.lastDatePrior), fator = fatorDe(e.label.trim(), numero(e.factor));
+      if (existe.has(codigo) && com && com >= "2000-01-01" && /^(DESDOBRAMENTO|GRUPAMENTO|BONIFICACAO)$/.test(e.label.trim()) && fator > 0 && fator !== 1) c.evento(codigo, com, e.label.trim().toLowerCase(), fator);
+    }
+    if (!empresa || !s?.tradingName || p.desde > soma(p.hoje, -365)) return;
+    for (let n = 1, total = 1; n <= total; n++) {
+      const pagina = await json<Antigos>(`${LISTADOS}listedCompaniesProxy/CompanyCall/GetListedCashDividends/${pedido({ pageNumber: n, pageSize: 120, tradingName: s.tradingName.trim().replace(/[/.]/g, "") })}`);
+      total = pagina?.page.totalPages ?? 0;
+      let acabou = false;
+      for (const d of pagina?.results ?? []) {
+        const codigo = raiz + ({ ON: "3", PN: "4", PNA: "5", PNB: "6", UNT: "11" }[d.typeStock.trim()] ?? ""), com = data(d.lastDatePriorEx), tipo = TIPO_DE_PROVENTO[d.corporateAction.trim()], valor = numero(d.valueCash) / (numero(d.quotedPerShares) || 1);
+        if (com && com < p.desde) acabou = true;
+        else if (existe.has(codigo) && com && com < primeiro && tipo && valor > 0) c.provento({ codigo, com, tipo, valor });
+      }
+      if (acabou) break;
+    }
+  };
+  // Quatro de cada vez, para não pesar no site da B3.
+  const fila = raizes.values();
+  await Promise.all(Array.from({ length: 4 }, async () => { for (const r of fila) await busca(r); }));
   c.ate = p.hoje;
 };
 
@@ -241,4 +294,4 @@ const balancos: Fonte = async (c, p) => {
   }
 };
 
-export const FONTES: Record<string, Fonte> = { b3, indices, bancoCentral, tesouro, binance, empresas, fiis, balancos };
+export const FONTES: Record<string, Fonte> = { b3, indices, bancoCentral, tesouro, binance, empresas, fiis, balancos, proventos };

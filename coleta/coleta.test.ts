@@ -5,7 +5,7 @@ import test from "node:test";
 import { deflateRawSync } from "node:zlib";
 import { abreZip, csv, linhas } from "./baixa.ts";
 import { Colheita } from "./banco.ts";
-import { acoesDe, cotacao, FONTES, lancaConta, lucroDe, nomeDoTitulo } from "./fontes.ts";
+import { acoesDe, codigoDoIsin, cotacao, fatorDe, FONTES, lancaConta, lucroDe, nomeDoTitulo } from "./fontes.ts";
 
 // Linhas de verdade do arquivo da B3 de 28/12/2026.
 const PETR4 = "012026122802PETR4       010PETROBRAS   PN  EDJ N2   R$  000000000410400000000041690000000004091000000000413700000000041630000000004163000000000416428494000000000048807000000000201953581300000000000000009999123100000010000000000000BRPETRACNPR6232";
@@ -80,10 +80,25 @@ test("em janeiro, ainda guarda os números de dezembro dos FIIs, no código em q
   const geral = "CNPJ_Fundo_Classe;Codigo_ISIN;Segmento_Atuacao\n28.729.197/0001-13;BRCVBICTF001;Papel", mes = "CNPJ_Fundo_Classe;Data_Referencia;Total_Numero_Cotistas;Valor_Patrimonial_Cotas;Percentual_Dividend_Yield_Mes\n28.729.197/0001-13;2026-12-01;9;93.5;-20.7";
   t.mock.method(globalThis, "fetch", async (url: string) => (url.endsWith("_2026.zip") ? new Response(fazZip({ "x_geral_2026.csv": geral, "x_complemento_2026.csv": mes })) : new Response(null, { status: 404 })));
   const c = new Colheita();
-  await FONTES.fiis(c, { desde: "2027-01-05", hoje: "2027-01-15" });
+  await FONTES.fiis(c, { desde: "2027-01-05", hoje: "2027-01-15" }, () => []);
   const sql = c.paraSql("fiis", 1);
   assert.match(sql, /'PCIP11 patrimonio',2026,'\{"12-01":93\.5\}'/);
   assert.doesNotMatch(sql, /rendimento/, "-2.070% no mês é erro de quem preencheu");
+});
+
+test("lê proventos e desdobramentos da B3, inclusive os antigos", async (t) => {
+  assert.deepEqual(["BRPETRACNPR6", "BRPETRACNOR9", "BRUSIMACNPA6", "BRTAEECDAM10", "BRSANBCDAM13", "BRHGLGCTF004", "BRHGLGR26M17", "BRBBASA04OR8"].map(codigoDoIsin), ["PETR4", "PETR3", "USIM5", "TAEE11", "SANB11", "HGLG11", "", ""]);
+  assert.deepEqual([fatorDe("DESDOBRAMENTO", 100), fatorDe("BONIFICACAO", 3), fatorDe("GRUPAMENTO", 0.1)], [2, 1.03, 0.1]);
+  const d = (rate: string, paymentDate: string, label = "DIVIDENDO") => ({ isinCode: "BRPETRACNPR6", rate, label, lastDatePrior: "21/12/2026", paymentDate });
+  const suplemento = [{ tradingName: "PETROBRAS ", cashDividends: [d("0,50000000000", "22/03/2027"), d("0,25", "22/02/2027"), d("9", "22/02/2027", "RESTITUICAO")], stockDividends: [{ isinCode: "BRPETRACNPR6", factor: "100,00000000000", label: "DESDOBRAMENTO", lastDatePrior: "25/04/2025" }] }];
+  const antigos = { page: { totalPages: 1 }, results: [["21/12/2026", "7"], ["10/05/2025", "1.000,5"], ["10/05/2020", "3"]].map(([lastDatePriorEx, valueCash]) => ({ typeStock: "PN", valueCash, corporateAction: "JRS CAP PROPRIO", lastDatePriorEx, quotedPerShares: "1" })) };
+  t.mock.method(globalThis, "fetch", async (url: string) => (url.includes("CashDividends") ? Response.json(antigos) : url.includes("Funds") ? new Response("") : Response.json(JSON.stringify(suplemento))));
+  const c = new Colheita();
+  await FONTES.proventos(c, { desde: "2025-01-01", hoje: "2026-12-29" }, <T>() => [{ codigo: "PETR4", tipo: "acao" }, { codigo: "HGLG11", tipo: "fii" }] as T[]);
+  const sql = c.paraSql("proventos", 1);
+  assert.match(sql, /'PETR4','2026-12-21','dividendo',0,0.25,'2027-02-22'.*'PETR4','2026-12-21','dividendo',1,0.5,'2027-03-22'.*'PETR4','2025-05-10','jcp',0,1000.5,NULL\) ON/s);
+  assert.doesNotMatch(sql, /2020|,7,|,9,/, "nem o de antes do período, nem o repetido, nem o que não é provento");
+  assert.match(sql, /'PETR4','2025-04-25','desdobramento',2/);
 });
 
 test("dá aos títulos o nome da vitrine do Tesouro", () => {

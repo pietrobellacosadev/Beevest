@@ -1,4 +1,5 @@
 export type Ativo = { codigo: string; tipo: string; nome: string; volume?: number; vencimento?: string; taxa?: number };
+export type Provento = { codigo: string; com: string; tipo: string; valor: number; pagamento?: string };
 export type Balanco = { cnpj: string; fim: string; inicio: string; receita?: number; lucro?: number; patrimonio?: number; acoes?: number };
 
 type Valor = string | number | undefined;
@@ -31,6 +32,8 @@ export class Colheita {
   #ultimo = new Map<string, string>();
   #empresas = new Map<string, Valor[]>();
   #balancos = new Map<string, Valor[]>();
+  #proventos = new Map<string, Provento[]>();
+  #eventos = new Map<string, Valor[]>();
 
   /** `data` em AAAA-MM-DD. */
   anota(codigo: string, data: string, valor: number) {
@@ -57,6 +60,17 @@ export class Colheita {
     if (b.fim > this.ate) this.ate = b.fim;
   }
 
+  provento(p: Provento) {
+    if (!(p.valor > 0) || !/^\d{4}-\d\d-\d\d$/.test(p.com)) throw new Error(`provento estranho em ${p.codigo}: ${p.com} ${p.valor}`);
+    const chave = `${p.codigo} ${p.com} ${p.tipo}`;
+    this.#proventos.set(chave, [...(this.#proventos.get(chave) ?? []), p]);
+  }
+
+  evento(codigo: string, data: string, tipo: string, fator: number) {
+    if (!(fator > 0)) throw new Error(`evento estranho em ${codigo}: ${data} ${fator}`);
+    this.#eventos.set(`${codigo} ${data} ${tipo}`, [codigo, data, tipo, fator]);
+  }
+
   paraSql(fonte: string, em: number) {
     if (!this.ate) throw new Error("a fonte respondeu, mas sem nenhum valor");
     const ativos = [...this.#ativos.values()].map((a) => {
@@ -68,6 +82,9 @@ export class Colheita {
       ...grava("serie", ["codigo", "ano", "dias"], 2, [...this.#series].map(([chave, dias]) => [chave.slice(4), +chave.slice(0, 4), JSON.stringify(dias)]), () => "json_patch(serie.dias, excluded.dias)"),
       ...grava("empresa", ["raiz", "cnpj", "setor"], 1, [...this.#empresas.values()]),
       ...grava("balanco", ["cnpj", "fim", "inicio", "receita", "lucro", "patrimonio", "acoes"], 2, [...this.#balancos.values()]),
+      ...grava("provento", ["codigo", "com", "tipo", "parcela", "valor", "pagamento"], 4, [...this.#proventos.values()].flatMap((partes) =>
+        partes.sort((a, b) => (a.pagamento ?? "9").localeCompare(b.pagamento ?? "9") || a.valor - b.valor).map((p, i) => [p.codigo, p.com, p.tipo, i, p.valor, p.pagamento]))),
+      ...grava("evento", ["codigo", "data", "tipo", "fator"], 3, [...this.#eventos.values()]),
       ...grava("coleta", ["fonte", "em", "ate"], 1, [[fonte, em, this.ate]], (c) => (c === "ate" ? "max(coleta.ate, excluded.ate)" : `excluded.${c}`)),
     ].join("\n") + "\n";
   }
