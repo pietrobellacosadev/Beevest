@@ -11,13 +11,14 @@ const muda = (novo: Estado) => ((estado = novo), ouvintes.forEach((f) => f()));
 
 /** O erro já vem com o texto para mostrar. */
 export async function pede(caminho: string, method = "GET", corpo?: object) {
-  const headers = { ...(corpo && { "content-type": "application/json" }), ...(estado && typeof estado === "object" && { conta: encodeURIComponent(estado.email) }) };
-  const r = await fetch(caminho, { method, headers, ...(corpo && { body: JSON.stringify(corpo) }) })
+  const arquivo = corpo instanceof Blob, headers = { ...(arquivo ? { "content-type": corpo.type || "application/pdf" } : corpo && { "content-type": "application/json" }), ...(estado && typeof estado === "object" && { conta: encodeURIComponent(estado.email) }) };
+  const r = await fetch(caminho, { method, headers, ...(corpo && { body: arquivo ? corpo : JSON.stringify(corpo) }) })
     .catch(() => { throw new Error("O site não respondeu. Confira a internet e tente de novo.", { cause: "rede" }); });
   if (r.status === 401) abreConta(); // a entrada venceu ou agora é de outra conta: a tela passa a mostrar a que vale
   if (!r.ok) throw new Error((await r.json().catch(() => null))?.erro ?? "Algo deu errado. Tente de novo.");
   return r;
 }
+export const enviaPdf = <T,>(tipo: string, pdf: Blob): Promise<T> => pede(`/api/beeai/documento?tipo=${tipo}`, "POST", pdf).then((r) => r.json());
 const busca = () => pede("/api/conta").then((r) => r.json()).then(muda);
 export function abreConta() {
   muda("abrindo");

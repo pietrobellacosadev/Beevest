@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { diaBr, hoje, nomeDe } from "../motor/carteira.ts";
 import { acumula, type Historico, soma } from "../motor/evolucao.ts";
-import { ajustados, indicadores, retorno, saltoSemAviso } from "../motor/indicadores.ts";
+import { ajustados, indicadores, pagaPorFora, retorno, saltoSemAviso } from "../motor/indicadores.ts";
 import { doAtivo } from "./areas.ts";
 import { Distribuiu, INDICADORES, useFundamentos } from "./Ativo.tsx";
 import { Explica } from "./BeeAI.tsx";
@@ -80,7 +80,7 @@ function Rendimento({ lista: todos, historico, periodo, setPeriodo, refe: ref, s
       {saltos.length > 0 && <p className="mt-3 text-[0.9375rem] leading-snug"><Icone nome="alerta" className="mr-2 inline size-5 align-[-0.2em] text-destaque" />{saltos.map(curto).join(" e ")} passou por um desdobramento ou grupamento que a B3 não lista. O rendimento mostrado não vale para {saltos.length > 1 ? "eles" : "ele"}.</p>}
       {parados.length > 0 && <p className="mt-3 text-[0.9375rem] leading-snug"><Icone nome="alerta" className="mr-2 inline size-5 align-[-0.2em] text-destaque" />{parados.map((a) => `${curto(a)} não tem preço desde ${diaBr(a.data)}.`).join(" ")}</p>}
       <Distribuiu codigos={lista.map((a) => a.codigo)} historico={historico} desde={datas[0] ?? ""} />
-      <p className="mt-3 text-[0.9375rem] leading-snug text-suave">{desde && `Desde ${diaBr(desde)}, quando o mais novo deles começou a ter preço. `}Com os proventos reinvestidos, antes do imposto. O que passou não garante o que vem.{lista.some((a) => /^(bdr|etf|fundo)$/.test(a.tipo) || /Juros Semestrais/.test(a.nome)) && " O que BDRs, ETFs, outros fundos e títulos do Tesouro com juros semestrais pagam pelo caminho não está nos dados e fica de fora."}</p>
+      <p className="mt-3 text-[0.9375rem] leading-snug text-suave">{desde && `Desde ${diaBr(desde)}, quando o mais novo deles começou a ter preço. `}Com os proventos reinvestidos, antes do imposto. O que passou não garante o que vem.{lista.some(pagaPorFora) && " O que BDRs, ETFs, outros fundos e títulos do Tesouro com juros semestrais pagam pelo caminho não está nos dados e fica de fora."}</p>
     </Painel>
   );
 }

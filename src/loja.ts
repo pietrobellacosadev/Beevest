@@ -32,11 +32,11 @@ export function loja<T, V = T>(url: string, monta: (veio: V) => T = (veio) => ve
       return dono === email ? guardado : "abrindo";
     },
     /** Grava e só termina com a tela já atualizada. Se só a releitura falhar, a mudança está salva: não pode parecer que deu errado. */
-    async grava<R>(caminho: string, method: string, corpo?: object): Promise<R | undefined> {
+    async grava<R>(caminho: string, method: string, corpo?: object, semRede = "A resposta não chegou. Antes de tentar de novo, feche e veja se a mudança já aparece na tela."): Promise<R | undefined> {
       const r = await pede(url + caminho, method, corpo).catch(async (e: Error) => {
         if (e.cause !== "rede") throw e;
         await busca().catch(() => {}); // a mudança pode ter sido salva, e só a resposta se perdido: repetir gravaria duas vezes
-        throw new Error("A resposta não chegou. Antes de tentar de novo, feche e veja se a mudança já aparece na tela.");
+        throw new Error(semRede);
       }), dados = r.status === 200 ? await r.json() : undefined;
       await busca().catch(() => muda("falhou"));
       return dados;

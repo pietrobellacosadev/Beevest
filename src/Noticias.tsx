@@ -3,8 +3,9 @@ import { Link } from "react-router";
 import { nomeDe, resume } from "../motor/carteira.ts";
 import { cita } from "../motor/noticias.ts";
 import { doAtivo } from "./areas.ts";
+import { Explica } from "./BeeAI.tsx";
 import { leJson, useBusca } from "./busca.ts";
-import { abreCarteiras, useCarteiras } from "./carteiras.ts";
+import { abreCarteiras, type Carteira, useCarteiras } from "./carteiras.ts";
 import { Espera, Fichas, Pagina, Painel } from "./Pagina.tsx";
 import { DeQuinze } from "./ui.tsx";
 
@@ -12,12 +13,13 @@ export type Noticia = { url: string; titulo: string; fonte: string; em: number }
 export const useNoticias = () => useBusca("noticias", leJson<Noticia[]>("/api/mercado/noticias"));
 
 /** As notícias com os ativos que a pessoa tem e que elas citam. */
-export function useMinhasNoticias() {
+/** Sem `escolhidas`, valem todas as carteiras de verdade. */
+export function useMinhasNoticias(escolhidas?: Carteira[]) {
   const busca = useNoticias(), dados = useCarteiras(), tem = dados && typeof dados === "object" ? dados : undefined;
   const lista = useMemo(() => {
-    const meus = [...new Set(tem?.carteiras.filter((k) => !k.simulada).flatMap((k) => resume(k.movimentacoes).posicoes.map((p) => p.codigo)) ?? [])].map((c) => tem!.ativos[c]).filter((a) => a && a.tipo !== "rendafixa");
+    const meus = [...new Set((escolhidas ?? tem?.carteiras.filter((k) => !k.simulada))?.flatMap((k) => resume(k.movimentacoes).posicoes.map((p) => p.codigo)) ?? [])].map((c) => tem!.ativos[c]).filter((a) => a && a.tipo !== "rendafixa");
     return busca.dados?.map((n) => ({ ...n, meus: meus.filter((a) => cita(n.titulo, a)) }));
-  }, [busca.dados, tem]);
+  }, [busca.dados, tem, escolhidas]);
   return { ...busca, lista, carteiras: dados };
 }
 
@@ -46,6 +48,24 @@ export function Noticias() {
           {filtro === "minhas" && typeof carteiras === "string" ? <Espera erro={carteiras === "falhou" ? "Não deu para abrir suas carteiras. Confira a internet." : ""} refaz={abreCarteiras} /> : itens.length ? <ListaDeNoticias key={filtro} itens={itens} /> : <p className="py-6 text-suave">{filtro === "minhas" ? "Nenhuma manchete recente cita os seus ativos." : "Ainda não há notícias aqui."}</p>}
         </>}
       </Painel>
+    </Pagina>
+  );
+}
+
+/** As manchetes que falam do que a pessoa tem, do ativo mais citado ao menos. */
+export function NoticiasDaCarteira() {
+  const { lista, erro, refaz, carteiras } = useMinhasNoticias(), minhas = lista?.filter((n) => n.meus.length) ?? [], [qual, setQual] = useState("tudo");
+  const ativos = [...Map.groupBy(minhas.flatMap((n) => n.meus), (a) => a.codigo).values()].sort((a, b) => b.length - a.length), itens = minhas.filter((n) => qual === "tudo" || n.meus.some((a) => a.codigo === qual));
+  const abrindo = typeof carteiras === "string" || !lista;
+  return (
+    <Pagina titulo="Notícias da carteira" area="/beeai" frase="As manchetes que citam o que você tem.">
+      <Painel titulo="Manchetes" className="xl:col-span-2">
+        {abrindo ? <Espera erro={erro || (carteiras === "falhou" ? "Não deu para abrir suas carteiras. Confira a internet." : "")} refaz={() => { refaz(); abreCarteiras(); }} /> : !minhas.length ? <p className="py-6 leading-snug">Nenhuma manchete recente cita os seus ativos. <Link to="/mercado/noticias" className="font-semibold underline underline-offset-4">Ver todas as notícias</Link></p> : <>
+          {ativos.length > 1 && <Fichas className="mt-3" nome="De qual ativo" valor={qual} opcoes={[["tudo", "Todos"], ...ativos.slice(0, 8).map(([a]) => [a.codigo, `${nomeDe(a)}`] as const)]} aoMudar={setQual} />}
+          <ListaDeNoticias key={qual} itens={itens} />
+        </>}
+      </Painel>
+      {!abrindo && minhas.length > 0 && <Explica qual="noticias" titulo="Do que elas tratam" className="xl:self-start" fatos={["Manchetes recentes que citam os ativos da pessoa. São só os títulos.", ...minhas.slice(0, 25).map((n) => `- "${n.titulo}" (${n.fonte}, ${quando(n.em)}), cita ${n.meus.map(nomeDe).join(" e ")}`)].join("\n")} />}
     </Pagina>
   );
 }

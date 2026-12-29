@@ -2,7 +2,7 @@ import { Select } from "glisse";
 import { useCallback, useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { avalia, diaBr, hoje, nomeDe } from "../motor/carteira.ts";
-import { acumula, faltaRegistrar, type Ponto, porMes, recebimentos, somaMeses } from "../motor/evolucao.ts";
+import { acumula, faltaRegistrar, type Historico, type Ponto, porMes, recebimentos, somaMeses } from "../motor/evolucao.ts";
 import { INDICES, useEvolucao } from "./busca.ts";
 import type { Carteira, Dados } from "./carteiras.ts";
 import { ComCarteiras } from "./Carteiras.tsx";
@@ -45,11 +45,7 @@ function Dentro(dados: Dados) {
   return (
     <Pagina titulo="Resultados" area="/carteira" topo={<div className="mt-4 flex flex-wrap items-center gap-3">{seletor}<Fichas nome="Período" valor={periodo} opcoes={PERIODOS} aoMudar={setPeriodo} /></div>}>
       {!pontos?.length || !historico ? <section className="painel xl:col-span-3">{pontos ? <p>Esta carteira ainda não tem movimentações.</p> : <Espera erro={erro} refaz={refaz} />}</section> : <>
-        {escolhidas.map((k) => [k, faltaRegistrar(k.movimentacoes, historico)] as const).filter(([, faltam]) => faltam.length).map(([k, faltam]) => (
-          <section key={k.id} className="painel xl:col-span-3">
-            <p className="leading-snug"><Icone nome="alerta" className="mr-2 inline size-5 align-[-0.2em] text-destaque" />A bolsa mudou a quantidade de {[...new Set(faltam.map((e) => e.codigo))].join(", ")} e falta registrar isso em <Link to={`/carteira/${k.id}`} className="font-semibold text-destaque underline underline-offset-4">{k.nome}</Link>. Até lá, os resultados ficam errados.</p>
-          </section>
-        ))}
+        <FaltaRegistrar escolhidas={escolhidas} historico={historico} />
         <Rentabilidade {...corta(pontos, +periodo)} series={historico.series} />
         <Origem carteiras={escolhidas} dados={dados} proventos={recebimentos(contas, historico.proventos, hoje())} />
         <Patrimonio pontos={corta(pontos, +periodo).pontos} />
@@ -165,3 +161,10 @@ const MesAMes = ({ pontos }: { pontos: Ponto[] }) => (
     <Tabela className="mt-3" colunas={["Ano", ...MESES, "No ano"]} linhas={Object.entries(porMes(pontos)).reverse().map(([ano, meses]) => [ano, ...meses.map((v, i) => (v === undefined ? "" : <span key={i} className={`${Math.abs(v) < 0.0005 ? "" : v > 0 ? "text-ganho" : "text-perda"} ${i === 12 ? "font-bold" : ""}`}>{porcento(v)}</span>))])} />
   </Painel>
 );
+
+/** Avisa do desdobramento, do grupamento ou da bonificação que a pessoa ainda não registrou. */
+export const FaltaRegistrar = ({ escolhidas, historico }: { escolhidas: Carteira[]; historico: Historico }) => escolhidas.map((k) => [k, faltaRegistrar(k.movimentacoes, historico)] as const).filter(([, faltam]) => faltam.length).map(([k, faltam]) => (
+  <section key={k.id} className="painel xl:col-span-3">
+    <p className="leading-snug"><Icone nome="alerta" className="mr-2 inline size-5 align-[-0.2em] text-destaque" />A bolsa mudou a quantidade de {[...new Set(faltam.map((e) => e.codigo))].join(", ")} e falta registrar isso em <Link to={`/carteira/${k.id}`} className="font-semibold text-destaque underline underline-offset-4">{k.nome}</Link>. Até lá, os resultados ficam errados.</p>
+  </section>
+));

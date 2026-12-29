@@ -2,7 +2,7 @@ import { type Evento, type Historico, pontosDe, soma, somaMeses } from "./evoluc
 
 /** Do início do exercício até `fim`, em reais, como a empresa informou à CVM. */
 export type Balanco = { fim: string; inicio: string; receita: number | null; lucro: number | null; patrimonio: number | null; acoes: number | null };
-type Papel = { codigo: string; tipo: string; valor: number; data: string };
+export type Papel = { codigo: string; tipo: string; valor: number; data: string };
 
 /** Quantas ações há em cada unit. shortcut: a B3 não publica isto num formato aberto; unit fora da lista fica sem os indicadores por ação. */
 const UNITS: Record<string, number> = { ALUP11: 3, BPAC11: 3, BRBI11: 3, ENGI11: 5, KLBN11: 5, SANB11: 2, SAPR11: 5, TAEE11: 3 };
@@ -56,6 +56,9 @@ export function porAno(balancos: Balanco[]) {
 const dividido = (a: number | null | undefined, b: number | null | undefined) => (a == null || !b ? null : a / b);
 
 /** Os números que se usam para olhar um papel. O que não dá para calcular fica `null`. As contas usam o preço de `papel` e os 12 meses até o último balanço. */
+/** O que BDRs, ETFs, outros fundos e títulos com juros semestrais pagam não está nos dados: deles só se sabe o preço. */
+export const pagaPorFora = (a: { tipo: string; nome: string }) => /^(bdr|etf|fundo)$/.test(a.tipo) || /Juros Semestrais/.test(a.nome);
+
 export function indicadores(papel: Papel, balancos: Balanco[], historico: Historico) {
   const { codigo, tipo, valor, data } = papel, eventos = historico.eventos, fundo = tipo === "fii" || tipo === "fiagro";
   const ano = somaMeses(data, -12), pago = historico.proventos.filter((p) => p.codigo === codigo && p.tipo !== "amortizacao" && p.com > ano && p.com <= data).reduce((s, p) => s + p.valor / virou(eventos, codigo, p.com, data), 0);

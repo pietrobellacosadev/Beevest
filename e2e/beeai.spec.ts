@@ -62,6 +62,10 @@ test("o botão flutuante abre a mesma conversa, só na janela larga", async ({ p
   await expect(page.getByLabel("Sua pergunta")).toBeFocused();
   await pergunta(page, "este ativo está caro?");
   await expect(janela(page).getByRole("log")).toContainText("Você falou de PETR4"); // o da página aberta
+  await janela(page).getByRole("button", { name: "Nova" }).click();
+  await expect(page.getByLabel("Sua pergunta")).toBeFocused(); // o botão some, e o foco não pode ir junto
+  await pergunta(page, "e agora?");
+  await expect(janela(page).getByRole("log")).toContainText("Você falou de PETR4");
   await page.keyboard.press("Escape");
   await expect(janela(page)).toBeHidden();
   await expect(botao).toBeFocused();
@@ -132,4 +136,16 @@ test("as telas da BeeAI cabem em qualquer janela", async ({ page }) => {
       if (rota === "/beeai") expect(await foraDosFavos(page), `${rota} em ${width}x${height}`).toEqual([]);
     }
   }
+});
+
+test("a dúvida começada na educação financeira chega à conversa, e o modo privacidade esconde o que a pessoa escreveu", async ({ page }) => {
+  await comConta(page);
+  await page.goto("/beeai/aprender");
+  await page.locator("summary", { hasText: "P/VP" }).click();
+  await page.locator("details[open]").getByRole("button", { name: "Perguntar à BeeAI" }).click();
+  await expect(page.getByLabel("Sua pergunta")).toHaveValue("Tenho uma dúvida sobre P/VP: ");
+  await pergunta(page, "tenho 1.000 PETR4 e R$ 500,00");
+  await expect(page.getByRole("log")).toContainText("tenho 1.000 PETR4 e R$ 500,00");
+  await page.getByRole("button", { name: /privacidade|esconder/i }).first().click();
+  await expect(page.getByRole("log")).toContainText("tenho •• PETR4 e R$ ••••");
 });

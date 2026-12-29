@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { Link } from "react-router";
-import { avalia, diaBr, hoje, nomeDe } from "../motor/carteira.ts";
+import { type Ativo, avalia, diaBr, hoje, nomeDe } from "../motor/carteira.ts";
 import { noPregao, soma } from "../motor/evolucao.ts";
 import { doAtivo } from "./areas.ts";
 import { useEvolucao } from "./busca.ts";
@@ -12,7 +12,7 @@ import { Dinheiro, porcento, Resultado, useReais } from "./ui.tsx";
 
 export const CLASSES: Record<string, string> = { acao: "Ações", fii: "FIIs", fiagro: "Fiagros", etf: "ETFs", bdr: "BDRs", fundo: "Outros fundos", cripto: "Criptomoedas", tesouro: "Tesouro Direto", rendafixa: "Renda fixa", caixa: "Em dinheiro" };
 /** O último pregão da bolsa. As criptomoedas têm preço em outros dias, e a renda fixa, até hoje: só mandam quando não há nada antes delas nesta ordem. */
-export function ultimoPregao(itens: ReturnType<typeof avalia>["itens"]) {
+export function ultimoPregao(itens: { ativo: Ativo }[]) {
   const daBolsa = itens.filter((i) => !/cripto|rendafixa/.test(i.ativo.tipo) && i.ativo.data >= soma(hoje(), -15)), criptos = itens.filter((i) => i.ativo.tipo === "cripto");
   return ([daBolsa, criptos, itens].find((l) => l.length) ?? []).reduce((d, i) => (i.ativo.data > d ? i.ativo.data : d), "");
 }

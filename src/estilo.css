@@ -78,6 +78,8 @@
   /* No modo privacidade, o que já está gravado só aparece no campo em que a pessoa entra. */
   :root[data-privado] .segredo:not(:focus) { -webkit-text-security: disc; }
 
+  .enviar { @apply flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-ambar px-5 font-semibold text-noite has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-tinta; }
+
   /* A BeeAI: o rosto pisca, e olha de um lado para o outro enquanto pensa. */
   .rosto .olhos { transform-box: fill-box; transform-origin: center; animation: pisca 5s infinite; }
   .rosto.pensa .olhos { animation: procura 1.4s ease-in-out infinite; }

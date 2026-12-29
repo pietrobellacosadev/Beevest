@@ -7,7 +7,7 @@ import { hoje } from "../motor/carteira.ts";
 import { acumulado12 } from "../motor/evolucao.ts";
 import { AREAS } from "./areas.ts";
 import { useEvolucao, useHistorico } from "./busca.ts";
-import { type Carteira, useCarteiras } from "./carteiras.ts";
+import { abreCarteiras, type Carteira, useCarteiras } from "./carteiras.ts";
 import { Opcoes } from "./Carteira.tsx";
 import { useConta } from "./conta.ts";
 import { useCotacoes } from "./Cotacoes.tsx";
@@ -37,11 +37,13 @@ export const Rosto = ({ className = "size-10", pensa }: { className?: string; pe
 
 const PAGINAS = new Map(AREAS.flatMap((a) => a.grupos.flatMap(([, f]) => f.flatMap(([nome, , , para]): [string, string][] => (para && (/ /.test(nome) || nome === "Comparador") ? [[nome, para]] : [])))));
 const NOMES = new RegExp(`(${[...PAGINAS.keys()].join("|")})`);
-const DINHEIRO = /(R\$\s?)-?\d[\d.]*(?:,\d+)?(?:\s?(?:mil|milhão|milhões|mi|bilhão|bilhões|bi)(?!\p{L}))?/gu, QUANTIDADE = /\d[\d.,]*(?= (?:ações|ação|cotas?|unidades?|papéis|a R\$))/g;
+const DINHEIRO = /(R\$\s?)-?\d[\d.]*(?:,\d+)?(?:\s?(?:mil|milhão|milhões|mi|bilhão|bilhões|bi)(?!\p{L}))?/gu, QUANTIDADE = /(?<![\p{L}\d.,])\d[\d.,]*(?=\s(?:ações|ação|cotas?|unidades?|papéis|a R\$|Bitcoin|Ethereum|\p{Lu}{4}\d{1,2}(?!\p{L})|\p{Lu}{3,5}(?!\p{L})))/gu;
+/** No modo privacidade: sem o dinheiro e sem as quantidades, que com a cotação dariam o dinheiro. */
+const useEsconde = () => { const privado = usePrivado(); return (t: string) => (privado ? t.replace(DINHEIRO, "$1••••").replace(QUANTIDADE, "••") : t); };
 const comLinks = (t: string) => t.split(NOMES).map((p, i) => (PAGINAS.has(p) ? <Link key={i} to={PAGINAS.get(p)!} className="font-semibold underline underline-offset-4">{p}</Link> : p));
 /** Só texto, em parágrafos e listas, com o nome das telas virando link. No modo privacidade, sem os valores. */
 export function Texto({ children, publico }: { children: string; publico?: boolean }) {
-  const privado = usePrivado() && !publico, texto = privado ? children.replace(DINHEIRO, "$1••••").replace(QUANTIDADE, "••") : children;
+  const esconde = useEsconde(), texto = publico ? children : esconde(children);
   return <>{texto.split(/\n{2,}/).map((bloco, i) => {
     const partes: (string | string[])[] = [];
     for (const l of bloco.split("\n")) if (l.startsWith("- ")) { const antes = partes.at(-1); if (Array.isArray(antes)) antes.push(l.slice(2)); else partes.push([l.slice(2)]); } else if (l) partes.push(l);
@@ -52,7 +54,7 @@ export function Texto({ children, publico }: { children: string; publico?: boole
 const AVISO = "A BeeAI explica os números que o Beevest calculou. Ela pode errar e não recomenda investimentos.";
 
 /** Uma explicação escrita na hora em que a pessoa pede. Enquanto os números são os mesmos, a que já foi escrita volta sozinha. `extra` é a explicação que só completa outra tela: sem a IA ligada, ela nem aparece. */
-export function Explica({ qual, fatos, titulo = "Explicado pela BeeAI", botao = "Explicar com a BeeAI", className = "", extra }: { qual: "dia" | "semana" | "ativo" | "comparar" | "simulador" | "renda"; fatos?: string; titulo?: string; botao?: string; className?: string; extra?: boolean }) {
+export function Explica({ qual, fatos, titulo = "Explicado pela BeeAI", botao = "Explicar com a BeeAI", className = "", extra }: { qual: "dia" | "semana" | "ativo" | "comparar" | "simulador" | "renda" | "riscos" | "filtros" | "noticias"; fatos?: string; titulo?: string; botao?: string; className?: string; extra?: boolean }) {
   const estado = beeai.use(), tem = estado && typeof estado === "object" ? estado : undefined, [veio, setVeio] = useState<{ fatos: string; texto?: string }>(), [ocupado, setOcupado] = useState(false), [erro, setErro] = useState(""), agora = useRef(fatos);
   agora.current = fatos;
   const ligada = !!tem?.ligada;
@@ -61,19 +63,19 @@ export function Explica({ qual, fatos, titulo = "Explicado pela BeeAI", botao = 
     if (!fatos || !ligada || extra) return;
     beeai.grava<{ texto: string | null }>("/explica", "POST", { qual, fatos, guardado: true }).then((r) => { if (agora.current === fatos && r?.texto) setVeio({ fatos, texto: r.texto }); }, () => {});
   }, [fatos, qual, ligada, extra]);
-  if (extra && !ligada) return null;
+  const texto = veio && veio.fatos === fatos ? veio.texto : undefined;
+  if (extra && !ligada && !texto) return null;
   const pede = async () => {
     if (!fatos || ocupado) return;
     setOcupado(true); setErro("");
-    try { const r = await beeai.grava<{ texto: string }>("/explica", "POST", { qual, fatos }); setVeio({ fatos, texto: r!.texto }); } catch (e) { setErro((e as Error).message); }
+    try { const r = await beeai.grava<{ texto: string }>("/explica", "POST", { qual, fatos }, "A resposta não chegou. Confira a internet e tente de novo."); setVeio({ fatos, texto: r!.texto }); } catch (e) { setErro((e as Error).message); }
     setOcupado(false);
   };
-  const texto = veio && veio.fatos === fatos ? veio.texto : undefined;
   return (
     <section className={`painel ${className}`}>
       <div className="flex items-center gap-3"><Rosto pensa={ocupado} /><h2>{titulo}</h2></div>
       <div aria-live="polite" className="mt-3 max-w-prose leading-snug">
-        {ocupado ? <p className="text-suave">Lendo os números…</p> : texto ? <Texto>{texto}</Texto> : tem && !ligada ? <p className="text-suave">A BeeAI ainda não foi ligada neste site. Os números desta página funcionam sem ela.</p> : <p className="text-suave">Ela lê os números desta página e conta o que eles dizem, em português simples.</p>}
+        {ocupado ? <p className="text-suave">Lendo os números…</p> : texto ? <Texto publico={qual === "ativo" || qual === "comparar" || qual === "filtros"}>{texto}</Texto> : estado === "falhou" ? <Espera erro="Não deu para abrir a BeeAI. Confira a internet." refaz={beeai.abre} /> : tem && !ligada ? <p className="text-suave">A BeeAI ainda não foi ligada neste site. Os números desta página funcionam sem ela.</p> : <p className="text-suave">Ela lê os números desta página e conta o que eles dizem, em português simples.</p>}
       </div>
       <Erro>{erro}</Erro>
       {!texto && !ocupado && ligada && <Button size="lg" variant="filled" className="mt-4 self-start text-noite!" disabled={!fatos} onClick={pede}>{botao}</Button>}
@@ -115,30 +117,30 @@ const IDEIAS = ["Como está a minha carteira?", "Onde estou mais concentrado?", 
 
 export function Conversa({ foca }: { foca?: boolean }) {
   const conta = useConta(), email = conta && typeof conta === "object" ? conta.email : "", estado = beeai.use(), tem = estado && typeof estado === "object" ? estado : undefined, carteira = useDaCarteira(), { pathname } = useLocation();
-  const c = useAtual(), fim = useRef<HTMLDivElement>(null), campo = useRef<HTMLTextAreaElement>(null), [espera, setEspera] = useState(false);
-  useEffect(() => { if (email && atual.dono !== email) muda({ ...vazia(email), id: undefined, pedido: undefined }); }, [email]);
+  const c = useAtual(), esconde = useEsconde(), fim = useRef<HTMLDivElement>(null), campo = useRef<HTMLTextAreaElement>(null), [espera, setEspera] = useState(false);
+  useEffect(() => { if (email && atual.dono !== email) muda(atual.dono ? { ...vazia(email), id: undefined, pedido: undefined } : { dono: email }); /* sem dono, o rascunho é de quem acabou de abrir */ }, [email]);
   useEffect(() => { fim.current?.scrollTo({ top: fim.current.scrollHeight }); }, [c.falas, c.ocupado]);
   const envia = async (texto: string) => {
     const pergunta = texto.trim(), daTela = pathname.startsWith("/mercado/ativo/") ? [decodeURIComponent(pathname.slice(15))] : [];
     if (!pergunta || atual.ocupado) return;
-    if (typeof carteira !== "object") { muda({ rascunho: pergunta, erro: "" }); setEspera(true); return; } // os números ainda estão chegando: a pergunta sai assim que der
+    if (typeof carteira !== "object") { if (carteira === "falhou") abreCarteiras(); muda({ rascunho: pergunta, erro: "" }); setEspera(true); return; } // os números ainda estão chegando: a pergunta sai assim que der
     const antes = atual.falas, pedido = {}, esta = atual.id, aindaAqui = () => atual.pedido === pedido;
     muda({ falas: [...antes, { minha: 1, texto: pergunta }], ocupado: true, erro: "", rascunho: "", pedido });
     try {
       const achados = await citados(pergunta), codigos = achados.length ? achados : daTela.length ? daTela : atual.codigos, ativos = await buscaAtivos(codigos);
-      const r = (await beeai.grava<{ conversa: number; resposta: string }>("/pergunta", "POST", { conversa: esta, pergunta, fatos: `${carteira.texto.slice(0, 11_000)}${ativos && `\n\nATIVOS CITADOS\n${ativos}`}`.slice(0, 15_900) }))!;
+      const r = (await beeai.grava<{ conversa: number; resposta: string }>("/pergunta", "POST", { conversa: esta, pergunta, fatos: `${carteira.texto.slice(0, 11_000)}${ativos && `\n\nATIVOS CITADOS\n${ativos}`}`.slice(0, 15_900) }, "A resposta não chegou. Confira a internet e veja em Suas conversas se ela já está lá antes de perguntar de novo."))!;
       if (aindaAqui()) muda({ id: r.conversa, falas: [...atual.falas, { minha: 0, texto: r.resposta }], ocupado: false, codigos });
+      else if (atual.id === r.conversa && !atual.ocupado) { const { rascunho } = atual; void abre(r.conversa); muda({ rascunho }); } // saiu e voltou antes de a resposta chegar
     } catch (e) {
       if (aindaAqui()) muda({ falas: antes, ocupado: false, erro: (e as Error).message, rascunho: pergunta });
     }
-    campo.current?.focus();
   };
   useEffect(() => {
     if (!espera || !carteira) return;
     setEspera(false);
     if (carteira === "falhou") muda({ erro: "Não deu para abrir suas carteiras. Confira a internet e tente de novo." }); else void envia(atual.rascunho);
   }, [espera, carteira]);
-  const manda = (e: FormEvent) => { e.preventDefault(); void envia(c.rascunho); }, tecla = (e: KeyboardEvent) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void envia(c.rascunho); } };
+  const manda = (e: FormEvent) => { e.preventDefault(); if (foca) campo.current?.focus(); void envia(c.rascunho); }, tecla = (e: KeyboardEvent) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void envia(c.rascunho); } };
   if (!tem) return <Espera erro={estado === "falhou" ? "Não deu para abrir a BeeAI. Confira a internet." : ""} refaz={beeai.abre} />;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -147,11 +149,11 @@ export function Conversa({ foca }: { foca?: boolean }) {
           <div className="grid min-h-full content-center justify-items-center gap-4 py-4 text-center">
             <Rosto className="size-14 md:size-20" />
             <p className="max-w-sm leading-snug text-balance">{tem.ligada ? "Oi! Eu leio os números da sua carteira e do mercado e explico para você. O que quer saber?" : "A BeeAI ainda não foi ligada neste site. As outras telas funcionam sem ela."}</p>
-            {tem.ligada && <ul className="flex w-full flex-wrap justify-center gap-2">{IDEIAS.map((i) => <li key={i}><button type="button" className="ficha" disabled={espera} onClick={() => envia(i)}>{i}</button></li>)}</ul>}
+            {tem.ligada && <ul className="flex w-full flex-wrap justify-center gap-2">{IDEIAS.map((i) => <li key={i}><button type="button" className="ficha" disabled={espera} onClick={() => { if (foca) campo.current?.focus(); void envia(i); }}>{i}</button></li>)}</ul>}
           </div>
         )}
         <ol className="grid gap-4 py-2">
-          {c.falas.map((f, i) => <li key={i} className={f.minha ? "fala minha" : "fala"}><span className="sr-only">{f.minha ? "Você: " : "BeeAI: "}</span>{f.minha ? <p className="whitespace-pre-wrap">{f.texto}</p> : <><Rosto className="size-8" /><div className="min-w-0"><Texto>{f.texto}</Texto></div></>}</li>)}
+          {c.falas.map((f, i) => <li key={i} className={f.minha ? "fala minha" : "fala"}><span className="sr-only">{f.minha ? "Você: " : "BeeAI: "}</span>{f.minha ? <p className="whitespace-pre-wrap">{esconde(f.texto)}</p> : <><Rosto className="size-8" /><div className="min-w-0"><Texto>{f.texto}</Texto></div></>}</li>)}
           {c.ocupado && <li className="fala items-center"><Rosto pensa className="size-8" /><p role="status" className="text-suave">{c.falas.length ? "Lendo os números…" : "Abrindo a conversa…"}</p></li>}
         </ol>
       </div>
@@ -167,7 +169,7 @@ export function Conversa({ foca }: { foca?: boolean }) {
 
 const QUANDO = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" });
 export function PaginaDaConversa() {
-  const estado = beeai.use(), lista = estado && typeof estado === "object" ? estado.conversas : [], c = useAtual(), [busca, setBusca] = useSearchParams(), pedida = Number(busca.get("c")) || undefined;
+  const estado = beeai.use(), lista = estado && typeof estado === "object" ? estado.conversas : [], c = useAtual(), esconde = useEsconde(), [busca, setBusca] = useSearchParams(), pedida = Number(busca.get("c")) || undefined;
   useEffect(() => { if (pedida && pedida !== atual.id) void abre(pedida); }, [pedida]);
   const vai = (id?: number) => { if (id) void abre(id); else nova(); if (pedida) setBusca({}, { replace: true }); };
   const exclui = (id: number) => void beeai.grava(`/conversas/${id}`, "DELETE").then(() => { if (atual.id === id) vai(); }, (e: Error) => alert(e.message));
@@ -178,8 +180,8 @@ export function PaginaDaConversa() {
         <Painel titulo="Suas conversas" lado={<Button size="lg" icon={<Icone nome="mais" />} onClick={() => vai()}>Nova</Button>}>
           {lista.length ? <DeQuinze itens={lista} className="divide-y divide-linha">{(k) => (
             <li key={k.id} className="flex items-center gap-2 py-1">
-              <button type="button" aria-current={k.id === c.id || undefined} onClick={() => vai(k.id)} className="min-h-11 min-w-0 flex-1 text-left leading-snug aria-current:font-bold"><span className="line-clamp-2">{k.titulo}</span><span className="text-[0.9375rem] font-normal text-suave">{QUANDO.format(k.em * 1000)}</span></button>
-              <Opcoes nome={`conversa ${k.titulo}`} itens={[{ label: "Excluir", icon: <Icone nome="lixeira" />, onSelect: () => exclui(k.id) }]} />
+              <button type="button" aria-current={k.id === c.id || undefined} onClick={() => vai(k.id)} className="min-h-11 min-w-0 flex-1 text-left leading-snug aria-current:font-bold"><span className="line-clamp-2">{esconde(k.titulo)}</span><span className="text-[0.9375rem] font-normal text-suave">{QUANDO.format(k.em * 1000)}</span></button>
+              <Opcoes nome={`conversa ${esconde(k.titulo)}`} itens={[{ label: "Excluir", icon: <Icone nome="lixeira" />, onSelect: () => exclui(k.id) }]} />
             </li>
           )}</DeQuinze> : <p className="mt-2 leading-snug text-suave">As conversas ficam guardadas aqui.</p>}
         </Painel>
@@ -201,7 +203,7 @@ export function Flutuante() {
       <AnimatePresence>
         {aberto && <m.div role="dialog" aria-label="Conversa com a BeeAI" initial={{ opacity: 0, scale: 0.85, y: 24 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 16, transition: { duration: 0.18 } }} transition={{ type: "spring", stiffness: 320, damping: 30 }} className="flutuante">
           <div className="-mx-5 -mt-5 mb-2 flex items-center gap-2 bg-ambar px-4 py-2 text-noite"><h2 className="flex-1 text-lg!">BeeAI</h2>
-            {c.falas.length > 0 && <button type="button" onClick={nova} className="min-h-11 px-2 font-semibold underline-offset-4 hover:underline">Nova</button>}
+            {c.falas.length > 0 && <button type="button" onClick={(e) => { nova(); e.currentTarget.closest("[role=dialog]")?.querySelector("textarea")?.focus(); }} className="min-h-11 px-2 font-semibold underline-offset-4 hover:underline">Nova</button>}
             <Link to={`/beeai/conversa${c.id ? `?c=${c.id}` : ""}`} className="inline-flex min-h-11 items-center px-2 font-semibold underline-offset-4 hover:underline">Ver em tela cheia</Link>
             <button type="button" aria-label="Fechar a conversa" onClick={fecha} className="grid size-11 place-items-center"><Icone nome="fecha" /></button></div>
           <Conversa foca />
