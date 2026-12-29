@@ -35,6 +35,6 @@ const abertura: Plugin = {
 
 export default defineConfig({
   plugins: [ajustaGlisse, abertura, react(), tailwindcss(), cloudflare()],
-  server: { port: 5177, strictPort: true },
+  server: { port: 5177, strictPort: true, watch: { ignored: ["**/playwright-report/**", "**/test-results/**"] } }, // os testes não recarregam a página aberta,
   preview: { port: 4177, strictPort: true },
 });

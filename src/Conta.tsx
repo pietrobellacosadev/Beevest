@@ -52,8 +52,8 @@ function Dentro({ nome, email, foto, criadaEm }: Dados) {
         {foto && <Retrato key={foto} foto={foto} className="mx-auto mb-2 w-[min(4rem,var(--c)*0.4)]" />}
         <h1 tabIndex={-1} className="text-[min(1.75rem,var(--c)*0.24)]! outline-none lg:text-4xl!">Minha conta</h1>
         <div className="mx-auto mt-1 max-w-[min(22rem,var(--c)*1.85)] text-[min(1.0625rem,3.7vw)] leading-snug wrap-anywhere">
-          {nome && <p className="line-clamp-2 font-bold">{nome}</p>}
-          <p className="line-clamp-2" title={email}>{email}</p>
+          {nome && <p className="font-bold">{nome}</p>}
+          <p>{email}</p>
           {erro && <p role="alert" className="mt-2 font-semibold">{erro}</p>}
         </div>
       </Flor>
