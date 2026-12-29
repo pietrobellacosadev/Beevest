@@ -33,5 +33,5 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           DESDE: ${{ inputs.desde && format('--desde={0}', inputs.desde) }}
-          SO: ${{ github.event.schedule == '37 1 * * 2-6' && '--so=b3,indices' || github.event.schedule == '11 * * * *' && '--so=noticias' || '' }}
+          SO: ${{ github.event.schedule == '37 1 * * 2-6' && '--so=b3,indices,radar' || github.event.schedule == '11 * * * *' && '--so=noticias' || '' }}
         run: node coleta/index.ts --remote ${DESDE:+"$DESDE"} ${SO:+"$SO"}

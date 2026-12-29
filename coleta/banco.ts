@@ -37,6 +37,7 @@ export class Colheita {
   #agenda = new Set<string>();
   #agendaDesde = "";
   #noticias = new Map<string, Valor[]>();
+  #radar = new Map<string, Valor[]>();
 
   /** `data` em AAAA-MM-DD. */
   anota(codigo: string, data: string, valor: number) {
@@ -86,6 +87,11 @@ export class Colheita {
     if (dia > this.ate) this.ate = dia;
   }
 
+  radar(tipo: string, lista: object, ate: string) {
+    this.#radar.set(tipo, [tipo, JSON.stringify(lista)]);
+    if (ate > this.ate) this.ate = ate;
+  }
+
   paraSql(fonte: string, em: number) {
     if (!this.ate) throw new Error("a fonte respondeu, mas sem nenhum valor");
     const ativos = [...this.#ativos.values()].map((a) => {
@@ -103,6 +109,7 @@ export class Colheita {
       ...(this.#agenda.size ? [`DELETE FROM agenda WHERE data >= ${q(this.#agendaDesde)};`, `INSERT INTO agenda (data, titulo) VALUES ${[...this.#agenda]};`] : []),
       ...grava("noticia", ["url", "titulo", "fonte", "em"], 1, [...this.#noticias.values()]),
       ...(this.#noticias.size ? [`DELETE FROM noticia WHERE em < ${em - 60 * 86_400};`] : []),
+      ...grava("radar", ["tipo", "lista"], 1, [...this.#radar.values()]),
       ...grava("coleta", ["fonte", "em", "ate"], 1, [[fonte, em, this.ate]], (c) => (c === "ate" ? "max(coleta.ate, excluded.ate)" : `excluded.${c}`)),
     ].join("\n") + "\n";
   }

@@ -52,6 +52,9 @@ mercado.get("/cotacoes", async (c) => {
   return c.body(texto ?? "[]", 200, { "content-type": "application/json" });
 });
 
+/** Os indicadores de todas as ações ou de todos os FIIs, na ordem de motor/radar.ts. */
+mercado.get("/radar", async (c) => c.body(await c.env.DB.prepare("SELECT lista FROM radar WHERE tipo = ?").bind(c.req.query("tipo") ?? "").first<string>("lista") ?? "{}", 200, { "content-type": "application/json" }));
+
 /** As 300 mais novas. */
 mercado.get("/noticias", async (c) => c.json((await c.env.DB.prepare("SELECT url, titulo, fonte, em FROM noticia ORDER BY em DESC LIMIT 300").all()).results));
 

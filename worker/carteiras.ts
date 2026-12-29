@@ -61,8 +61,8 @@ const n = (v: unknown, nome: string, minimo: number, maximo = 1e10) => {
   if (typeof v !== "number" || !(v >= minimo && v <= maximo)) throw falha(400, `Confira ${nome}.`);
   return v;
 };
-async function movimentacao(c: C): Promise<Omit<Movimentacao, "id">> {
-  const { tipo, codigo, data, quantidade, valor, taxas } = await corpo(c);
+async function movimentacao(c: C, veio?: Record<string, unknown>): Promise<Omit<Movimentacao, "id">> {
+  const { tipo, codigo, data, quantidade, valor, taxas } = veio ?? await corpo(c);
   if (!TIPOS.includes(tipo as Tipo)) throw falha(400, "Escolha o tipo da movimentação.");
   if (!dataCerta(data) || data < "1994-07-01" || data > hoje()) throw falha(400, "Escolha uma data entre julho de 1994, quando o real começou, e hoje.");
   const dinheiro = semAtivo(tipo as Tipo), desdobra = tipo === "desdobramento";
@@ -95,6 +95,17 @@ carteiras.post("/carteiras/:id/movimentacoes", async (c) => {
   const m = await movimentacao(c), { id, quantas } = await confere(c, (movs) => [...movs, { ...m, id: Infinity }]);
   if (quantas >= MOVIMENTACOES) throw falha(400, `Cada carteira guarda até ${MOVIMENTACOES.toLocaleString("pt-BR")} movimentações.`);
   await c.env.DB.prepare("INSERT INTO movimentacao (carteira_id, tipo, codigo, data, quantidade, valor, taxas) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, m.tipo, m.codigo, m.data, m.quantidade, m.valor, m.taxas).run();
+  return c.body(null, 204);
+});
+/** Várias de uma vez, vindas de um documento: ou entram todas, ou nenhuma. O D1 grátis aceita 50 comandos por pedido, e cada uma gasta um para conferir o ativo. */
+carteiras.post("/carteiras/:id/movimentacoes/varias", async (c) => {
+  const { lista } = await corpo(c);
+  if (!Array.isArray(lista) || !lista.length || lista.length > 40) throw falha(400, "Dá para registrar de 1 a 40 movimentações por vez.");
+  const novas: Omit<Movimentacao, "id">[] = [];
+  for (const l of lista) novas.push(await movimentacao(c, Object(l)));
+  const { id, quantas } = await confere(c, (movs) => [...movs, ...novas.map((m, i) => ({ ...m, id: 1e12 + i }))]);
+  if (quantas + novas.length > MOVIMENTACOES) throw falha(400, `Cada carteira guarda até ${MOVIMENTACOES.toLocaleString("pt-BR")} movimentações.`);
+  await c.env.DB.prepare("INSERT INTO movimentacao (carteira_id, tipo, codigo, data, quantidade, valor, taxas) SELECT ?1, value ->> 'tipo', value ->> 'codigo', value ->> 'data', value ->> 'quantidade', value ->> 'valor', value ->> 'taxas' FROM json_each(?2) ORDER BY key").bind(id, JSON.stringify(novas)).run();
   return c.body(null, 204);
 });
 carteiras.put("/carteiras/:id/movimentacoes/:mov", async (c) => {

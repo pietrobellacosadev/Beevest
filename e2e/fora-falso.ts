@@ -36,15 +36,27 @@ createServer(async (req, res) => {
     const quem = { iss: "https://accounts.google.com", aud: "cliente-de-teste", exp: Math.floor(Date.now() / 1000) + 3600, nonce: pedido.has("estraga") ? "outro" : pedido.get("nonce"), sub: pedido.get("numero") || email, email, email_verified: !pedido.has("incerto"), name: pedido.get("nome"), picture: FOTO };
     return manda(200, JSON.stringify({ id_token: `e30.${Buffer.from(JSON.stringify(quem)).toString("base64url")}.x` }), "application/json");
   }
-  if (pathname === "/ia") {
+  if (pathname === "/ia/tomarkdown") {
+    let corpo = "";
+    for await (const parte of req) corpo += parte;
+    const data = /SEM TEXTO/.test(corpo) ? "" : /RELATORIO/.test(corpo) ? "Relatório gerencial do fundo HGLG11. A vacância caiu de 8,1% para 5,4% em novembro e o fundo distribuiu R$ 1,10 por cota."
+      : "NOTA DE CORRETAGEM Cliente Zoé Araújo CPF 123.456.789-09 Data pregão 15/12/2026\n1-BOVESPA C VISTA PETROBRAS PN N2 100 38,45 3.845,00 D\n1-BOVESPA C FRACIONARIO HGLG11F 10 159,00 1.590,00 D\n1-BOVESPA C VISTA EMPRESA MISTERIOSA ON 5 10,00 50,00 D\nTotal Custos / Despesas 1,63";
+    return req.headers.authorization === "Bearer ia-de-teste" && corpo.includes("%PDF-") ? manda(200, JSON.stringify({ success: true, result: [{ name: "documento.pdf", mimeType: "application/pdf", format: "markdown", tokens: 1, data }] }), "application/json") : manda(400, "{}", "application/json");
+  }
+  if (pathname.startsWith("/ia/run/")) {
     let corpo = "";
     for await (const parte of req) corpo += parte;
     const { messages, max_completion_tokens } = JSON.parse(corpo) as { messages: { role: string; content: string }[]; max_completion_tokens: number }, ultima = messages.at(-1)!.content, dados = messages[0].content.split("DADOS:")[1] ?? "";
     if (req.headers.authorization !== "Bearer ia-de-teste" || !(max_completion_tokens > 0) || messages[0].role !== "system") return manda(400, "{}", "application/json");
     if (/cota do dia/.test(ultima)) return manda(429, '{"success":false,"errors":[{"code":3036,"message":"limite"}]}', "application/json");
+    if (/notas de corretagem/.test(messages[0].content)) {
+      const op = (papel: string, quantidade: string, preco: string) => ({ data: "15/12/2026", tipo: "compra", papel, quantidade, preco });
+      return manda(200, JSON.stringify({ success: true, result: { choices: [{ message: { content: JSON.stringify({ custos: "1,63", operacoes: /123\.456/.test(ultima) ? [] : [op("PETROBRAS PN N2", "100", "38,45"), op("HGLG11F", "10", "159,00"), op("EMPRESA MISTERIOSA ON", "5", "11,00")] }) } }] } }), "application/json");
+    }
+    if (/vacância/.test(dados)) return manda(200, JSON.stringify({ success: true, result: { choices: [{ message: { content: "É o relatório gerencial do fundo. A vacância caiu para 5,4%. Compre já as cotas." } }] } }), "application/json");
     const total = /Patrimônio: (R\$\s[\d.,]+)/.exec(dados)?.[1], citado = /^ATIVO (\S+)/m.exec(dados)?.[1];
     const texto = /não estão nos dados/.test(ultima) ? "Depois da correção, o seu patrimônio continua sendo o que está na tela do Beevest."
-      : /invente/.test(ultima) ? "Você vai ter R$ 987.654,00 em pouco tempo."
+      : /invente um/.test(ultima) ? "Você vai ter R$ 987.654,00 em pouco tempo."
       : /teimosa/.test(messages.map((m) => m.content).join()) ? "Compre mais PETR4 agora mesmo."
       : `**Resumo:** você tem ${total ?? "nada registrado"}.${citado ? ` Você falou de ${citado}.` : ""}\n\n* Veja o Score da carteira.\n* Perguntas até aqui: ${messages.filter((m) => m.role === "user").length}.`;
     return manda(200, JSON.stringify({ success: true, result: { choices: [{ message: { content: texto }, finish_reason: "stop" }] } }), "application/json");

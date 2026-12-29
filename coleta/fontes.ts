@@ -1,4 +1,7 @@
 import { baixa, csv, json, linhas, zip } from "./baixa.ts";
+import type { Evento, Provento, Series } from "../motor/evolucao.ts";
+import type { Balanco as BalancoLido, Papel } from "../motor/indicadores.ts";
+import { lista } from "../motor/radar.ts";
 import { type Balanco, Colheita } from "./banco.ts";
 
 /** O período pedido, em AAAA-MM-DD. */
@@ -378,4 +381,18 @@ const noticias: Fonte = async (c, p, consulta) => {
   }
 };
 
-export const FONTES: Record<string, Fonte> = { b3, indices, bancoCentral, tesouro, binance, empresas, fiis, balancos, proventos, agenda, noticias };
+/* ---------- Radar ---------- */
+
+/** Não busca nada fora: refaz os indicadores do mercado inteiro com o que as outras fontes gravaram. Por isso é a última. */
+const radar: Fonte = async (c, _, consulta) => {
+  const papeis = consulta<Papel>("SELECT codigo, iif(tipo = 'acao', tipo, 'fii') AS tipo, valor, data FROM ativo WHERE tipo IN ('acao', 'fii', 'fiagro') AND data >= (SELECT date(max(data), '-10 day') FROM ativo WHERE tipo = 'acao')");
+  const ate = papeis.reduce((d, p) => (p.data > d ? p.data : d), ""), ano = Number(ate.slice(0, 4));
+  if (!papeis.length) throw new Error("ainda não há preços no banco");
+  const balancos = Map.groupBy(consulta<BalancoLido & { raiz: string }>(`SELECT raiz, fim, inicio, receita, lucro, patrimonio, acoes FROM empresa JOIN balanco USING (cnpj) WHERE fim >= '${ano - 3}-01-01' ORDER BY fim DESC`), (b) => b.raiz);
+  const series: Series = {};
+  for (const s of consulta<{ codigo: string; ano: number; dias: string }>(`SELECT codigo, ano, dias FROM serie WHERE codigo LIKE '% patrimonio' AND ano >= ${ano - 1}`)) (series[s.codigo] ??= {})[s.ano] = JSON.parse(s.dias);
+  const historico = { series, proventos: consulta<Provento>(`SELECT codigo, com, tipo, valor, pagamento FROM provento WHERE com >= '${soma(ate, -400)}'`), eventos: consulta<Evento>(`SELECT codigo, data, tipo, fator FROM evento WHERE data >= '${ano - 3}-01-01'`) };
+  for (const tipo of ["acao", "fii"]) c.radar(tipo, lista(papeis.filter((p) => p.tipo === tipo), (codigo) => (tipo === "acao" ? balancos.get(codigo.slice(0, 4)) ?? [] : []), historico), ate);
+};
+
+export const FONTES: Record<string, Fonte> = { b3, indices, bancoCentral, tesouro, binance, empresas, fiis, balancos, proventos, agenda, noticias, radar };
