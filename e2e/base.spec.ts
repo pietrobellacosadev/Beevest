@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { foraDosFavos, JANELAS } from "./favos.ts";
 
 const AREAS = ["Carteira", "Mercado", "Planejar", "BeeAI"];
 
@@ -38,6 +39,33 @@ test("as áreas são painéis no celular e colmeia no computador, com as mesmas 
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1); // a outra forma some também para o leitor de tela
     await expect(page.getByRole("heading", { level: 3 })).toHaveCount(8);
   }
+});
+
+test("a tela troca com animação, volta ao topo e a barra marca a escolhida em âmbar", async ({ page }) => {
+  await page.goto("/carteira");
+  await expect(page.locator(".escolhida").filter({ visible: true })).toBeVisible();
+  const barra = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true }), marca = barra.locator(".escolhida");
+  /** O recorte fica exatamente em volta do link da página aberta. */
+  const naEscolhida = () => marca.evaluate((e) => {
+    const [, direita, , esquerda] = getComputedStyle(e).clipPath.match(/[\d.]+(?=px)/g)!.map(Number), b = e.getBoundingClientRect(), a = e.parentElement!.querySelector("[aria-current]")!.getBoundingClientRect();
+    return Math.abs(b.left + esquerda - a.left) < 1.5 && Math.abs(b.right - direita - a.right) < 1.5;
+  });
+  // A letra do site muda a largura dos nomes: cinco quadros depois a marca já acompanhou, e um deslize ainda estaria no meio.
+  await page.evaluate(async () => { await document.fonts.ready; for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame); });
+  expect(await naEscolhida(), "já abre no lugar, sem deslizar").toBe(true);
+  await expect(marca).toHaveCSS("color", "rgb(255, 163, 0)");
+  await page.evaluate(() => scrollTo(0, 400));
+  const meio = page.waitForFunction(() => { const tela = document.querySelector("main"); return !!tela && Number(getComputedStyle(tela).opacity) < 1; }); // confere a cada quadro: em troca seca, nunca acontece
+  await barra.getByRole("link", { name: "BeeAI" }).click();
+  expect(await naEscolhida(), "desliza, não pula").toBe(false);
+  await meio;
+  await expect(page.getByRole("heading", { level: 1, name: "BeeAI" })).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect.poll(naEscolhida).toBe(true);
+  await expect(page.getByRole("main")).toHaveCSS("opacity", "1");
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Carteira" })).toBeVisible();
+  await expect.poll(naEscolhida).toBe(true);
 });
 
 test("o modo privacidade tira o valor da página e continua depois de recarregar", async ({ page }) => {
@@ -133,24 +161,15 @@ test("em celular lento a logo também não recomeça quando o programa chega", a
   expect(comeco).toBeLessThanOrEqual(pintou + 50);
 });
 
-for (const para of ["/", "/carteira", "/mercado", "/planejar", "/beeai", "/conta", "/conta?aviso=excluida", "/conta sem internet"]) test(`em qualquer janela, o texto dos favos de ${para} não sai do desenho`, async ({ page }) => {
-  const [endereco, semInternet] = para.split(" ");
+for (const para of ["/", "/carteira", "/mercado", "/planejar", "/beeai", "/conta", "/conta Cadastre-se", "/conta Esqueci a senha", "/conta?aviso=excluida", "/conta sem internet"]) test(`em qualquer janela, o texto dos favos de ${para} não sai do desenho`, async ({ page }) => {
+  const [endereco] = para.split(" "), passo = para.slice(endereco.length + 1), semInternet = passo === "sem internet";
   if (semInternet) await page.route("**/api/conta", (rota) => rota.abort());
-  for (const [width, height] of [[1366, 641], [1280, 585], [1024, 768], [1280, 800], [1726, 856], [1920, 1080], [768, 1024], [412, 839], [320, 640]]) {
+  for (const [width, height] of JANELAS) {
     await page.setViewportSize({ width, height });
     await page.goto(endereco);
     await expect(semInternet ? page.getByRole("alert") : endereco.startsWith("/conta") ? page.getByLabel("Seu e-mail") : page.getByRole("heading", { level: 1 })).toBeVisible();
-    // Confere cada linha de texto de ponta a ponta, em cima e embaixo: o entalhe do favo corta o meio dela.
-    const fora = await page.locator(".favo:not(.vazio)").filter({ visible: true }).evaluateAll((favos) => favos.flatMap((favo) => {
-      const forma = [...favo.querySelectorAll<SVGPathElement>(".forma path")].find((p) => p.checkVisibility())!, m = forma.getScreenCTM()!.inverse();
-      const nos = document.createTreeWalker(favo, NodeFilter.SHOW_TEXT), ruins: string[] = [];
-      while (nos.nextNode()) {
-        const trecho = document.createRange();
-        trecho.selectNodeContents(nos.currentNode);
-        for (const r of trecho.getClientRects()) if (r.width > 1 && Array.from({ length: 22 }, (_, i) => new DOMPoint(r.left + (r.width * (i >> 1)) / 10, r.top + r.height * (i % 2 ? 0.8 : 0.2))).some((p) => !forma.isPointInFill(p.matrixTransform(m)))) ruins.push(nos.currentNode.textContent!);
-      }
-      return ruins;
-    }));
+    if (passo && !semInternet) await page.getByRole("button", { name: passo }).click();
+    const fora = await foraDosFavos(page);
     expect(fora, `${width}x${height}`).toEqual([]);
     expect(await page.locator(".favo .forma").filter({ visible: true }).evaluateAll((es) => { const l = (es as SVGSVGElement[]).map((e) => (100 * e.clientWidth) / e.viewBox.baseVal.width); return Math.max(...l) - Math.min(...l); }), `favos do mesmo tamanho em ${width}x${height}`).toBeLessThan(2);
   }
