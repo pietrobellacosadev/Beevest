@@ -40,6 +40,8 @@ test("com dezenas de milhões de unidades, a soma ainda fecha", () => {
     const { posicoes, problema } = resume([...compras.map((q) => m("2025-01-10", "compra", q, 0.00002, "SHIB")), m("2025-01-12", "venda", vendida, 0.00002, "SHIB")]);
     assert.deepEqual([posicoes, problema], [[], ""]);
   }
+  const resto = resume([m("2025-01-10", "compra", 49519689.41, 0.00002, "SHIB"), m("2025-01-11", "venda", 49518897.13, 0.00002, "SHIB"), m("2025-01-12", "venda", 792.28, 0.00002, "SHIB")]);
+  assert.deepEqual([resto.posicoes, resto.problema], [[], ""], "o que restou depois de vender quase tudo");
   assert.notEqual(resume([m("2025-01-10", "compra", 100, 1), m("2025-01-12", "venda", 100.00000001, 1)]).problema, "");
 });
 

@@ -24,7 +24,7 @@ const ORDEM: Record<Tipo, number> = { desdobramento: 0, compra: 1, venda: 1, apo
  * O que se compra além do dinheiro parado conta como dinheiro que veio de fora, então quem só anota as compras nunca fica devendo.
  */
 export function resume(movs: Movimentacao[]) {
-  const posicoes = new Map<string, Posicao>();
+  const posicoes = new Map<string, Posicao & { pico: number }>(); // `pico`: a maior quantidade que já houve, de onde vem o erro das somas
   let caixa = 0, problema = "";
   const acusa = (texto: string) => { problema ||= texto; };
   // O dinheiro fecha por dia: quem vende um ativo para comprar outro não precisa anotar nessa ordem.
@@ -37,18 +37,20 @@ export function resume(movs: Movimentacao[]) {
       if (tipo === "aporte") caixa += total;
       else if (tipo === "resgate") resgatado += total;
       else {
-        const p = posicoes.get(codigo!) ?? { codigo: codigo!, quantidade: 0, custo: 0 };
+        const p = posicoes.get(codigo!) ?? { codigo: codigo!, quantidade: 0, custo: 0, pico: 0 };
         posicoes.set(codigo!, p);
         if (tipo === "compra") {
           p.quantidade = semFarelo(p.quantidade + quantidade);
+          p.pico = Math.max(p.pico, p.quantidade);
           p.custo += total + taxas;
           caixa -= total + taxas;
         } else if (tipo === "desdobramento") {
           if (!p.quantidade) acusa(`Em ${diaBr(data)} a carteira não tinha ${codigo} para desdobrar.`);
           p.quantidade = semFarelo((p.quantidade * quantidade) / valor);
+          p.pico *= quantidade / valor;
         } else {
           // Com dezenas de milhões de unidades, a soma já não é exata na oitava casa.
-          const sobra = p.quantidade - quantidade, erro = p.quantidade * 1e-14;
+          const sobra = p.quantidade - quantidade, erro = p.pico * 1e-14;
           // Vendeu e comprou no mesmo dia, mas anotou a venda antes: ela espera as compras do dia.
           if (sobra < -erro && !adiadas.has(m)) { adiadas.add(m); doDia.push(m); continue; }
           if (sobra < -erro) acusa(`Em ${diaBr(data)} a carteira tinha ${quantos(p.quantidade)} de ${codigo}, menos do que os ${quantos(quantidade)} vendidos.`);
@@ -63,7 +65,7 @@ export function resume(movs: Movimentacao[]) {
     if (resgatado > caixa + 0.005) acusa(`Em ${diaBr(data)} a carteira tinha ${caixa.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} em dinheiro, menos do que o resgate.`);
     caixa = Math.max(0, Math.round((caixa - resgatado) * 100) / 100);
   }
-  return { posicoes: [...posicoes.values()].filter((p) => p.quantidade), caixa, problema };
+  return { posicoes: [...posicoes.values()].filter((p) => p.quantidade).map(({ pico, ...p }): Posicao => p), caixa, problema };
 }
 
 /** A carteira pelo último preço de cada ativo. O lucro é só do que ainda está nela, sem os dividendos. */
