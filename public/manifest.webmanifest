@@ -1,0 +1,20 @@
+{
+  "name": "Beevest",
+  "short_name": "Beevest",
+  "description": "Sua carteira de investimentos, com cálculos claros e uma IA que explica.",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#040b25",
+  "theme_color": "#040b25",
+  "icons": [
+    { "src": "/marca/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/marca/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/marca/icone-recorte.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Carteira", "url": "/carteira" },
+    { "name": "Mercado", "url": "/mercado" }
+  ]
+}
