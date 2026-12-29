@@ -1,18 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
-import { entra, novoEmail } from "./entra.ts";
+import { compra, comConta, cria, janela } from "./entra.ts";
+/** Os preços vêm de mercado.sql. */
 import { foraDosFavos, JANELAS } from "./favos.ts";
 
-/** Os preços vêm de mercado.sql. */
-const comConta = async (page: Page, email = novoEmail()) => { await entra(page, email); await expect(page.getByRole("button", { name: "Sair deste aparelho" })).toBeVisible(); return email; };
-const janela = (page: Page) => page.getByRole("dialog").filter({ visible: true });
-const compra = { tipo: "compra", codigo: "PETR4", data: "2025-03-14", quantidade: 100, valor: 30, taxas: 0 };
-type Mov = Omit<typeof compra, "codigo"> & { codigo: string | null };
-/** Prepara uma carteira sem passar pelas telas. */
-async function cria(page: Page, nome: string, movs: Partial<Mov>[] = [], simulada = false) {
-  const { id } = await (await page.request.post("/api/carteiras", { data: { nome, simulada } })).json();
-  for (const m of movs) expect((await page.request.post(`/api/carteiras/${id}/movimentacoes`, { data: { ...compra, ...m } })).status()).toBe(204);
-  return id as number;
-}
 const abre = async (page: Page, id: number) => { await page.goto(`/carteira/${id}`); await expect(page.getByRole("heading", { name: "Movimentações" })).toBeVisible(); };
 const opcao = async (page: Page, de: string | RegExp, qual: string) => {
   await page.getByRole("button", { name: de }).click();
@@ -64,7 +54,7 @@ test("da primeira carteira à compra, com a busca pelo nome e o preço do dia j�
   await page.goto("/");
   await expect(main).toContainText(/R\$\s40\.000,00/);
   await page.getByRole("button", { name: "Esconder valores" }).click();
-  await expect(main).not.toContainText(/\d{2},\d{2}/);
+  await expect(main).not.toContainText(/\d{2},\d{2}(?!%)/);
   await page.goto("/carteira");
   await expect(page.getByRole("link", { name: /Longo prazo/ })).toContainText("valor oculto");
   await page.getByRole("link", { name: /Longo prazo/ }).click();
@@ -276,13 +266,12 @@ test("ninguém lê nem mexe na carteira de outra pessoa", async ({ page, browser
   const id = await cria(page, "Minha", [{}]), [{ movimentacoes: [{ id: mov }] }] = (await (await page.request.get("/api/carteiras")).json()).carteiras;
   const outra = await (await browser.newContext({ baseURL: "http://localhost:4177" })).newPage();
   const tudo = async () => [
-    await outra.request.get("/api/ativos?busca=petr"), await outra.request.get("/api/preco?codigo=PETR4&dia=2025-03-14"),
-    await outra.request.post(`/api/carteiras/${id}/movimentacoes`, { data: compra }), await outra.request.put(`/api/carteiras/${id}/movimentacoes/${mov}`, { data: compra }), await outra.request.delete(`/api/carteiras/${id}/movimentacoes/${mov}`, { data: {} }),
+        await outra.request.post(`/api/carteiras/${id}/movimentacoes`, { data: compra }), await outra.request.put(`/api/carteiras/${id}/movimentacoes/${mov}`, { data: compra }), await outra.request.delete(`/api/carteiras/${id}/movimentacoes/${mov}`, { data: {} }),
     await outra.request.put(`/api/carteiras/${id}`, { data: { nome: "Tomei" } }), await outra.request.delete(`/api/carteiras/${id}`, { data: {} }),
   ].map((r) => r.status());
-  expect(await tudo()).toEqual(Array(7).fill(401));
+  expect(await tudo()).toEqual(Array(5).fill(401));
   await comConta(outra);
-  expect(await tudo()).toEqual([200, 200, 404, 404, 404, 404, 404]);
+  expect(await tudo()).toEqual([404, 404, 404, 404, 404]);
   expect((await (await outra.request.get("/api/carteiras")).json()).carteiras).toEqual([]);
   // Nem por dentro de uma carteira própria.
   const dela = await cria(outra, "Dela");
@@ -296,7 +285,7 @@ test("ninguém lê nem mexe na carteira de outra pessoa", async ({ page, browser
 test("a busca ignora espaços, acentos e sinais", async ({ page }) => {
   await comConta(page);
   for (const [busca, codigo] of [["itaú unibanco", "ITUB4"], ["b2w-digital", "BTOW3"], ["Tesouro Selic 2029", "Tesouro Selic 01/03/2029"], ["quero quero", "LJQQ3"], ["%", undefined], ["ibov", undefined]])
-    expect((await (await page.request.get(`/api/ativos?busca=${encodeURIComponent(busca!)}`)).json())[0]?.codigo, busca).toBe(codigo);
+    expect((await (await page.request.get(`/api/mercado/ativos?busca=${encodeURIComponent(busca!)}`)).json())[0]?.codigo, busca).toBe(codigo);
 });
 
 test("o servidor recusa o que não faz sentido", async ({ page }) => {
@@ -351,7 +340,7 @@ test("as telas cabem em qualquer janela, com nomes compridos, muitas carteiras e
     await expect(page.getByRole("link", { name: /Carteira 12/ })).toBeVisible();
     expect(await foraDosFavos(page), `${width}x${height}`).toEqual([]);
     const lugares = await page.locator(".casa:not(.vazio)").evaluateAll((es) => es.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + scrollY), r.left >= -1 && r.right <= innerWidth + 1]; }));
-    expect(new Set(lugares.map(String)).size, "uma em cada favo").toBe(16);
+    expect(new Set(lugares.map(String)).size, "uma em cada favo").toBe(18);
     expect(lugares.every(([, , dentro]) => dentro), `dentro da tela em ${width}px`).toBe(true);
     await page.goto(`/carteira/${milionaria}`);
     await expect(page.getByRole("heading", { name: "Investimentos" })).toBeVisible();

@@ -1,0 +1,138 @@
+import { expect, type Page, test } from "@playwright/test";
+import { comConta, cria, janela, sobra } from "./entra.ts";
+import { foraDosFavos, JANELAS } from "./favos.ts";
+
+/** Os preços vêm de mercado.sql. */
+const painel = (page: Page, titulo: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: titulo, exact: true }) });
+
+test("os resultados contam preços, vendas e proventos, e comparam com os índices", async ({ page }) => {
+  await comConta(page);
+  await cria(page, "Corretora", [{}]);
+  await page.goto("/carteira");
+  await page.getByRole("link", { name: "Resultados" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Resultados" })).toBeVisible();
+  await expect(page).toHaveTitle("Resultados · Beevest");
+  const origem = painel(page, "De onde veio o resultado");
+  await expect(origem).toContainText(/que você tem▲ lucro de R\$\s1\.000,00/);
+  await expect(origem, "só o JCP: o de antes da compra não é dela, e o de 2099 ainda não caiu").toContainText(/Proventos recebidos▲ lucro de R\$\s100,00/);
+  await expect(origem).toContainText(/Resultado▲ lucro de R\$\s1\.100,00/);
+  await page.getByText("Tudo", { exact: true }).click();
+  const rent = painel(page, "Rentabilidade");
+  // 31/30 do preço × 32/31 do JCP × 31,50/31 do dividendo × 40/31 do preço.
+  await expect(rent.getByRole("img")).toHaveAccessibleName(/de 14\/03\/2025 a .*Sua carteira \+39,9%, CDI \+2,0%, Ibovespa \+25,0%, IPCA \+1,0%/);
+  await expect(rent.locator("canvas")).toBeVisible();
+  await rent.getByText("Ver em tabela").click();
+  await expect(rent.getByRole("table")).toContainText("+39,9%");
+  await expect(painel(page, "Histórico patrimonial").getByRole("img")).toHaveAccessibleName(/de R\$\s3\.000,00 em 14\/03\/2025 a R\$\s4\.000,00/);
+  await expect(painel(page, "Mês a mês").getByRole("row", { name: /^2025/ })).toBeVisible();
+});
+
+test("os resultados somam as carteiras de verdade ou mostram uma só", async ({ page }) => {
+  await comConta(page);
+  await cria(page, "Corretora", [{}]);
+  await cria(page, "Outra", [{ codigo: "HGLG11", quantidade: 10, valor: 150 }]);
+  const ideias = await cria(page, "Ideias", [{ codigo: "BTC", quantidade: 1, valor: 200000 }], true);
+  await page.goto("/carteira/resultados");
+  const total = painel(page, "Histórico patrimonial").getByRole("img");
+  await expect(total).toHaveAccessibleName(/a R\$\s5\.600,00/);
+  await page.getByRole("combobox", { name: "Carteira" }).selectOption("Outra");
+  await expect(total).toHaveAccessibleName(/a R\$\s1\.600,00/);
+  await page.goto(`/carteira/resultados?carteira=${ideias}`);
+  await expect(total).toHaveAccessibleName(/a R\$\s280\.000,00/);
+});
+
+test("o replay mostra a carteira em outra data", async ({ page }) => {
+  await comConta(page);
+  await cria(page, "Corretora", [{}, { codigo: "HGLG11", data: "2026-12-23", quantidade: 10, valor: 158 }]);
+  await page.goto("/carteira/replay");
+  const flor = page.getByRole("heading", { level: 1 }).locator("..");
+  await expect(flor).toContainText(/R\$\s5\.600,00/);
+  await page.getByLabel("Ir para a data").fill("2025-03-17");
+  await expect(flor).toContainText(/17\/03\/2025.*R\$\s3\.100,00/);
+  await expect(page.getByRole("listitem").filter({ hasText: "HGLG11" })).toContainText("fora da carteira nesse dia");
+  await page.getByRole("slider", { name: "Dia" }).press("Home");
+  await expect(flor).toContainText(/14\/03\/2025.*R\$\s3\.000,00/);
+  await page.getByRole("button", { name: "Tocar" }).click();
+  await expect(page.getByRole("button", { name: "Pausar" })).toBeVisible();
+  await expect(flor).not.toContainText("14/03/2025");
+  await page.getByRole("button", { name: "Pausar" }).click();
+  await page.getByRole("slider", { name: "Dia" }).press("End");
+  await expect(flor).toContainText(/R\$\s5\.600,00/);
+});
+
+test("o início mostra a evolução, a divisão e o que mexeu no dia", async ({ page }) => {
+  await comConta(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Últimos 12 meses" })).toHaveCount(0);
+  await cria(page, "Corretora", [{}, { codigo: "HGLG11", quantidade: 10, valor: 150 }, { tipo: "aporte", codigo: null, data: "2026-12-01", quantidade: 1, valor: 400 }]);
+  await page.reload();
+  await expect(painel(page, "Últimos 12 meses").getByRole("img")).toHaveAccessibleName(/a R\$\s6\.000,00/);
+  await expect(painel(page, "Como está dividido").getByRole("listitem")).toHaveText([/Ações.*67%/, /FIIs.*27%/, /Em dinheiro.*7%/]);
+  await expect(painel(page, "O que mais mexeu")).toContainText(/Pregão de 28\/12/);
+  await expect(painel(page, "O que mais mexeu").getByRole("listitem").filter({ hasText: "HGLG11" })).toContainText(/\+1,27% ▲ lucro de R\$\s20,00/);
+  await page.getByRole("link", { name: "Ver resultados" }).click();
+  await expect(page).toHaveURL("/carteira/resultados");
+});
+
+test("avisa do desdobramento que falta e já deixa o registro preenchido", async ({ page }) => {
+  await comConta(page);
+  const id = await cria(page, "Corretora", [{ codigo: "BBAS3", data: "2024-04-12", valor: 56 }]);
+  await page.goto("/carteira/resultados");
+  await page.getByRole("main").getByRole("link", { name: "Corretora" }).click();
+  await expect(page).toHaveURL(`/carteira/${id}`);
+  await expect(painel(page, "Falta registrar")).toContainText("BBAS3: desdobramento em 15/04/2024. De cada 1, passou a ter 2.");
+  await page.getByRole("button", { name: "Registrar desdobramento de BBAS3" }).click();
+  await janela(page).getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByRole("heading", { name: "Falta registrar" })).toHaveCount(0);
+  await expect(painel(page, "Investimentos")).toContainText(/Quantidade\s*200/);
+});
+
+test("no modo privacidade, nem os gráficos nem as tabelas mostram os valores", async ({ page }) => {
+  await comConta(page);
+  await cria(page, "Corretora", [{}]);
+  await page.goto("/carteira/resultados");
+  await expect(painel(page, "Histórico patrimonial").getByRole("img")).toHaveAccessibleName(/R\$\s4\.000/);
+  await page.getByRole("button", { name: "Esconder valores" }).click();
+  for (const onde of ["/carteira/resultados", "/carteira/replay", "/"]) {
+    await page.goto(onde);
+    await expect(page.getByRole("main")).toContainText("••••");
+    await expect(page.getByText("Abrindo…")).toHaveCount(0);
+    expect(await page.getByRole("main").evaluate((m) => m.innerHTML.match(/R\$(\s|&nbsp;)[^•<]{1,12}/g) ?? []), onde).toEqual([]);
+  }
+});
+
+test("sem movimentação ou sem internet, as páginas dizem o que fazer", async ({ page }) => {
+  await comConta(page);
+  await cria(page, "Corretora");
+  for (const onde of ["/carteira/resultados", "/carteira/replay"]) { await page.goto(onde); await expect(page.getByRole("main")).toContainText("Registre a primeira movimentação"); }
+  await cria(page, "Outra", [{}]);
+  await page.route("**/api/mercado/historico?**", (rota) => rota.abort());
+  await page.goto("/carteira/resultados");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.unrouteAll();
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(painel(page, "Rentabilidade").getByRole("img")).toBeVisible();
+});
+
+test("o histórico do mercado é público e só traz o que se pede", async ({ request }) => {
+  const r = await request.get("/api/mercado/historico?codigos=PETR4|BBAS3|NAOEXISTE&desde=2025");
+  expect(r.headers()["cache-control"]).toContain("public");
+  expect(await r.json()).toMatchObject({ series: { PETR4: { 2026: { "12-28": 40 } } }, eventos: [] });
+  expect(await (await request.get("/api/mercado/historico")).json()).toEqual({ series: {}, proventos: [], eventos: [] });
+  expect((await (await request.get("/api/mercado/ativos?busca=petr")).json())[0].codigo).toBe("PETR4");
+});
+
+test("resultados, replay e a visão geral cabem em qualquer janela", async ({ page }) => {
+  test.slow();
+  await comConta(page);
+  await cria(page, "Aposentadoria antecipada da família Araú", [{ quantidade: 987_654 }, { codigo: "BTC", quantidade: 0.12345678, valor: 200_000 }, { codigo: "Tesouro Selic 01/03/2029", valor: 15_000 }, { codigo: "HGLG11" }, { codigo: "BBAS3" }, { codigo: "XRPH11" }, { codigo: "ITUB4" }]);
+  await cria(page, "Outra", [{}]);
+  for (const [width, height] of JANELAS) {
+    await page.setViewportSize({ width, height });
+    for (const onde of ["/carteira/resultados", "/carteira/replay", "/"]) {
+      await page.goto(onde);
+      await expect(onde === "/carteira/replay" ? page.getByRole("slider", { name: "Dia" }) : page.locator("canvas").first()).toBeVisible();
+      expect([await sobra(page), await foraDosFavos(page)], `${onde} em ${width}x${height}`).toEqual([[], []]);
+    }
+  }
+});

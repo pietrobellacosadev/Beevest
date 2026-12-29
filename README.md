@@ -14,7 +14,7 @@ Plataforma de inteligência financeira e gestão de investimentos, com tema de a
 - [x] Minha conta: cadastro com senha e código no e-mail, entrada com o Google, foto, sair e excluir
 - [x] Coleta de dados do mercado: B3, Banco Central, Tesouro Direto, Binance e CVM
 - [x] Carteiras e movimentações: várias carteiras, carteira virtual, compras, vendas, aportes, resgates e desdobramentos
-- [ ] Dashboard, rentabilidade, histórico patrimonial e replay
+- [x] Dashboard, rentabilidade, histórico patrimonial e replay
 - [ ] Mercado, indicadores, mapa de calor e favoritos
 - [ ] Análise e comparador de ativos
 - [ ] Renda fixa, dividendos e calendário
@@ -58,6 +58,7 @@ npm run coleta -- --so=b3,indices    # só algumas fontes
 | `empresas` | CNPJ e setor de cada empresa da bolsa |
 | `fiis` | Valor patrimonial da cota e rendimento de cada mês, informados à CVM |
 | `balancos` | Receita, lucro, patrimônio e quantidade de ações, dos balanços entregues à CVM |
+| `proventos` | Dividendos, JCP e rendimentos de FIIs, por papel, e os desdobramentos, grupamentos e bonificações, da B3 |
 
 O que saber antes de usar os números:
 
@@ -75,9 +76,15 @@ O banco guarda só as movimentações. O resto sai delas, em `motor/carteira.ts`
 
 - **Preço médio**: as taxas da compra entram no custo. A venda não muda o preço médio do que fica. No mesmo dia, compras e vendas valem na ordem em que foram anotadas; não há cálculo de day trade.
 - **Dinheiro**: aportes e vendas somam, compras e resgates tiram. O que se compra além do que há conta como dinheiro de fora, então dá para anotar só as compras.
-- **Resultado**: o que os ativos valem no último fechamento menos o que foi pago, sem dividendos.
-- **Desdobramento e grupamento**: precisam ser registrados à mão, porque o preço da B3 vem sem ajuste. Sem isso, a ação parece ter caído. Uma bonificação é uma compra de preço zero.
+- **Resultado**: o que os ativos valem no último fechamento menos o que foi pago. Em Resultados entram também o lucro das vendas e os proventos.
+- **Desdobramento, grupamento e bonificação**: o preço da B3 vem sem ajuste, e sem o registro a ação parece ter caído. A carteira avisa o que falta e deixa o registro preenchido, para a pessoa conferir e salvar.
 - **Carteira virtual**: segue as mesmas contas e não entra no patrimônio.
+
+A evolução sai de `motor/evolucao.ts`, um ponto por dia útil:
+
+- **Rentabilidade**: é a de uma cota, como a de um fundo. Ela só muda com os preços e os proventos; aportes e resgates não mexem nela.
+- **Proventos**: valem para quem tinha o papel no fim da data com e entram na rentabilidade no pregão seguinte, quando o preço cai. São valores antes do imposto. Os de BDRs, ETFs e fundos que não estão na lista da B3 não aparecem.
+- **Comparação**: CDI dia a dia, IPCA repartido pelos dias do mês e Ibovespa pelo fechamento, todos a partir do mesmo dia.
 
 Uma mudança que deixasse a carteira vendendo o que não tinha, ou resgatando mais do que havia, é recusada.
 
