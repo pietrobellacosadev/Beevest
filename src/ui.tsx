@@ -1,3 +1,5 @@
+import { type ReactNode, useEffect, useState } from "react";
+import { quantos } from "../motor/carteira.ts";
 import { usePrivado } from "./preferencias.ts";
 
 const TRACOS = {
@@ -9,6 +11,9 @@ const TRACOS = {
   olho: "M2 10s3-5.500 8-5.500S18 10 18 10s-3 5.500-8 5.500S2 10 2 10zM10 12.300a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600z",
   olhoFechado: "M3 3l14 14M8 4.700a8 8 0 0 1 2-.2c5 0 8 5.500 8 5.500a14 14 0 0 1-2.300 2.900M12.900 14.900a7.400 7.400 0 0 1-2.900.6C5 15.500 2 10 2 10a14 14 0 0 1 3.200-3.700M8.400 8.400a2.300 2.300 0 0 0 3.200 3.200",
   pessoa: "M10 9.500a3.200 3.200 0 1 0 0-6.400 3.200 3.200 0 0 0 0 6.400zM3.500 17c.5-3 3.200-4.700 6.500-4.700s6 1.700 6.500 4.700",
+  mais: "M10 4v12M4 10h12",
+  volta: "M12 4.500 6.500 10l5.500 5.500",
+  lapis: "M4 16l.8-3.500L13.500 3.800l2.700 2.700-8.700 8.700zM11.800 5.500l2.700 2.700",
   camera: "M3 6.500h3l1.500-2.500h5L14 6.500h3v9.500H3zM10 13.800a2.700 2.700 0 1 0 0-5.400 2.700 2.700 0 0 0 0 5.400z",
   carta: "M3 5h14v10.500H3zM3 5.500l7 5.500 7-5.500",
   sair: "M8 3.500H3.500v13H8M13 6.500l3.500 3.500-3.500 3.500M16 10H7.500",
@@ -47,8 +52,45 @@ export const Icone = ({ nome, className = "size-5" }: { nome: NomeDoIcone; class
   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}><path d={TRACOS[nome]} /></svg>
 );
 
-const REAIS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-/** Todo valor em dinheiro passa por aqui: no modo privacidade o número nem chega à página. */
-export function Dinheiro({ valor }: { valor: number }) {
-  return usePrivado() ? <span><span aria-hidden>R$ ••••</span><span className="sr-only">valor oculto</span></span> : <span className="tabular-nums">{REAIS.format(valor)}</span>;
+const reais = (o?: Intl.NumberFormatOptions) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", ...o });
+const REAIS = reais(), MIUDO = reais({ maximumFractionDigits: 8 }), CURTO = reais({ notation: "compact", maximumFractionDigits: 1 });
+const PORCENTO = new Intl.NumberFormat("pt-BR", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
+/** Preço de mercado, que é público e aparece até no modo privacidade. Há criptomoeda que custa uma fração de centavo. */
+export const preco = (valor: number) => (valor && valor < 0.1 ? MIUDO : REAIS).format(valor);
+/** Todo valor em dinheiro passa por aqui: no modo privacidade o número nem chega à página. `cada` é o preço de uma unidade. */
+export function Dinheiro({ valor, curto, cada }: { valor: number; curto?: boolean; cada?: boolean }) {
+  return usePrivado() ? <span><span aria-hidden>R$ ••••</span><span className="sr-only">valor oculto</span></span> : <span className="tabular-nums">{curto && Math.abs(valor) >= 1e4 ? CURTO.format(valor) : cada ? preco(valor) : REAIS.format(valor)}</span>;
+}
+/** No modo privacidade a quantidade também some: com ela e a cotação, dá para fazer a conta. */
+export const Quantos = ({ n }: { n: number }) => (usePrivado() ? <span><span aria-hidden>••</span><span className="sr-only">quantidade oculta</span></span> : <span className="tabular-nums">{quantos(n)}</span>);
+/** O resultado em reais e em porcentagem do que foi pago. A seta e o sinal dizem o mesmo que a cor. */
+export const Resultado = ({ lucro, custo, className = "" }: { lucro: number; custo: number; className?: string }) => {
+  const nada = Math.abs(lucro) < 0.005;
+  return (
+    <span className={`whitespace-nowrap ${nada ? "" : lucro > 0 ? "text-ganho" : "text-perda"} ${className}`}>
+      {!nada && <span aria-hidden>{lucro > 0 ? "▲" : "▼"} </span>}<span className="sr-only">{nada ? "" : lucro > 0 ? "lucro de " : "prejuízo de "}</span><Dinheiro valor={Math.abs(lucro)} />{custo > 0 && ` (${PORCENTO.format(nada ? 0 : lucro / custo)})`}
+    </span>
+  );
+};
+/** O total de cada tela, menor conforme fica comprido: R$ 1.234.567,89 também cabe na flor. */
+export const tamanho = (valor: number) => (Math.abs(valor) < 1e4 ? "text-[min(3rem,var(--c)*0.42)] lg:text-6xl" : Math.abs(valor) < 1e6 ? "text-[min(2.5rem,var(--c)*0.31)] lg:text-5xl" : "text-[min(2rem,var(--c)*0.24,8.6vw)] lg:text-4xl");
+
+export const CAMPO = "min-h-12 w-full rounded-2xl border border-linha bg-fundo px-4 font-normal text-tinta placeholder:text-suave focus-visible:outline-3 focus-visible:outline-tinta";
+export const Erro = ({ children }: { children?: ReactNode }) => (children ? <p role="alert" className="rounded-2xl border border-perda px-4 py-2 leading-snug">{children}</p> : null);
+
+/** Para as janelas: executa uma ação do servidor guardando a espera e o erro e, ao fechar, devolve o foco a quem abriu. */
+export function useAcao() {
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const privado = usePrivado();
+  const [antes] = useState(() => document.activeElement as HTMLElement | null); // num efeito, a janela já teria levado o foco
+  useEffect(() => () => antes?.focus(), [antes]);
+  const tenta = async (acao: () => Promise<unknown>) => {
+    if (ocupado) return;
+    setOcupado(true);
+    setErro("");
+    try { await acao(); } catch (e) { setErro((e as Error).message); }
+    setOcupado(false);
+  };
+  return { ocupado, erro: privado ? erro.replace(/a carteira tinha .*/, "a carteira não tinha o bastante.") : erro, tenta };
 }

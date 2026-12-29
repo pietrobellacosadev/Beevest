@@ -1,23 +1,24 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Area as Dados } from "./areas.ts";
 import { Favo, Flor, Forma } from "./Colmeia.tsx";
 import { Icone, type NomeDoIcone } from "./ui.tsx";
 
 /** Na janela larga, a colmeia do início; no celular e no tablet, painéis com a lista das funções. */
-export const Area = (area: Dados) => <><Paineis {...area} /><Colmeia {...area} /></>;
+type Props = Dados & { aviso?: ReactNode };
+export const Area = ({ aviso = "As funções vão abrir aos poucos.", ...area }: Props) => <><Paineis {...area} aviso={aviso} /><Colmeia {...area} aviso={aviso} /></>;
 
 /** Um ícone dentro de um favo. */
 const Selo = ({ icone, className }: { icone: NomeDoIcone; className: string }) => (
   <span className={`selo grid shrink-0 place-items-center *:[grid-area:1/1] ${className}`}><Forma de="favo" /><Icone nome={icone} className="w-1/2" /></span>
 );
 
-const Paineis = ({ nome, icone, frase, grupos }: Dados) => (
+const Paineis = ({ nome, icone, frase, grupos, aviso }: Props) => (
   <div className="malha area lg:hidden">
     <section className="painel painel-mel md:col-span-2">
       <Selo icone={icone} className="w-16" />
       <h1 className="mt-4">{nome}</h1>
       <p className="mt-2 text-lg leading-snug">{frase}</p>
-      <p className="mt-4 font-semibold">As funções vão abrir aos poucos.</p>
+      <p className="mt-4 font-semibold">{aviso}</p>
     </section>
     {grupos.map(([titulo, funcoes]) => (
       <section key={titulo} className={`painel ${grupos.length === 1 ? "md:col-span-2" : ""}`}>
@@ -47,7 +48,7 @@ const BRONZE: Record<number, number[]> = { 3: [0], 8: [2, 5], 9: [0, 4, 8], 10: 
 const VAZIOS = [2, 4, 10, 12].flatMap((x) => [[x, 1], [x, 3]]).concat([1, 3, 11, 13].map((x) => [x, 2]));
 const lugar = (x: number, y: number) => ({ "--x": x, "--y": y }) as CSSProperties;
 
-function Colmeia({ nome, frase, grupos }: Dados) {
+function Colmeia({ nome, frase, grupos, aviso }: Props) {
   const funcoes = grupos.flatMap(([, f]) => f), lugares = EM_VOLTA[funcoes.length];
   const livre = ([x, y]: number[]) => !lugares.some(([c, f, par]) => f === y && x >= c && x < c + (par ? 4 : 2));
   return (
@@ -55,7 +56,7 @@ function Colmeia({ nome, frase, grupos }: Dados) {
       <Flor>
         <h1 className="text-[calc(var(--c)*0.34)]!">{nome}</h1>
         <p className="mx-auto mt-1 max-w-[calc(var(--c)*1.8)] text-[max(1.0625rem,calc(var(--c)*0.095))] leading-snug text-balance">{frase}</p>
-        <p className="mt-[min(0.75rem,var(--c)*0.06)] text-[max(0.9375rem,calc(var(--c)*0.08))] leading-snug font-semibold">As funções vão abrir aos poucos.</p>
+        <p className="mt-[min(0.75rem,var(--c)*0.06)] text-[max(0.9375rem,calc(var(--c)*0.08))] leading-snug font-semibold">{aviso}</p>
       </Flor>
       <h2 className="sr-only">O que vai ter aqui</h2>
       <ul className="contents">

@@ -8,10 +8,12 @@ import { Flor } from "./src/Colmeia.tsx";
 import { Logo } from "./src/Logo.tsx";
 
 const TOQUE = 'matchMedia("(pointer: coarse)").matches';
-/** O que o glisse não deixa escolher, [como está, como fica]: no celular ele travava a abertura, ensaiando escondido a barra e desenhando o brilho das bordas no triplo do tamanho. */
+/** O que o glisse não deixa escolher, [como está, como fica]: no celular ele travava a abertura, ensaiando escondido a barra e desenhando o brilho das bordas no triplo do tamanho; e o leitor de tela lia dois botões em inglês. */
 const TROCAS = [
   ["const quiet = () => document.hidden ||", `const quiet = () => document.hidden || ${TOQUE} ||`],
   ["edge, Math.min(devicePixelRatio || 1, 3));", `edge, Math.min(devicePixelRatio || 1, ${TOQUE} ? 1.5 : 3));`],
+  ['"aria-label": "Show options"', '"aria-label": "Mostrar opções"'],
+  ['cross ? "Close"', 'cross ? "Fechar"'],
 ];
 const ajustaGlisse: Plugin = {
   name: "ajusta-glisse",

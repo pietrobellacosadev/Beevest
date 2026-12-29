@@ -10,9 +10,11 @@ const ouvintes = new Set<() => void>();
 const muda = (novo: Estado) => ((estado = novo), ouvintes.forEach((f) => f()));
 
 /** O erro já vem com o texto para mostrar. */
-async function pede(caminho: string, method = "GET", corpo?: object) {
-  const r = await fetch(caminho, { method, ...(corpo && { body: JSON.stringify(corpo), headers: { "content-type": "application/json" } }) })
-    .catch(() => { throw new Error("O site não respondeu. Confira a internet e tente de novo."); });
+export async function pede(caminho: string, method = "GET", corpo?: object) {
+  const headers = { ...(corpo && { "content-type": "application/json" }), ...(estado && typeof estado === "object" && { conta: encodeURIComponent(estado.email) }) };
+  const r = await fetch(caminho, { method, headers, ...(corpo && { body: JSON.stringify(corpo) }) })
+    .catch(() => { throw new Error("O site não respondeu. Confira a internet e tente de novo.", { cause: "rede" }); });
+  if (r.status === 401) abreConta(); // a entrada venceu ou agora é de outra conta: a tela passa a mostrar a que vale
   if (!r.ok) throw new Error((await r.json().catch(() => null))?.erro ?? "Algo deu errado. Tente de novo.");
   return r;
 }

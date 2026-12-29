@@ -14,6 +14,9 @@
   --color-suave: color-mix(in srgb, var(--color-noite) 72%, var(--color-branco));
   --color-destaque: var(--color-bronze);
   --color-linha: color-mix(in srgb, var(--color-bronze) 32%, transparent);
+  /* Só para lucro e prejuízo. */
+  --color-ganho: #12734a;
+  --color-perda: #b3261e;
   --font-sans: "Figtree Variable", system-ui, sans-serif;
 }
 :root { color-scheme: light; --ladrilho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 173.205' preserveAspectRatio='none'%3E%3Cpath d='M50 0 100 28.868V86.603L50 115.470 0 86.603V28.868zM50 115.470V173.205' fill='none' stroke='%236e552d' stroke-opacity='.4' stroke-width='.8'/%3E%3C/svg%3E"); --lg-fill: var(--color-ambar); --lg-ring: var(--color-tinta); }
@@ -25,6 +28,8 @@
   --color-suave: color-mix(in srgb, var(--color-branco) 74%, var(--color-noite));
   --color-destaque: var(--color-ambar);
   --color-linha: color-mix(in srgb, var(--color-bronze) 75%, transparent);
+  --color-ganho: #4ad991;
+  --color-perda: #ff8a80;
 }
 
 /* O vidro mais fechado não deixa o texto de trás sujar os ícones. */
@@ -81,6 +86,48 @@
   .painel-mel { @apply border-transparent text-noite; background: linear-gradient(165deg, color-mix(in srgb, var(--color-ambar) 82%, var(--color-branco)), var(--color-ambar) 55%); }
   .painel-mel::before { @apply absolute inset-0 -z-10; content: ""; background: var(--ladrilho) 100% 100% / 5rem 8.66rem; mask-image: linear-gradient(to top left, #000, transparent 65%); }
   .selo { @apply text-destaque; }
+  /* Sobre o âmbar nem o verde nem o vermelho se leem: o resultado vai numa placa azul-marinho, com as cores do tema escuro. */
+  .placa { @apply inline-block rounded-2xl bg-noite whitespace-normal! px-3 py-0.5 font-semibold; --color-ganho: #4ad991; --color-perda: #ff8a80; color: var(--color-branco); }
+  .placa.text-ganho { color: #4ad991; }
+  .placa.text-perda { color: #ff8a80; }
+
+  /* A página de uma carteira. */
+  .carteira { @apply items-start xl:grid-cols-3; --topo: 5.75rem; }
+  .carteira > * { @apply min-w-0 md:col-span-2 xl:col-span-1; }
+  .carteira ul { container-type: inline-size; } /* a linha se arruma pela largura do painel, não da janela */
+  .ativo { @apply grid items-center gap-x-4 gap-y-2 py-3; grid-template: "nome valor menu" "mais mais mais" / minmax(0, 1fr) auto auto; }
+  .ativo > :nth-child(1) { grid-area: nome; }
+  .ativo > :nth-child(2) { grid-area: mais; }
+  .ativo > :nth-child(3) { grid-area: valor; }
+  .ativo > :nth-child(4) { grid-area: menu; }
+  @container (width < 18rem) {
+    .ativo { grid-template: "nome menu" "valor valor" "mais mais" / minmax(0, 1fr) auto; }
+    .ativo > :nth-child(3) { @apply flex flex-wrap items-baseline justify-between gap-x-3; }
+  }
+  .detalhes { @apply flex flex-wrap justify-between gap-x-4 gap-y-1 text-[0.9375rem] leading-snug; }
+  .detalhes dt { @apply text-suave; }
+  @container (width >= 46rem) {
+    .ativo { grid-template: "nome mais valor menu" / minmax(0, 1fr) auto minmax(11rem, auto) auto; }
+    .detalhes > div { @apply min-w-22 text-right; }
+    .detalhes { @apply flex-nowrap; }
+  }
+  /* As janelas com formulário: o Glisse as desenha no tamanho de um programa de computador, com letra de 13 px. */
+  .janela .lg-modal-card { --lg-surface: color-mix(in srgb, var(--color-cartao) 95%, transparent); font-size: 1rem; }
+  .janela .lg-sheet-title { font-size: 1.125rem !important; line-height: 1.25 !important; }
+  .janela :is(.lg-button, .lg-segmented, .lg-combobox-field, .lg-combobox-card) { font-size: 1rem !important; }
+  .janela form > .lg-button, .janela form > div > .lg-button { min-height: 3rem; }
+  .janela .lg-segmented { --lg-tab-width: 7.5rem !important; }
+  .janela .lg-combobox { max-width: none !important; }
+  .janela .lg-combobox-option { min-height: 2.75rem !important; }
+  /* A escolha do tipo no formulário. */
+  .ficha { @apply inline-flex min-h-11 cursor-pointer items-center rounded-full border border-linha px-4 font-semibold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-tinta; }
+  .ficha:has(:checked) { @apply border-transparent bg-noite text-ambar; }
+  :root[data-theme="dark"] .ficha:has(:checked) { @apply bg-ambar text-noite; }
+
+  /* O lugar de cada carteira na colmeia vem de Carteiras.tsx, um para o celular e outro para o computador. */
+  .casa { grid-column-start: var(--cx); grid-row-start: var(--cy); }
+  @media (width >= 64rem) { .casa { grid-column-start: var(--x); grid-row-start: var(--y); } }
+  .nova .forma path { fill: color-mix(in srgb, var(--color-ambar) 10%, transparent); stroke: color-mix(in srgb, var(--color-ambar) 55%, transparent); }
   .selo path:only-child { stroke-width: 1.5; }
   .selo .forma path { fill: color-mix(in srgb, var(--color-ambar) 14%, transparent); stroke: color-mix(in srgb, var(--color-ambar) 60%, transparent); }
   .painel-mel .selo { @apply text-ambar; }

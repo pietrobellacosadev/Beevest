@@ -7,6 +7,8 @@ import { ABAS, Abas } from "./Abas.tsx";
 import { comoInstalar, instalar, jaInstalado, useConvite } from "./aplicativo.ts";
 import { Area } from "./Area.tsx";
 import { AREAS } from "./areas.ts";
+import { Carteira } from "./Carteira.tsx";
+import { Carteiras } from "./Carteiras.tsx";
 import { Conta, Retrato } from "./Conta.tsx";
 import { useConta } from "./conta.ts";
 import { Inicio } from "./Inicio.tsx";
@@ -20,7 +22,7 @@ const TELA = {
   fica: { opacity: 1, x: 0 },
   sai: (lado: number) => ({ opacity: 0, x: lado * -32, transition: { duration: 0.22, ease: "easeIn" as const } }),
 };
-const ordem = (tela: string) => { const i = ABAS.findIndex((a) => a.para === tela); return i < 0 ? ABAS.length : i; }; // a conta vem depois das abas
+const ordem = (tela: string) => { const i = ABAS.findIndex((a) => a.para === tela); return i >= 0 ? i : tela.startsWith("/carteira/") ? 1.5 : ABAS.length; }; // cada carteira fica logo depois da aba delas, e a conta, no fim
 
 export function Site() {
   const endereco = useLocation(), { pathname } = endereco;
@@ -47,7 +49,9 @@ export function Site() {
           {/* Com o endereço dela, a tela que sai não muda enquanto some. */}
           <Routes location={endereco}>
             <Route index element={<Inicio />} />
-            {AREAS.map((a) => <Route key={a.para} path={a.para} element={<Area {...a} />} />)}
+            <Route path="/carteira" element={<Carteiras />} />
+            <Route path="/carteira/:id" element={<Carteira />} />
+            {AREAS.filter((a) => a.para !== "/carteira").map((a) => <Route key={a.para} path={a.para} element={<Area {...a} />} />)}
             <Route path="/conta" element={<Conta />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

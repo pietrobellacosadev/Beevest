@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { avalia } from "../motor/carteira.ts";
 import { AREAS } from "./areas.ts";
+import { useCarteiras } from "./carteiras.ts";
 import { Favo, Flor, Forma } from "./Colmeia.tsx";
-import { Dinheiro, Icone, type NomeDoIcone } from "./ui.tsx";
+import { Dinheiro, Icone, type NomeDoIcone, Resultado, tamanho } from "./ui.tsx";
 
 /** O lugar de cada favo na malha: embaixo da flor no celular, dos dois lados dela no computador. */
 const LUGARES = [
@@ -43,15 +46,23 @@ export const TelaVazia = ({ titulo, children, className = "" }: { titulo: string
   </div>
 );
 
-export const Inicio = () => (
-  <div className="malha colmeia inicio">
-    <Flor>
-      <h1 className="text-[min(1.125rem,var(--c)*0.19)]! leading-tight! font-semibold! tracking-normal!">Seu patrimônio</h1>
-      {/* shortcut: a letra tem tamanho fixo e um valor na casa do milhão não cabe no celular; ajustar quando o total deixar de ser zero (bloco 5). */}
-      <p className="my-1 text-[min(3rem,var(--c)*0.5)] leading-tight font-bold tracking-tight lg:text-6xl xl:text-7xl"><Dinheiro valor={0} /></p>
-      <p className="mx-auto max-w-[min(17rem,var(--c)*1.8)] text-[min(1rem,3.7vw)] leading-snug text-balance">Sua colmeia ainda está vazia. O total aparece aqui quando der para cadastrar investimentos.</p>
-    </Flor>
-    <h2 className="sr-only">Por onde começar</h2>
-    <Lados itens={AREAS} />
-  </div>
-);
+export function Inicio() {
+  const dados = useCarteiras(), pronto = dados && typeof dados === "object";
+  const contas = pronto ? dados.carteiras.filter((k) => !k.simulada).map((k) => avalia(k.movimentacoes, dados.ativos)) : [];
+  const [total, lucro, custo] = (["total", "lucro", "custo"] as const).map((qual) => contas.reduce((s, k) => s + k[qual], 0));
+  return (
+    <div className="malha colmeia inicio">
+      <Flor>
+        <h1 className="text-[min(1.125rem,var(--c)*0.19)]! leading-tight! font-semibold! tracking-normal!">Seu patrimônio</h1>
+        <p className={`my-1 leading-tight font-bold tracking-tight ${tamanho(total)}`}>{dados === "abrindo" ? <span role="status" aria-label="Abrindo">…</span> : dados === "falhou" ? "R$ …" : <Dinheiro valor={total} />}</p>
+        {custo > 0 ? <p className="text-[min(1rem,3.7vw)]"><Resultado className="placa" lucro={lucro} custo={custo} /></p> : (
+          <p className="mx-auto max-w-[min(17rem,var(--c)*1.8)] text-[min(1rem,3.7vw)] leading-snug text-balance">
+            {dados === "falhou" ? "Não deu para abrir suas carteiras. Confira a internet." : dados === null ? <><Link to="/conta" className="font-semibold underline underline-offset-4">Entre na sua conta</Link> e registre o que você investe para ver o total aqui.</> : pronto && !total && (!dados.carteiras.length ? "Sua colmeia ainda está vazia. Crie uma carteira para começar." : contas.length ? "Registre uma compra na sua carteira para ver o total aqui." : "A carteira virtual não entra nesta soma.")}
+          </p>
+        )}
+      </Flor>
+      <h2 className="sr-only">Por onde começar</h2>
+      <Lados itens={AREAS} />
+    </div>
+  );
+}

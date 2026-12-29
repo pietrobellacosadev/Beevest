@@ -16,8 +16,8 @@ export const Forma = ({ de, className = "", children }: { de: keyof typeof FORMA
 /** Cor (`mel`, `bronze` ou nenhuma) e lugar na malha vêm no className. Com `para`, o favo inteiro vira link; com `ao`, botão. */
 export function Favo({ para, ao, parado, forma = <Forma de="favo" />, className = "", style, children }: { para?: string; ao?: () => void; parado?: boolean; style?: CSSProperties; forma?: ReactNode; className?: string; children?: ReactNode }) {
   const dentro = <>{forma}{children && <span>{children}</span>}</>;
-  if (ao) return <li className="contents"><button type="button" aria-disabled={parado} onClick={parado ? undefined : ao} className={`favo ${className}`}>{dentro}</button></li>;
-  return para ? <li className="contents"><Link to={para} className={`favo ${className}`}>{dentro}</Link></li> : <li aria-hidden={!children} style={style} className={`favo ${className}`}>{dentro}</li>;
+  if (ao) return <li className="contents"><button type="button" style={style} aria-disabled={parado} onClick={parado ? undefined : ao} className={`favo ${className}`}>{dentro}</button></li>;
+  return para ? <li className="contents"><Link to={para} style={style} className={`favo ${className}`}>{dentro}</Link></li> : <li aria-hidden={!children} style={style} className={`favo ${className}`}>{dentro}</li>;
 }
 
 /** A flor de sete favos com a abelha pousada. O vite.config.ts também a põe no index.html, para a abelha se montar antes de o programa chegar. */
