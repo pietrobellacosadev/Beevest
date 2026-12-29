@@ -29,7 +29,7 @@ const ajustaGlisse: Plugin = {
 /** A logo e a flor do início já vão no index.html, no lugar exato em que o programa as desenha: em celular fraco a abelha se monta enquanto ele ainda está abrindo. */
 const abertura: Plugin = {
   name: "abertura",
-  transformIndexHtml: (html) => html.replace("<!--logo-->", () => renderToStaticMarkup(createElement(Logo, { className: "h-11" }))).replace("<!--flor-->", () => renderToStaticMarkup(createElement(Flor))),
+  transformIndexHtml: (html) => html.replace("<!--logo-->", () => renderToStaticMarkup(createElement(Logo, { className: "h-[min(2.75rem,14vw)]" }))).replace("<!--flor-->", () => renderToStaticMarkup(createElement(Flor))),
 };
 
 export default defineConfig({

@@ -16,7 +16,7 @@
   --color-linha: color-mix(in srgb, var(--color-bronze) 32%, transparent);
   --font-sans: "Figtree Variable", system-ui, sans-serif;
 }
-:root { color-scheme: light; --ladrilho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 173.205' preserveAspectRatio='none'%3E%3Cpath d='M50 0 100 28.868V86.603L50 115.470 0 86.603V28.868zM50 115.470V173.205' fill='none' stroke='%236e552d' stroke-opacity='.4' stroke-width='.8'/%3E%3C/svg%3E"); --lg-fill: var(--color-ambar); --lg-ring: var(--color-ambar); }
+:root { color-scheme: light; --ladrilho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 173.205' preserveAspectRatio='none'%3E%3Cpath d='M50 0 100 28.868V86.603L50 115.470 0 86.603V28.868zM50 115.470V173.205' fill='none' stroke='%236e552d' stroke-opacity='.4' stroke-width='.8'/%3E%3C/svg%3E"); --lg-fill: var(--color-ambar); --lg-ring: var(--color-tinta); }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --color-fundo: var(--color-noite);
@@ -30,7 +30,8 @@
 /* A aba escolhida seria âmbar também no claro, onde some. */
 :root[data-theme="light"] .lg-tab-bar { --lg-tab-selected: var(--color-bronze); }
 /* Em celular estreito, as cinco abas encolhem para caber. O vidro mais fechado não deixa o texto de trás sujar os ícones. */
-:root .lg-tab-bar[data-icons] { --lg-tab-width: min(72px, 18.5vw); --lg-glass: color-mix(in srgb, var(--color-cartao) 88%, transparent); }
+:root .lg-tab-bar[data-icons] { --lg-tab-width: min(72px, 18.5vw); }
+:root :is(.lg-tab-bar, header) { --lg-field-glass: color-mix(in srgb, var(--color-cartao) 88%, transparent); }
 
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-new(root) { animation: tema 0.7s cubic-bezier(0.5, 0, 0.2, 1); }
@@ -41,7 +42,7 @@
   body { @apply bg-fundo font-sans text-[1.0625rem] leading-relaxed text-tinta antialiased; }
   h1 { @apply text-4xl leading-tight font-bold tracking-tight sm:text-5xl; }
   h2 { @apply text-2xl leading-tight font-bold; }
-  a, button { @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ambar; touch-action: manipulation; }
+  a, button { @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta; touch-action: manipulation; }
   button:not(:disabled) { cursor: pointer; }
   ::selection { background: var(--color-ambar); color: var(--color-noite); }
 }
@@ -106,8 +107,8 @@
   a.favo .forma path { pointer-events: auto; }
   a.favo:hover { transform: scale(1.03); }
   a.favo:active { transform: scale(0.98); }
-  a.favo:is(:hover, :focus-visible) .forma path { stroke: var(--color-ambar); }
-  a.favo:focus-visible .forma path { stroke-width: 4; }
+  a.favo:hover .forma path { stroke: var(--color-ambar); }
+  a.favo:focus-visible .forma path { stroke: var(--color-tinta); stroke-width: 4; }
 
   /* A ponta da abelha encaixa no vão entre os dois favos de cima. */
   .pousada { position: absolute !important; bottom: calc(100% - var(--c) * 0.275); left: calc(50% - var(--c) * 0.585); width: calc(var(--c) * 1.15); color: var(--color-tinta); }
@@ -133,7 +134,7 @@
 .abelha .bee { animation-name: letras; animation-delay: 0.1s; animation-duration: 0.7s; }
 .abelha .vest { animation-name: letras; animation-delay: 0.22s; animation-duration: 0.7s; }
 /* A primeira animação continua na lista de propósito: tirá-la e devolvê-la faria a asa se montar de novo. */
-a:is(:hover, :focus-visible) .asa, .abelha:is(:hover, :active) .asa { animation: asa 1s 1.1s ease-in-out backwards, bate 0.6s ease-in-out; }
+a:is(:hover, :focus-visible) .asa, .abelha:is(:hover, :active, .batendo) .asa { animation: asa 1s 1.1s ease-in-out backwards, bate 0.6s ease-in-out; }
 .abelha:is(:hover, :active) .seta { transform: scale(1.07); }
 @keyframes faixas { from { opacity: 0; transform: translateY(12%) scale(0.5); } }
 @keyframes cresce { from { opacity: 0; transform: scaleY(0.05); } 30% { opacity: 1; } }

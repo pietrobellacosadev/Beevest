@@ -14,17 +14,17 @@ const VAZIOS = ["col-start-3 row-start-2", "col-start-11 row-start-2", "col-star
 export const Inicio = () => (
   <div className="malha colmeia inicio">
     <Flor>
-      <h1 className="text-lg! leading-tight! font-semibold! tracking-normal!">Seu patrimônio</h1>
+      <h1 className="text-[min(1.125rem,var(--c)*0.19)]! leading-tight! font-semibold! tracking-normal!">Seu patrimônio</h1>
       {/* shortcut: a letra tem tamanho fixo e um valor na casa do milhão não cabe no celular; ajustar quando o total deixar de ser zero (bloco 5). */}
-      <p className="my-1 text-5xl leading-tight font-bold tracking-tight lg:text-6xl xl:text-7xl"><Dinheiro valor={0} /></p>
-      <p className="mx-auto max-w-[17rem] text-[min(1rem,3.7vw)] leading-snug text-balance">Sua colmeia ainda está vazia. O total aparece aqui quando o cadastro abrir.</p>
+      <p className="my-1 text-[min(3rem,var(--c)*0.5)] leading-tight font-bold tracking-tight lg:text-6xl xl:text-7xl"><Dinheiro valor={0} /></p>
+      <p className="mx-auto max-w-[min(17rem,var(--c)*1.8)] text-[min(1rem,3.7vw)] leading-snug text-balance">Sua colmeia ainda está vazia. O total aparece aqui quando o cadastro abrir.</p>
     </Flor>
     <h2 className="sr-only">Por onde começar</h2>
     <ul className="contents">
       {AREAS.map(({ para, nome, icone, frase }, i) => (
         <Favo key={para} para={para} className={`lg:col-span-4 lg:*:last:flex-row lg:*:last:gap-4 lg:*:last:text-left ${LUGARES[i]}`} forma={i === 3 ? <Forma de="par" /> : <><Forma de="favo" className="lg:hidden" /><Forma de="par" className="max-lg:hidden" /></>}>
-          <Icone nome={icone} className={i === 3 ? "size-9 lg:size-11" : "size-7 lg:size-11"} />
-          <span className="text-lg leading-tight font-bold lg:text-xl">{nome}<small className="mt-1 block text-[0.9375rem] leading-snug font-normal text-balance max-xl:hidden">{frase}</small></span>
+          <Icone nome={icone} className={i === 3 ? "size-9 lg:size-11" : "size-[min(1.75rem,var(--c)*0.29)] lg:size-11"} />
+          <span className="text-[min(1.125rem,var(--c)*0.19)] leading-tight font-bold lg:text-xl">{nome}<small className="mt-1 block text-[0.9375rem] leading-snug font-normal text-balance max-xl:hidden [@media(max-height:42rem)]:hidden">{frase}</small></span>
         </Favo>
       ))}
       {VAZIOS.map((lugar) => <Favo key={lugar} className={`vazio ${lugar}`} />)}
