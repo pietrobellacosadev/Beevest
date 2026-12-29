@@ -52,15 +52,14 @@ function Dentro({ nome, email, foto, criadaEm }: Dados) {
         {foto && <Retrato key={foto} foto={foto} className="mx-auto mb-2 w-[min(4rem,var(--c)*0.4)]" />}
         <h1 tabIndex={-1} className="text-[min(1.75rem,var(--c)*0.24)]! outline-none lg:text-4xl!">Minha conta</h1>
         <div className="mx-auto mt-1 max-w-[min(22rem,var(--c)*1.85)] text-[min(1.0625rem,3.7vw)] leading-snug wrap-anywhere">
-          {nome && <p className="font-bold">{nome}</p>}
-          <p>{email}</p>
-          {erro && <p role="alert" className="mt-2 font-semibold">{erro}</p>}
+          {/* O recado toma o lugar do nome e do e-mail: compridos, os três juntos não cabem na flor. */}
+          {erro ? <p role="alert" className="font-semibold">{erro}</p> : <>{nome && <p className="font-bold">{nome}</p>}<p>{email}</p></>}
         </div>
       </Flor>
       <Lados itens={[
         { nome: "Sair deste aparelho", icone: ocupado === "sair" ? <Spinner /> : "sair", frase: "Sua conta continua guardada.", ao: () => faz("sair"), parado: !!ocupado },
         { nome: `Desde ${new Date(criadaEm * 1000).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" })}`, icone: "calendario", frase: "Cada entrada vale por 30 dias." },
-        google ? { nome: "Seus dados", icone: "pessoa", frase: "Nome, e-mail e foto, direto do Google." } : { nome: "Seus dados", icone: "carta", frase: "Guardamos só o seu e-mail." },
+        google ? { nome: "Dados do Google", icone: "pessoa", frase: "Guardamos nome, e-mail e foto." } : { nome: "Guardamos só o e-mail", icone: "carta", frase: "Nem nome, nem foto, nem senha." },
         { nome: "Excluir a conta", icone: "lixeira", frase: "Apaga tudo o que guardamos.", ao: () => setExcluindo(true), parado: !!ocupado },
       ]} />
       <Dialog

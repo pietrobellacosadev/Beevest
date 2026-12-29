@@ -56,7 +56,7 @@ export function Entrar() {
         {recado && <p role="alert" className="mt-2 rounded-2xl bg-noite px-4 py-2 text-[0.9375rem] leading-snug text-branco">{recado}</p>}
         {enviado ? (
           <form key="codigo" onSubmit={confere} className="mt-2">
-            {!recado && <p className="leading-snug wrap-anywhere">Enviamos um código de 6 números para <strong className="line-clamp-2">{enviado.email}</strong> Ele vale por 10 minutos.</p>}
+            {!recado && <p className="leading-snug text-balance wrap-anywhere">Enviamos um código de 6 números para <strong className="line-clamp-2">{enviado.email}</strong> Ele vale por 10 minutos.</p>}
             {enviado.codigo && <p className="mt-2 leading-snug">Neste computador, sem o Resend, o código é <strong>{enviado.codigo}</strong>.</p>}
             <label className="mt-4 block text-left font-semibold">Código
               <input ref={campo} name="codigo" required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" onInput={({ currentTarget: c }) => { c.value = c.value.replace(/\D/g, "").slice(0, 6); }} title="Os 6 números do e-mail" className={`${CAMPO} mt-1 text-2xl font-bold tracking-[0.35em]`} />

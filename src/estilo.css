@@ -68,9 +68,8 @@
 
   /* As funções de uma área: o lugar de cada uma vem de Area.tsx. */
   .funcao { grid-column-start: var(--mx); grid-row-start: var(--my); }
-  .sozinha { grid-column-end: span 4; }
   .funcao h3 { @apply w-full text-[min(1rem,calc(var(--c)*0.125))] leading-tight font-bold tracking-[-0.03em] text-balance; }
-  @media (width < 64rem) { .funcao.sozinha > span { @apply flex-row; } .funcao.sozinha h3 { @apply w-auto; } }
+  @media (width < 64rem) { .funcao.sozinha { grid-column-end: span 4; } .funcao.sozinha > span { @apply flex-row; } .funcao.sozinha h3 { @apply w-auto; } }
   .funcao small { @apply mt-1 hidden text-[0.8125rem] leading-snug font-normal; }
   @media (width >= 64rem) {
     .funcao { grid-column: var(--x) / span 2; grid-row-start: var(--y); }
@@ -84,9 +83,9 @@
   @media (width >= 80rem) and (height >= 50rem) { .funcao small { display: block; font-size: calc(var(--c) * 0.075); } }
 
   /* Para entrar, a flor cresce até o formulário caber no meio dela: no celular, os lados passam da tela. */
-  .entrar { --c: min(52vw, 14rem); --topo: calc(4.75rem + var(--c) * 0.55); }
+  .entrar { --c: max(10.25rem, min(52vw, 14rem)); --topo: calc(4.75rem + var(--c) * 0.55); }
   .entrar .pousada { transform: scale(0.65); transform-origin: 50% 100%; }
-  .entrar .flor > div { @apply mx-auto w-[min(21rem,calc(var(--c)*1.8))] px-0!; }
+  .entrar .flor > div { @apply mx-auto w-[min(21rem,calc(var(--c)*1.8),94vw)] px-0!; }
   .entrar small { display: block !important; } /* os favos daqui são maiores: a frase cabe até em janela baixa */
   @media (width >= 64rem) { .entrar { --c: max(10.25rem, min(12.4vw, 23svh, 14rem)); --topo: calc(5rem + var(--c) * 0.58); } }
 
@@ -105,6 +104,7 @@
   .flor { animation: none; }
   .flor .forma path { fill: url(#mel); }
   #mel { --luz: color-mix(in srgb, var(--color-ambar) 82%, var(--color-branco)); --sombra: color-mix(in srgb, var(--color-ambar) 84%, var(--color-bronze)); }
+  .vazio { pointer-events: none; } /* os cantos da caixa cobririam os favos que se tocam */
   .vazio .forma path { fill: none; stroke: color-mix(in srgb, var(--color-ambar) 55%, transparent); }
   .colmeia li:nth-child(3n + 1) { --espera: 0.08s; }
   .colmeia li:nth-child(3n + 2) { --espera: 0.16s; }

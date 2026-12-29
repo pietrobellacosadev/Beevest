@@ -49,7 +49,7 @@ export const Inicio = () => (
       <h1 className="text-[min(1.125rem,var(--c)*0.19)]! leading-tight! font-semibold! tracking-normal!">Seu patrimônio</h1>
       {/* shortcut: a letra tem tamanho fixo e um valor na casa do milhão não cabe no celular; ajustar quando o total deixar de ser zero (bloco 5). */}
       <p className="my-1 text-[min(3rem,var(--c)*0.5)] leading-tight font-bold tracking-tight lg:text-6xl xl:text-7xl"><Dinheiro valor={0} /></p>
-      <p className="mx-auto max-w-[min(17rem,var(--c)*1.8)] text-[min(1rem,3.7vw)] leading-snug text-balance">Sua colmeia ainda está vazia. O total aparece aqui quando o cadastro abrir.</p>
+      <p className="mx-auto max-w-[min(17rem,var(--c)*1.8)] text-[min(1rem,3.7vw)] leading-snug text-balance">Sua colmeia ainda está vazia. O total aparece aqui quando der para cadastrar investimentos.</p>
     </Flor>
     <h2 className="sr-only">Por onde começar</h2>
     <Lados itens={AREAS} />
