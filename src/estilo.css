@@ -1,0 +1,74 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree/wght.css";
+
+/* As quatro cores da marca. Todo o resto é mistura delas.
+   Âmbar não vira texto sobre o branco, nem bronze sobre o azul: não dá para ler. Em texto usa-se `destaque`, que troca com o tema. */
+@theme {
+  --color-noite: #040b25;
+  --color-ambar: #ffa300;
+  --color-bronze: #6e552d;
+  --color-branco: #fffbff;
+  --color-fundo: var(--color-branco);
+  --color-cartao: color-mix(in srgb, var(--color-branco) 92%, var(--color-ambar));
+  --color-tinta: var(--color-noite);
+  --color-suave: color-mix(in srgb, var(--color-noite) 72%, var(--color-branco));
+  --color-destaque: var(--color-bronze);
+  --color-linha: color-mix(in srgb, var(--color-bronze) 32%, transparent);
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+}
+:root { color-scheme: light; --lg-fill: var(--color-ambar); --lg-ring: var(--color-ambar); }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-fundo: var(--color-noite);
+  --color-cartao: color-mix(in srgb, var(--color-noite) 91%, var(--color-branco));
+  --color-tinta: var(--color-branco);
+  --color-suave: color-mix(in srgb, var(--color-branco) 74%, var(--color-noite));
+  --color-destaque: var(--color-ambar);
+  --color-linha: color-mix(in srgb, var(--color-bronze) 75%, transparent);
+}
+
+/* A aba escolhida seria âmbar também no claro, onde some. */
+:root[data-theme="light"] .lg-tab-bar { --lg-tab-selected: var(--color-bronze); }
+
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: tema 0.7s cubic-bezier(0.5, 0, 0.2, 1); }
+@keyframes tema { from { clip-path: circle(0 at var(--centro)); } to { clip-path: circle(150vmax at var(--centro)); } }
+
+@layer base {
+  html { scrollbar-width: thin; scrollbar-color: var(--color-bronze) transparent; }
+  body { @apply bg-fundo font-sans text-[1.0625rem] leading-relaxed text-tinta antialiased; }
+  h1 { @apply text-4xl leading-tight font-bold tracking-tight sm:text-5xl; }
+  h2 { @apply text-2xl leading-tight font-bold; }
+  a, button { @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ambar; touch-action: manipulation; }
+  button:not(:disabled) { cursor: pointer; }
+  ::selection { background: var(--color-ambar); color: var(--color-noite); }
+}
+
+@layer components {
+  .pagina { @apply mx-auto max-w-6xl px-4 pt-28 md:px-8 md:pt-32; }
+
+  /* Cada favo ocupa duas colunas; a fileira ímpar começa uma coluna depois e sobe um quarto da altura para encaixar. */
+  .colmeia { @apply mx-auto grid max-w-md grid-cols-4 pb-[14%]; }
+  .favo { @apply relative isolate col-span-2 grid place-items-center; aspect-ratio: 100 / 115.47; margin-bottom: -28.87%; }
+  .favo > svg { @apply absolute inset-0 -z-10 size-full fill-cartao stroke-linha transition-[fill,stroke] duration-200; stroke-width: 1; stroke-linejoin: round; }
+  /* O link ocupa o favo inteiro e só ele: sem o recorte, os cantos cobririam os vizinhos. O foco aparece no contorno do favo. */
+  .favo a { @apply absolute inset-0 outline-none; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+  .favo:has(a:hover) > svg { stroke: var(--color-ambar); }
+  .favo:has(a:focus-visible) > svg { stroke: var(--color-ambar); stroke-width: 4; }
+  @media (width < 48rem) { .favo:nth-child(3n) { grid-column-start: 2; } }
+  @media (width >= 48rem) {
+    .colmeia { @apply mx-0 max-w-4xl grid-cols-8 pb-[7%]; }
+    .favo:nth-child(7n + 5) { grid-column-start: 2; }
+  }
+}
+
+/* A abelha se monta uma vez: o corpo sobe, as asas abrem, as antenas esticam. Só `transform` e `opacity`, leves até em celular fraco. */
+@keyframes sobe { from { opacity: 0; transform: translateY(12%); } }
+@keyframes abre { from { opacity: 0; transform: scaleX(0); } }
+@keyframes estica { from { opacity: 0; transform: scaleY(0); } }
+.monta > * { transform-box: fill-box; animation: sobe 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.monta .asa-e { transform-origin: right; animation-name: abre; animation-delay: 0.55s; }
+.monta .asa-d { transform-origin: left; animation-name: abre; animation-delay: 0.55s; }
+.monta .cabeca { animation-delay: 0.25s; }
+.monta .antenas { transform-origin: bottom; animation-name: estica; animation-delay: 0.9s; }
+@media (prefers-reduced-motion: reduce) { .monta > * { animation: none; } }

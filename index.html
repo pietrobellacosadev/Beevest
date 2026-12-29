@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Beevest</title>
+    <meta name="description" content="Sua carteira de investimentos, com cálculos claros e uma IA que explica." />
+    <meta name="theme-color" content="#040b25" />
+    <meta name="apple-mobile-web-app-title" content="Beevest" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/marca/icone-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      // Antes de a página aparecer: sem piscar o tema errado nem mostrar um valor que a pessoa escondeu.
+      const raiz = document.documentElement.dataset;
+      raiz.theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      try {
+        raiz.theme = localStorage.getItem("beevest:tema") || raiz.theme;
+        if (localStorage.getItem("beevest:privado")) raiz.privado = "sim";
+      } catch {}
+      // No celular o vidro só desfoca: entortar o que passa atrás dele deixa a rolagem pesada.
+      if (matchMedia("(pointer: coarse)").matches) raiz.glisseRefraction = "off";
+    </script>
+    <link rel="stylesheet" href="/src/estilo.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div class="absolute inset-x-0 md:fixed"><div class="mx-auto flex h-20 max-w-6xl items-center px-4 md:h-18 md:px-8"><!--logo--></div></div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
