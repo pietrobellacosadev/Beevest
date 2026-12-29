@@ -22,6 +22,12 @@ test("os favos do início abrem as áreas", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("main").getByRole("link", { name: "Mercado" }).click();
   await expect(page).toHaveURL("/mercado");
+  // Perto da borda de baixo, onde a caixa de um favo vazio passa por cima.
+  await page.goto("/");
+  const favo = page.getByRole("main").getByRole("link", { name: "Planejar" });
+  const [x, y] = await favo.evaluate((e: HTMLElement) => [e.offsetWidth * 0.7, e.offsetHeight * 0.85]);
+  await favo.click({ position: { x, y } });
+  await expect(page).toHaveURL("/planejar");
 });
 
 test("o modo privacidade tira o valor da página e continua depois de recarregar", async ({ page }) => {
@@ -136,5 +142,6 @@ for (const para of ["/", "/carteira", "/mercado", "/planejar", "/beeai", "/conta
       return ruins;
     }));
     expect(fora, `${width}x${height}`).toEqual([]);
+    expect(await page.locator(".favo .forma").filter({ visible: true }).evaluateAll((es) => { const l = (es as SVGSVGElement[]).map((e) => (100 * e.clientWidth) / e.viewBox.baseVal.width); return Math.max(...l) - Math.min(...l); }), `favos do mesmo tamanho em ${width}x${height}`).toBeLessThan(2);
   }
 });

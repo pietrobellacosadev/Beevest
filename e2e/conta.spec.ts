@@ -117,7 +117,8 @@ test("depois de 5 erros o código certo também não entra, e o sexto pedido em 
   const email = novoEmail();
   await pedeCodigo(page, email);
   const codigo = await codigoDe(page, email);
-  for (let i = 0; i < 5; i++) expect((await page.request.post("/api/entrar", { data: { codigo: "errado" } })).status()).toBe(400);
+  await expect(page.getByLabel("Código")).toBeVisible(); // o e-mail pode chegar antes do cookie, e sem ele os erros não contariam
+  for (let i = 0; i < 5; i++) expect(await (await page.request.post("/api/entrar", { data: { codigo: "errado" } })).json()).toEqual({ erro: "Código errado. Confira no e-mail." });
   await page.getByLabel("Código").fill(codigo);
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Este código venceu");
