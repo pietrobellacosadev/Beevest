@@ -6,6 +6,7 @@ import { HTTPException } from "hono/http-exception";
 import { base64url, type C, type Env, falha, hash, sessao } from "./base.ts";
 import { carteiras } from "./carteiras.ts";
 import { enviaCodigo } from "./email.ts";
+import { favoritos } from "./favoritos.ts";
 import { mercado } from "./mercado.ts";
 
 const DIA = 86_400;
@@ -226,5 +227,6 @@ app.delete("/api/conta", async (c) => {
 
 app.route("/api", carteiras);
 app.route("/api/mercado", mercado);
+app.route("/api/favoritos", favoritos);
 
 export default app;

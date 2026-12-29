@@ -1,19 +1,13 @@
 import { type Context, Hono } from "hono";
 import { type Ativo, hoje, type Movimentacao, resume, semAtivo, TIPOS, type Tipo } from "../motor/carteira.ts";
-import { type Env, falha, sessao } from "./base.ts";
+import { type Env, falha, soDono } from "./base.ts";
 import { NEGOCIAVEIS } from "./mercado.ts";
 
 type C = Context<{ Bindings: Env; Variables: { dono: number } }>;
 const CARTEIRAS = 30, MOVIMENTACOES = 5_000;
 
 export const carteiras = new Hono<{ Bindings: Env; Variables: { dono: number } }>();
-carteiras.use("/carteiras/*", async (c, next) => {
-  // O navegador diz de quem é a tela: em outra aba, a pessoa pode ter entrado em outra conta, e a compra iria parar nela.
-  const dono = await c.env.DB.prepare("SELECT usuario_id FROM sessao JOIN usuario ON usuario.id = usuario_id WHERE hash = ?1 AND vence_em > unixepoch() AND (?2 IS NULL OR email = ?2)").bind(await sessao(c), decodeURIComponent(c.req.header("conta") ?? "") || null).first<number>("usuario_id");
-  if (!dono) throw falha(401, "Sua entrada venceu. Entre de novo em Minha conta.");
-  c.set("dono", dono);
-  await next();
-});
+carteiras.use("/carteiras/*", soDono);
 
 const corpo = async (c: C): Promise<Record<string, unknown>> => {
   const lido = await c.req.json().catch(() => null);
