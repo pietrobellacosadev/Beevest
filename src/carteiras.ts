@@ -48,5 +48,5 @@ export const excluiCarteira = (id: number) => grava(`/${id}`, "DELETE");
 export const gravaMovimentacao = (carteira: number, { id, ...m }: Omit<Movimentacao, "id"> & { id?: number }) => grava(`/${carteira}/movimentacoes${id ? `/${id}` : ""}`, id ? "PUT" : "POST", m);
 export const excluiMovimentacao = (carteira: number, id: number) => grava(`/${carteira}/movimentacoes/${id}`, "DELETE");
 
-export const buscaAtivos = (texto: string): Promise<Ativo[]> => pede(`/api/ativos?busca=${encodeURIComponent(texto)}`).then((r) => r.json());
-export const precoNoDia = (codigo: string, dia: string): Promise<{ valor: number; data: string } | null> => pede(`/api/preco?${new URLSearchParams({ codigo, dia })}`).then((r) => r.json());
+export const buscaAtivos = (texto: string): Promise<Ativo[]> => pede(`/api/mercado/ativos?busca=${encodeURIComponent(texto)}`).then((r) => r.json());
+export const precoNoDia = (codigo: string, dia: string): Promise<{ valor: number; data: string } | null> => pede(`/api/mercado/preco?${new URLSearchParams({ codigo, dia })}`).then((r) => r.json());

@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
+    "echarts": "^6.1.0",
     "glisse": "^1.0.2",
     "hono": "^5.0.6",
     "motion": "^15.0.3",
