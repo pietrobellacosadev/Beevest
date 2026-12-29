@@ -13,7 +13,7 @@ Plataforma de inteligência financeira e gestão de investimentos, com tema de a
 - [x] Base: visual, modo claro e escuro, modo privacidade, aplicativo instalável e testes
 - [x] Minha conta: cadastro com senha e código no e-mail, entrada com o Google, foto, sair e excluir
 - [x] Coleta de dados do mercado: B3, Banco Central, Tesouro Direto, Binance e CVM
-- [ ] Carteiras e movimentações
+- [x] Carteiras e movimentações: várias carteiras, carteira virtual, compras, vendas, aportes, resgates e desdobramentos
 - [ ] Dashboard, rentabilidade, histórico patrimonial e replay
 - [ ] Mercado, indicadores, mapa de calor e favoritos
 - [ ] Análise e comparador de ativos
@@ -35,7 +35,7 @@ Precisa do Node 22.22 ou mais novo. Os testes usam o Google Chrome instalado.
 npm install
 npm run dev      # cria o banco deste computador e abre http://localhost:5177
 npm run coleta   # busca os dados do mercado dos últimos dez dias
-npm run teste    # testa a leitura desses dados
+npm run teste    # testa a leitura desses dados e o cálculo das carteiras
 npm run e2e      # compila e testa em tamanho de computador e de celular
 ```
 
@@ -68,6 +68,18 @@ O que saber antes de usar os números:
 Depois de publicado o site, o GitHub Actions faz a coleta sozinho, de noite e de manhã (`.github/workflows/coleta.yml`). Para ligar, em **Settings > Secrets and variables > Actions** do repositório, crie a variável `CLOUDFLARE_ACCOUNT_ID` e o segredo `CLOUDFLARE_API_TOKEN`, com permissão só de editar o D1. Depois, na aba **Actions**, rode a Coleta à mão uma vez com o ano 2017, para trazer o histórico: o agendamento só busca os últimos dez dias.
 
 Se uma fonte falhar, as outras seguem e o GitHub avisa por e-mail. Cada coleta refaz os últimos dez dias, então uma falha se corrige na seguinte. Com 60 dias sem atividade no repositório, o GitHub desliga o agendamento: ligue de novo na aba **Actions**. Se a coleta ficou parada mais de dez dias, rode-a à mão ali mesmo, com o ano em que parou.
+
+### Como a carteira é calculada
+
+O banco guarda só as movimentações. O resto sai delas, em `motor/carteira.ts`, igual no navegador e no servidor:
+
+- **Preço médio**: as taxas da compra entram no custo. A venda não muda o preço médio do que fica. No mesmo dia, compras e vendas valem na ordem em que foram anotadas; não há cálculo de day trade.
+- **Dinheiro**: aportes e vendas somam, compras e resgates tiram. O que se compra além do que há conta como dinheiro de fora, então dá para anotar só as compras.
+- **Resultado**: o que os ativos valem no último fechamento menos o que foi pago, sem dividendos.
+- **Desdobramento e grupamento**: precisam ser registrados à mão, porque o preço da B3 vem sem ajuste. Sem isso, a ação parece ter caído. Uma bonificação é uma compra de preço zero.
+- **Carteira virtual**: segue as mesmas contas e não entra no patrimônio.
+
+Uma mudança que deixasse a carteira vendendo o que não tinha, ou resgatando mais do que havia, é recusada.
 
 ### Entrar com o Google
 
