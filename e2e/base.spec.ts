@@ -30,6 +30,16 @@ test("os favos do início abrem as áreas", async ({ page }) => {
   await expect(page).toHaveURL("/planejar");
 });
 
+test("as áreas são painéis no celular e colmeia no computador, com as mesmas funções", async ({ page }) => {
+  await page.goto("/mercado");
+  for (const [width, colmeia] of [[412, false], [1366, true]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.locator(".flor")).toBeVisible({ visible: colmeia });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1); // a outra forma some também para o leitor de tela
+    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(8);
+  }
+});
+
 test("o modo privacidade tira o valor da página e continua depois de recarregar", async ({ page }) => {
   await page.goto("/");
   const main = page.getByRole("main"), olho = page.getByRole("button", { name: "Esconder valores" });
