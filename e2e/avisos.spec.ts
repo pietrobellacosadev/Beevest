@@ -39,11 +39,11 @@ test("cria um alerta a partir da página do ativo, confere o valor e exclui", as
   await page.getByRole("button", { name: "Criar alerta" }).click();
   await expect(form.getByRole("alert")).toHaveText("O preço já está nesse valor ou abaixo dele.");
   await page.getByLabel("Valor", { exact: true }).fill("36");
-  await expect(form).toContainText("-10,0% em relação ao preço de agora");
+  await expect(form).toContainText("-10,0% em relação ao último fechamento");
   await page.getByRole("button", { name: "Criar alerta" }).click();
   await expect(form.getByRole("status").filter({ hasText: "Pronto" })).toContainText("quando PETR4 chegar a R$ 36,00");
   const esperando = painel(page, "Esperando");
-  await expect(esperando.getByRole("listitem")).toContainText(/Quando cair até R\$\s36,00\s*Agora R\$\s40,00, a 10,0% de distância · Também por e-mail/);
+  await expect(esperando.getByRole("listitem")).toContainText(/Quando cair até R\$\s36,00\s*Fechou em R\$\s40,00 em 28\/12\/2026, a 10,0% de distância · Também por e-mail/);
   await expect(page.getByRole("link", { name: /alerta de preço chegou/ })).toBeHidden();
   await page.getByRole("button", { name: /Opções de alerta de PETR4/ }).click();
   await page.getByRole("menuitem", { name: "Excluir" }).click();
@@ -73,7 +73,7 @@ test("quando o preço chega, avisa no topo do site e por e-mail, uma vez só", a
 test("o servidor confere o alerta e de quem ele é", async ({ page, browser }) => {
   await comConta(page);
   const cria = (data: object) => page.request.post("/api/alertas", { data: { codigo: "PETR4", acima: true, valor: 50, email: false, ...data } });
-  for (const [data, erro] of [[{ valor: -1 }, "maior que zero"], [{ valor: "50" }, "maior que zero"], [{ valor: 30 }, "nesse valor ou acima"], [{ codigo: "IBOV" }, "Não conhecemos"], [{ acima: 1 }, "alta ou na queda"]] as const) expect((await (await cria(data)).json()).erro).toContain(erro);
+  for (const [data, erro] of [[{ valor: -1 }, "maior que zero"], [{ valor: "50" }, "maior que zero"], [{ valor: 30 }, "nesse valor ou acima"], [{ codigo: "IBOV" }, "Não conhecemos"], [{ codigo: "BTOW3", valor: 90 }, "há mais de 30 dias"], [{ acima: 1 }, "alta ou na queda"]] as const) expect((await (await cria(data)).json()).erro).toContain(erro);
   expect((await cria({})).status()).toBe(204);
   const [{ id }] = await (await page.request.get("/api/alertas")).json();
   const outra = await (await browser.newContext({ baseURL: "http://localhost:4177" })).newPage();

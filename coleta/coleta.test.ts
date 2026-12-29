@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { deflateRawSync } from "node:zlib";
 import { abreZip, csv, linhas } from "./baixa.ts";
-import { CONFERE } from "../worker/alertas.ts";
+import { confereSql } from "../worker/alertas.ts";
 import { Colheita } from "./banco.ts";
 import { acoesDe, codigoDoIsin, cotacao, divulgacao, fatorDe, FONTES, lancaConta, lucroDe, nomeDoTitulo, feed, interessa } from "./fontes.ts";
 
@@ -160,9 +160,9 @@ test("as variações descontam desdobramentos e ignoram quem parou de ser negoci
 
 test("os alertas olham cada fechamento novo uma vez e acompanham os desdobramentos", () => {
   const db = new DatabaseSync(":memory:");
-  for (const f of ["0001_conta", "0003_mercado", "0005_proventos", "0008_noticias_e_alertas"]) db.exec(readFileSync(`db/migrations/${f}.sql`, "utf8"));
+  for (const f of ["0001_conta", "0003_mercado", "0005_proventos", "0008_noticias_e_alertas", "0009_alertas"]) db.exec(readFileSync(`db/migrations/${f}.sql`, "utf8"));
   db.exec("PRAGMA foreign_keys = OFF; INSERT INTO ativo (codigo, tipo, nome, valor, data) VALUES ('PETR4', 'acao', 'PETROBRAS PN', 40, '2026-12-28')");
-  const cria = db.prepare("INSERT INTO alerta (id, usuario_id, codigo, acima, valor, base, email) VALUES (?, 1, 'PETR4', ?, ?, '2026-12-28', 0)"), confere = () => db.prepare(CONFERE).run(null);
+  const cria = db.prepare("INSERT INTO alerta (id, usuario_id, codigo, acima, valor, base, email) VALUES (?, 1, 'PETR4', ?, ?, '2026-12-28', 0)"), confere = () => db.prepare(confereSql(false)).run();
   cria.run(1, 1, 44); cria.run(2, 0, 36); cria.run(3, 0, 30);
   const le = () => db.prepare("SELECT valor, data, preco FROM alerta ORDER BY id").all().map((r) => [r.valor, r.data, r.preco]);
   db.exec("UPDATE ativo SET valor = 50");
@@ -174,6 +174,13 @@ test("os alertas olham cada fechamento novo uma vez e acompanham os desdobrament
   db.exec("UPDATE ativo SET valor = 23, data = '2026-12-30'");
   confere();
   assert.deepEqual(le(), [[22, "2026-12-30", 23], [18, "2026-12-29", 17], [15, null, null]], "o desdobramento só conta uma vez");
+  // A coleta falhou um dia: o fechamento do meio também vale. E uma mudança que só um grupamento explica vem marcada.
+  cria.run(4, 0, 20); db.exec("UPDATE alerta SET base = '2026-12-30', referencia = 23 WHERE id = 4; INSERT INTO serie VALUES ('PETR4', 2026, '{\"12-31\": 19.5}'); UPDATE ativo SET valor = 24, data = '2027-01-04'");
+  confere();
+  assert.deepEqual(le()[3], [20, "2026-12-31", 19.5]);
+  cria.run(5, 1, 100); db.exec("UPDATE alerta SET base = '2027-01-04', referencia = 24 WHERE id = 5; UPDATE ativo SET valor = 240, data = '2027-01-05'");
+  confere();
+  assert.deepEqual(db.prepare("SELECT id, salto FROM alerta WHERE data IS NOT NULL ORDER BY id").all().map((r) => [r.id, r.salto]), [[1, 0], [2, 0], [4, 0], [5, 1]]);
 });
 
 test("das notícias, só o que é de dinheiro, com a hora e o endereço certos", () => {

@@ -10,7 +10,7 @@ import { EscolheAtivo } from "./Movimento.tsx";
 import { Espera, Fichas, Pagina, Painel } from "./Pagina.tsx";
 import { CAMPO, DeQuinze, Erro, Icone, porcento, preco, taxa, useAcao } from "./ui.tsx";
 
-export type Alerta = { id: number; codigo: string; acima: number; valor: number; email: number; data: string | null; preco: number | null; visto: number; nome: string | null; tipo: string | null; agora: number | null; quando: string | null };
+export type Alerta = { id: number; codigo: string; acima: number; valor: number; email: number; data: string | null; preco: number | null; salto: number; parado: number | null; visto: number; nome: string | null; tipo: string | null; agora: number | null; quando: string | null };
 export const alertas = loja<Alerta[]>("/api/alertas");
 const chama = (a: Alerta) => (a.tipo === "tesouro" ? a.nome! : a.codigo);
 
@@ -29,7 +29,7 @@ export function Alertas() {
             <li key={a.id} className="flex items-center gap-3 py-3">
               <Marca a={a} />
               <div className="min-w-0 flex-1"><h3 className="leading-tight font-bold"><Link to={doAtivo(a.codigo)}>{chama(a)}</Link></h3><p className="leading-snug">Quando {a.acima ? "subir" : "cair"} até <b className="whitespace-nowrap">{preco(a.valor)}</b></p>
-                <p className="text-[0.9375rem] leading-snug text-suave">{a.agora ? <>Agora {preco(a.agora)}, a {taxa(Math.abs(a.valor / a.agora - 1) * 100, 1)} de distância</> : "Sem preço agora"}{a.email ? " · Também por e-mail" : ""}</p></div>
+                <p className="text-[0.9375rem] leading-snug text-suave">{a.parado ? <>Sem preço novo desde {diaBr(a.quando!)}: este alerta não vai chegar</> : a.agora ? <>Fechou em {preco(a.agora)} em {diaBr(a.quando!)}, a {taxa(Math.abs(a.valor / a.agora - 1) * 100, 1)} de distância</> : "Sem preço agora"}{a.email ? " · Também por e-mail" : ""}</p></div>
               <Exclui a={a} />
             </li>)}</DeQuinze> : <p className="py-6 text-suave">Nenhum alerta esperando.</p>}
         </Painel>
@@ -37,7 +37,7 @@ export function Alertas() {
           <DeQuinze itens={chegaram} className="divide-y divide-linha">{(a) => (
             <li key={a.id} className="flex items-center gap-3 py-3">
               <Marca a={a} />
-              <div className="min-w-0 flex-1"><h3 className="leading-tight font-bold"><Link to={doAtivo(a.codigo)}>{chama(a)}</Link>{novos.includes(a.id) && <span className="ml-2 rounded-full bg-ambar px-2.5 py-0.5 text-sm text-noite">Novo</span>}</h3><p className="leading-snug">{a.acima ? "Subiu" : "Caiu"} até {preco(a.valor)}: fechou em <b className="whitespace-nowrap">{preco(a.preco!)}</b> em {diaBr(a.data!)}</p></div>
+              <div className="min-w-0 flex-1"><h3 className="leading-tight font-bold"><Link to={doAtivo(a.codigo)}>{chama(a)}</Link>{novos.includes(a.id) && <span className="ml-2 rounded-full bg-ambar px-2.5 py-0.5 text-sm text-noite">Novo</span>}</h3><p className="leading-snug">{a.acima ? "Subiu" : "Caiu"} até {preco(a.valor)}: fechou em <b className="whitespace-nowrap">{preco(a.preco!)}</b> em {diaBr(a.data!)}</p>{!!a.salto && <p className="text-[0.9375rem] leading-snug text-suave">É uma mudança grande demais para um dia: pode ser um desdobramento ou grupamento. Confira e, se for, crie outro alerta.</p>}</div>
               <Exclui a={a} />
             </li>)}</DeQuinze>
         </Painel>}
@@ -74,7 +74,7 @@ function Formulario({ inicial }: { inicial?: Ativo }) {
         {ativo && <p className="-mt-2 text-[0.9375rem] leading-snug text-suave">Fechou em {preco(ativo.valor)} em {diaBr(ativo.data)}.</p>}
         <Fichas nome="Avisar quando o preço" valor={quando} opcoes={[["desce", "Cair até"], ["sobe", "Subir até"]]} aoMudar={setQuando} />
         <label className="grid gap-1 font-semibold">Valor<input inputMode="decimal" autoComplete="off" required placeholder="0,00" value={texto} onChange={(e) => setTexto(e.target.value)} className={CAMPO} /></label>
-        {muda !== undefined && <p className="-mt-2 text-[0.9375rem] leading-snug text-suave">{porcento(muda)} em relação ao preço de agora.</p>}
+        {muda !== undefined && <p className="-mt-2 text-[0.9375rem] leading-snug text-suave">{porcento(muda)} em relação ao último fechamento.</p>}
         <label className="flex min-h-11 items-center gap-3 leading-snug"><input type="checkbox" className="size-5 accent-ambar" checked={email} onChange={(e) => setEmail(e.target.checked)} />Avisar também por e-mail</label>
         <Erro>{erro}</Erro>
         <p role="status" className={salvo ? "leading-snug" : "sr-only"}>{salvo}</p>
