@@ -57,9 +57,11 @@ for (const para of ["/", "/carteira", "/mercado", "/planejar", "/beeai"])
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     for (const largura of [page.viewportSize()!.width, 768, 320]) {
       await page.setViewportSize({ width: largura, height: 800 });
-      // Nem a página rola para o lado, nem o texto de um favo sai dele.
+      // Nem a página rola para o lado, nem um texto sai do lugar dele.
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${largura}px`).toBeLessThanOrEqual(0);
-      expect(await page.locator(".favo > span").evaluateAll((es) => es.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), `${largura}px`).toEqual([]);
+      expect(await page.locator(".favo > span, main :is(h1, h2, h3, p):not(.sr-only)").evaluateAll((es) => es.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), `${largura}px`).toEqual([]);
+      const menu = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true }).getByRole("link");
+      expect(await menu.evaluateAll((es) => es.filter((e) => e.getBoundingClientRect().left < 0 || e.getBoundingClientRect().right > innerWidth).length), `menu em ${largura}px`).toBe(0);
     }
   });
 
@@ -87,15 +89,27 @@ test("sem convite do navegador, o menu explica como instalar", async ({ page }) 
   await expect(janela).toBeHidden();
 });
 
-test("a logo aparece antes do programa e não muda de lugar", async ({ page }) => {
+test("a logo se monta antes do programa e não muda de lugar nem recomeça", async ({ page }) => {
   let libera = () => {};
   const espera = new Promise<void>((ok) => (libera = ok));
   await page.route("**/assets/*.js", async (rota) => (await espera, rota.continue()));
   await page.goto("/", { waitUntil: "commit" });
-  const logo = page.locator("#app svg").first();
+  const logo = page.locator("#app .logo");
   await expect(logo).toBeVisible();
   const antes = await logo.boundingBox();
+  const quando = () => logo.locator(".vest").evaluate((e) => e.getAnimations()[0]?.startTime ?? null);
+  await expect.poll(quando).not.toBeNull();
+  const inicio = await quando();
   libera();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect(await page.getByRole("link", { name: "Beevest, início" }).locator("svg").boundingBox()).toEqual(antes);
+  expect([inicio, null]).toContain(await quando()); // o mesmo começo, ou já terminada
+  expect(await page.getByRole("link", { name: "Beevest, início" }).locator(".logo").boundingBox()).toEqual(antes);
+});
+
+test("em celular lento a logo também não recomeça quando o programa chega", async ({ page }) => {
+  await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const [comeco, pintou] = await page.evaluate(() => [Number(document.querySelector(".logo .vest")!.getAnimations()[0]?.startTime ?? 0), performance.getEntriesByName("first-contentful-paint")[0].startTime]);
+  expect(comeco).toBeLessThanOrEqual(pintou + 50);
 });

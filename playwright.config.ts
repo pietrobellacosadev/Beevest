@@ -6,7 +6,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? undefined : 8,
+  workers: process.env.CI ? undefined : 5,
   reporter: [["list"], ["html", { open: "never" }]],
   use: { baseURL: "http://localhost:4177", channel: "chrome", locale: "pt-BR", actionTimeout: 5_000, trace: "retain-on-failure" },
   projects: [
