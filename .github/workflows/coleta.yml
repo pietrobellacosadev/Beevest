@@ -1,0 +1,36 @@
+name: Coleta
+on:
+  schedule: # horário de Londres; em Brasília, três horas a menos
+    - cron: "37 1 * * 2-6" # 22h37: a B3 publica o dia por volta das 21h
+    - cron: "23 11 * * *" # 8h23: tudo, porque o Tesouro e a CVM publicam de madrugada
+  workflow_dispatch:
+    inputs:
+      desde:
+        description: Ano a partir do qual buscar o histórico. Vazio, só os últimos dez dias
+  pull_request:
+    paths: [coleta/**, db/migrations/**, .github/workflows/coleta.yml]
+permissions:
+  contents: read
+concurrency: coleta-${{ github.event_name }}
+jobs:
+  coleta:
+    # Até o site ser publicado, só roda nos PRs que mexem nela, gravando num banco descartável.
+    if: github.event_name == 'pull_request' || vars.CLOUDFLARE_ACCOUNT_ID
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - if: github.event_name == 'pull_request'
+        run: npm run coleta
+      - if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DESDE: ${{ inputs.desde && format('--desde={0}', inputs.desde) }}
+          SO: ${{ github.event.schedule == '37 1 * * 2-6' && '--so=b3,indices' || '' }}
+        run: node coleta/index.ts --remote ${DESDE:+"$DESDE"} ${SO:+"$SO"}
