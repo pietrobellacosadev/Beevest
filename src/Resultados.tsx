@@ -1,7 +1,7 @@
 import { Select } from "glisse";
 import { useCallback, useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
-import { avalia, diaBr, hoje } from "../motor/carteira.ts";
+import { avalia, diaBr, hoje, nomeDe } from "../motor/carteira.ts";
 import { acumula, faltaRegistrar, type Ponto, porMes, recebimentos, somaMeses } from "../motor/evolucao.ts";
 import { INDICES, useEvolucao } from "./busca.ts";
 import type { Carteira, Dados } from "./carteiras.ts";
@@ -9,7 +9,7 @@ import { ComCarteiras } from "./Carteiras.tsx";
 import { type Cores, dica, Grafico, noTempo, quadro, Tabela } from "./Grafico.tsx";
 import { TelaVazia } from "./Inicio.tsx";
 import { Espera, Fichas, Pagina, Painel } from "./Pagina.tsx";
-import { Dinheiro, Icone, porcento, Resultado, useReais } from "./ui.tsx";
+import { DeQuinze, Dinheiro, Icone, porcento, Resultado, useReais } from "./ui.tsx";
 
 export const PERIODOS = [["1", "1 mês"], ["6", "6 meses"], ["12", "1 ano"], ["60", "5 anos"], ["0", "Tudo"]] as const;
 export type Periodo = (typeof PERIODOS)[number][0];
@@ -72,7 +72,7 @@ function Rentabilidade({ pontos, base, series }: { pontos: Ponto[]; base: number
   const opcao = useCallback((cor: Cores) => ({
     ...noTempo(cor, pontos.map((p) => p.data), (v) => porcento(v, 0)),
     tooltip: { trigger: "axis", ...quadro(cor), formatter: ([{ dataIndex: i }]: { dataIndex: number }[]) => dica({ titulo: diaBr(pontos[i].data), linhas: linhas.map((l) => ({ cor: corDe(l.qual, cor), nome: l.nome, valor: porcento(l.valores[i] - 1) })) }) },
-    series: linhas.map((l) => ({ type: "line", name: l.nome, data: l.valores.map((v) => v - 1), showSymbol: false, sampling: "lttb", z: l.qual === "carteira" ? 3 : 2, color: corDe(l.qual, cor), lineStyle: TRACO[l.qual] })).reverse(),
+    series: linhas.map((l) => ({ type: "line", name: l.nome, data: l.valores.map((v) => v - 1), showSymbol: false, z: l.qual === "carteira" ? 3 : 2, color: corDe(l.qual, cor), lineStyle: TRACO[l.qual] })).reverse(),
   }), [pontos, linhas]);
   const fins = linhas.map((l) => [l.nome, porcento(l.valores.at(-1)! - 1)]);
   return (
@@ -100,7 +100,7 @@ function Patrimonio({ pontos }: { pontos: Ponto[] }) {
     tooltip: { trigger: "axis", ...quadro(cor), formatter: ([{ dataIndex: i }]: { dataIndex: number }[]) => dica({ titulo: diaBr(pontos[i].data), linhas: [{ cor: cor.ambar, nome: "Patrimônio", valor: reais(pontos[i].valor) }, { cor: cor.suave, nome: "Dinheiro aplicado", valor: reais(pontos[i].aplicado) }] }) },
     series: [
       { type: "line", name: "Dinheiro aplicado", step: "end", data: pontos.map((p) => p.aplicado), showSymbol: false, color: cor.suave, lineStyle: { width: 2, type: [8, 5] } },
-      { type: "line", name: "Patrimônio", data: pontos.map((p) => p.valor), showSymbol: false, sampling: "lttb", color: cor.ambar, lineStyle: { width: 3 }, areaStyle: { color: cor.ambar, opacity: 0.12, origin: "start" } },
+      { type: "line", name: "Patrimônio", data: pontos.map((p) => p.valor), showSymbol: false, color: cor.ambar, lineStyle: { width: 3 }, areaStyle: { color: cor.ambar, opacity: 0.12, origin: "start" } },
     ],
   }), [pontos, reais]);
   return (
@@ -137,7 +137,7 @@ function Origem(partes: Partes) {
         <div><dt>Proventos recebidos</dt><dd><Resultado lucro={soma("proventos")} /></dd></div>
         <div className="total"><dt>Resultado</dt><dd><Resultado lucro={soma("total")} /></dd></div>
       </dl>
-      <p className="mt-auto pt-4 text-[0.9375rem] leading-snug text-suave">Desde a primeira movimentação, antes do imposto. Os proventos vêm da lista da B3: BDRs, ETFs e fundos fora dela não aparecem.</p>
+      <p className="mt-auto pt-4 text-[0.9375rem] leading-snug text-suave">Desde a primeira movimentação, antes do imposto, que só sai no resgate da renda fixa. Os proventos vêm da lista da B3: BDRs, ETFs e fundos fora dela não aparecem.</p>
     </Painel>
   );
 }
@@ -147,14 +147,14 @@ function PorAtivo(partes: Partes) {
   return (
     <Painel titulo="Por investimento">
       {!lista.length && <p className="mt-2 text-suave">Nenhum investimento ainda.</p>}
-      <ul className="mt-2 max-h-96 overflow-auto pr-1">
-        {lista.map((g) => (
+      <DeQuinze itens={lista}>
+        {(g) => (
           <li key={g.codigo} className="py-2">
-            <div className="flex justify-between gap-3 leading-snug"><span className="min-w-0 truncate font-semibold">{partes.dados.ativos[g.codigo].tipo === "tesouro" ? partes.dados.ativos[g.codigo].nome : g.codigo}</span><Resultado lucro={g.total} /></div>
+            <div className="flex justify-between gap-3 leading-snug"><span className="min-w-0 truncate font-semibold">{nomeDe(partes.dados.ativos[g.codigo])}</span><Resultado lucro={g.total} /></div>
             <div aria-hidden className="mt-1 h-1.5 rounded-full bg-linha"><div className={`h-full rounded-full ${g.total < 0 ? "bg-perda" : "bg-ganho"}`} style={{ width: `${(Math.abs(g.total) / maior) * 100}%` }} /></div>
           </li>
-        ))}
-      </ul>
+        )}
+      </DeQuinze>
     </Painel>
   );
 }

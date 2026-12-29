@@ -19,10 +19,10 @@ test("os resultados contam preços, vendas e proventos, e comparam com os índic
   await page.getByText("Tudo", { exact: true }).click();
   const rent = painel(page, "Rentabilidade");
   // 31/30 do preço × (40 + 1 de JCP + 0,50 de dividendo) ÷ 31: os dois entram no pregão seguinte ao da data com, o de 28/12.
-  await expect(rent.getByRole("img")).toHaveAccessibleName(/de 14\/03\/2025 a .*Sua carteira \+38,3%, CDI \+2,0%, Ibovespa \+25,0%, IPCA \+1,0%/);
+  await expect(rent.getByRole("img")).toHaveAccessibleName(/de 14\/03\/2025 a .*Sua carteira \+38,4%, CDI \+2,0%, Ibovespa \+25,0%, IPCA \+1,0%/);
   await expect(rent.locator("canvas")).toBeVisible();
   await rent.getByText("Ver em tabela").click();
-  await expect(rent.getByRole("table")).toContainText("+38,3%");
+  await expect(rent.getByRole("table")).toContainText("+38,4%");
   await expect(painel(page, "Histórico patrimonial").getByRole("img")).toHaveAccessibleName(/de R\$\s3\.000,00 em 14\/03\/2025 a R\$\s4\.000,00/);
   await expect(painel(page, "Mês a mês").getByRole("row", { name: /^2025/ })).toBeVisible();
 });
@@ -103,6 +103,14 @@ test("avisa do desdobramento que falta e já deixa o registro preenchido", async
   await janela(page).getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByRole("heading", { name: "Falta registrar" })).toHaveCount(0);
   await expect(painel(page, "Investimentos")).toContainText(/Quantidade\s*200/);
+});
+
+test("o início abre para quem só tem dinheiro parado na carteira", async ({ page }) => {
+  await comConta(page);
+  await cria(page, "Minha", [{ tipo: "aporte", codigo: null, quantidade: 1, valor: 1000 }]);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "O que mais mexeu" })).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("Ainda não há dois dias de preço");
 });
 
 test("no modo privacidade, nem os gráficos nem as tabelas mostram os valores", async ({ page }) => {

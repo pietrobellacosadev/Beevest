@@ -1,7 +1,7 @@
 import { Button, Slider } from "glisse";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router";
-import { avalia, diaBr, resume } from "../motor/carteira.ts";
+import { avalia, diaBr, nomeDe, resume } from "../motor/carteira.ts";
 import { leitor } from "../motor/evolucao.ts";
 import { useEvolucao } from "./busca.ts";
 import type { Dados } from "./carteiras.ts";
@@ -53,7 +53,7 @@ function Dentro(dados: Dados) {
           const ativo = dados.ativos[codigo], tem = valor > 0.005, rende = custo > 0 ? valor / custo - 1 : 0;
           return (
             <Favo key={codigo} className={`casa quieto ${tem ? (n % 3 === 1 ? "bronze" : "") : "apagado"}`} style={lugar(n)}>
-              <span className="line-clamp-2 text-[max(0.75rem,var(--c)*0.1)] leading-tight font-bold wrap-anywhere">{ativo.tipo === "tesouro" ? ativo.nome.replace("Tesouro ", "") : codigo}</span>
+              <span className="line-clamp-2 text-[max(0.75rem,var(--c)*0.1)] leading-tight font-bold wrap-anywhere">{nomeDe(ativo).replace("Tesouro ", "")}</span>
               {tem ? <span className="text-[max(0.8125rem,var(--c)*0.09)] leading-snug font-normal"><Dinheiro curto valor={valor} />{custo > 0 && <span className="block">{rende > 0.0005 ? "▲ " : rende < -0.0005 ? "▼ " : ""}{porcento(rende)}</span>}</span> : <span className="sr-only">fora da carteira nesse dia</span>}
             </Favo>
           );
