@@ -9,7 +9,7 @@ export async function enviaCodigo(env: Correio, site: string, email: string, cod
     headers: { authorization: `Bearer ${env.RESEND_SEGREDO}`, "content-type": "application/json", "user-agent": "beevest/1.0" },
     body: JSON.stringify({
       from: env.REMETENTE, to: [email], subject: `${codigo} é o seu código do Beevest`, html: String(await mensagem(site, codigo)),
-      text: `Seu código para entrar no Beevest é ${codigo}. Ele vale por 10 minutos. Se você não pediu, ignore este e-mail.`,
+      text: `Seu código para entrar no Beevest é ${codigo}. Ele vale por 10 minutos. Se você não pediu, não passe o código para ninguém: sem ele, a conta não abre.`,
     }),
   });
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
@@ -41,7 +41,7 @@ const mensagem = (site: string, codigo: string) => html`<!doctype html>
                 <p style="margin: 0; font-size: 16px; line-height: 1.5;">Seu código para entrar:</p>
                 <p style="margin: 18px 0; font-size: 42px; line-height: 1; font-weight: 700; letter-spacing: 8px; padding-left: 8px;">${codigo}</p>
                 <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4b5062;">Ele vale por 10 minutos e só funciona no aparelho em que você pediu. Não passe para ninguém.</p>
-                <p style="margin: 14px 0 0; font-size: 15px; line-height: 1.5; color: #4b5062;">Se você não pediu, pode ignorar este e-mail.</p>
+                <p style="margin: 14px 0 0; font-size: 15px; line-height: 1.5; color: #4b5062;">Se você não pediu, pode ignorar: sem o código, a conta não abre.</p>
               </td>
             </tr>
           </table>
