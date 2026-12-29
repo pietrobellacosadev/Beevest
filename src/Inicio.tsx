@@ -1,26 +1,33 @@
-import { Link } from "react-router";
 import { AREAS } from "./areas.ts";
-import { Colmeia, Favo } from "./Colmeia.tsx";
-import { Abelha } from "./Logo.tsx";
+import { Favo, Flor, Forma } from "./Colmeia.tsx";
 import { Dinheiro, Icone } from "./ui.tsx";
 
+/** O lugar de cada área na malha: embaixo do patrimônio no celular, dos dois lados dele no computador. */
+const LUGARES = [
+  "col-start-5 row-start-4 lg:col-start-2 lg:row-start-1 bronze",
+  "col-start-7 row-start-4 lg:col-start-2 lg:row-start-3",
+  "col-start-9 row-start-4 lg:col-start-10 lg:row-start-1",
+  "col-start-6 row-start-5 col-span-4 lg:col-start-10 lg:row-start-3 bronze *:last:flex-row",
+];
+const VAZIOS = ["col-start-3 row-start-2", "col-start-11 row-start-2", "col-start-10 row-start-5 lg:hidden", "col-start-1 row-start-2 max-lg:hidden", "col-start-13 row-start-2 max-lg:hidden"];
+
 export const Inicio = () => (
-  <div className="pagina">
-    <section className="grid items-center gap-x-10 gap-y-6 md:grid-cols-[1fr_auto]">
-      <div className="max-md:text-center">
-        <h1 className="text-lg! font-medium! text-suave!">Seu patrimônio</h1>
-        <p className="mt-1 text-5xl font-bold tracking-tight sm:text-6xl"><Dinheiro valor={0} /></p>
-        <p className="mt-4 max-w-md text-lg text-suave max-md:mx-auto">Sua colmeia ainda está vazia. Quando o cadastro de investimentos ficar pronto, o total aparece aqui.</p>
-      </div>
-      <Abelha className="monta mx-auto w-44 max-md:order-first md:w-64" />
-    </section>
-    <h2 className="mt-12 mb-5">Por onde começar</h2>
-    <Colmeia>
-      {AREAS.map(({ para, nome, icone }) => (
-        <Favo key={para}>
-          <Link to={para} className="grid place-content-center justify-items-center gap-2 text-lg"><Icone nome={icone} className="size-8 text-destaque" />{nome}</Link>
+  <div className="malha colmeia inicio">
+    <Flor>
+      <h1 className="text-lg! leading-tight! font-semibold! tracking-normal!">Seu patrimônio</h1>
+      {/* shortcut: a letra tem tamanho fixo e um valor na casa do milhão não cabe no celular; ajustar quando o total deixar de ser zero (bloco 5). */}
+      <p className="my-1 text-5xl leading-tight font-bold tracking-tight lg:text-6xl xl:text-7xl"><Dinheiro valor={0} /></p>
+      <p className="mx-auto max-w-[17rem] text-[min(1rem,3.7vw)] leading-snug text-balance">Sua colmeia ainda está vazia. O total aparece aqui quando o cadastro abrir.</p>
+    </Flor>
+    <h2 className="sr-only">Por onde começar</h2>
+    <ul className="contents">
+      {AREAS.map(({ para, nome, icone, frase }, i) => (
+        <Favo key={para} para={para} className={`lg:col-span-4 lg:*:last:flex-row lg:*:last:gap-4 lg:*:last:text-left ${LUGARES[i]}`} forma={i === 3 ? <Forma de="par" /> : <><Forma de="favo" className="lg:hidden" /><Forma de="par" className="max-lg:hidden" /></>}>
+          <Icone nome={icone} className={i === 3 ? "size-9 lg:size-11" : "size-7 lg:size-11"} />
+          <span className="text-lg leading-tight font-bold lg:text-xl">{nome}<small className="mt-1 block text-[0.9375rem] leading-snug font-normal text-balance max-xl:hidden">{frase}</small></span>
         </Favo>
       ))}
-    </Colmeia>
+      {VAZIOS.map((lugar) => <Favo key={lugar} className={`vazio ${lugar}`} />)}
+    </ul>
   </div>
 );

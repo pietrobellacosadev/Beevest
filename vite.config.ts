@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { defineConfig, type Plugin } from "vite";
+import { Flor } from "./src/Colmeia.tsx";
 import { Logo } from "./src/Logo.tsx";
 
 const TOQUE = 'matchMedia("(pointer: coarse)").matches';
@@ -25,11 +26,14 @@ const ajustaGlisse: Plugin = {
   },
 };
 
-/** A logo já vai no index.html, no lugar exato em que o cabeçalho a põe: em celular fraco ela aparece enquanto o programa ainda está abrindo. */
-const logo: Plugin = { name: "logo", transformIndexHtml: (html) => html.replace("<!--logo-->", () => renderToStaticMarkup(createElement(Logo, { className: "h-11" }))) };
+/** A logo e a flor do início já vão no index.html, no lugar exato em que o programa as desenha: em celular fraco a abelha se monta enquanto ele ainda está abrindo. */
+const abertura: Plugin = {
+  name: "abertura",
+  transformIndexHtml: (html) => html.replace("<!--logo-->", () => renderToStaticMarkup(createElement(Logo, { className: "h-11" }))).replace("<!--flor-->", () => renderToStaticMarkup(createElement(Flor))),
+};
 
 export default defineConfig({
-  plugins: [ajustaGlisse, logo, react(), tailwindcss()],
+  plugins: [ajustaGlisse, abertura, react(), tailwindcss()],
   server: { port: 5177, strictPort: true },
   preview: { port: 4177, strictPort: true },
 });

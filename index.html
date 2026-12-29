@@ -25,8 +25,10 @@
   </head>
   <body>
     <div id="app">
-      <div class="absolute inset-x-0 md:fixed"><div class="mx-auto flex h-20 max-w-6xl items-center px-4 md:h-18 md:px-8"><!--logo--></div></div>
+      <div class="absolute inset-x-0 z-30 md:fixed"><div class="mx-auto flex h-20 max-w-6xl items-center px-4 md:h-18 md:px-8"><!--logo--></div></div>
     </div>
+    <template><div class="isolate min-h-dvh overflow-clip pb-28 md:pb-12"><div class="malha colmeia inicio"><!--flor--></div></div></template>
+    <script>if (location.pathname === "/") document.getElementById("app").append(document.querySelector("template").content);</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

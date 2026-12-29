@@ -19,16 +19,16 @@ export function Site() {
     document.title = area ? `${area.nome} · Beevest` : "Beevest";
   }, [pathname]);
   return (
-    <div className="min-h-dvh overflow-x-clip pb-28 md:pb-12">
+    <div className="min-h-dvh overflow-clip pb-28 md:pb-12">
       {/* No celular quem navega são as abas de baixo: a logo sai da tela ao rolar e só os botões da direita acompanham. */}
       <header className="inset-x-0 top-0 z-30 max-md:absolute md:fixed">
-        <div aria-hidden className="absolute inset-0 -z-10 border-b border-linha max-md:hidden"><Glass className="size-full" style={{ borderRadius: 0 }} /></div>
-        <div className="mx-auto flex h-20 max-w-6xl items-center gap-10 px-4 md:h-18 md:px-8">
+        <div aria-hidden className="absolute -inset-x-1 -top-1 bottom-0 -z-10 border-b border-linha max-md:hidden"><Glass className="barra size-full" /></div>
+        <div className="mx-auto flex h-20 max-w-6xl items-center gap-4 px-4 md:h-18 md:px-8 lg:gap-10">
           <Link to="/" aria-label="Beevest, início"><Logo className="h-11" /></Link>
           <nav aria-label="Principal" className="flex flex-1 gap-1 max-md:hidden">
             {ABAS.map(({ para, nome }) => (
-              <NavLink key={para} to={para} end className="relative rounded-full px-4 py-2 font-medium text-suave transition-colors hover:text-tinta aria-[current]:font-semibold aria-[current]:text-tinta">
-                {({ isActive }) => <>{isActive && <span className="absolute inset-x-4 bottom-0.5 h-1 rounded-full bg-ambar" />}{nome}</>}
+              <NavLink key={para} to={para} end className="relative rounded-full px-3 py-2 font-medium text-suave transition-colors lg:px-4 hover:text-tinta aria-[current]:font-semibold aria-[current]:text-tinta">
+                {({ isActive }) => <>{isActive && <span className="absolute inset-x-3 bottom-0.5 h-1 rounded-full bg-ambar lg:inset-x-4" />}{nome}</>}
               </NavLink>
             ))}
           </nav>
@@ -38,7 +38,7 @@ export function Site() {
       <nav aria-label="Principal" className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex justify-center *:pointer-events-auto md:hidden">
         <TabBar items={ABAS.map(({ para, nome, icone }) => ({ value: para, label: nome, href: para, icon: <Icone nome={icone} /> }))} value={pathname} link={Aba} />
       </nav>
-      <m.main key={pathname} initial={key !== "default" && { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}><Outlet /></m.main>
+      <m.main className="isolate" key={pathname} initial={key !== "default" && { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}><Outlet /></m.main>
     </div>
   );
 }

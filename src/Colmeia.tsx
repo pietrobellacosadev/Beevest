@@ -1,11 +1,31 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { Abelha } from "./Logo.tsx";
 
-/** Favos encaixados: duas e uma por fileira no celular, quatro e três no computador (as posições estão no estilo.css). */
-export const Colmeia = ({ children }: { children: ReactNode }) => <ul className="colmeia">{children}</ul>;
+/** Um favo, dois ou sete unidos: contornos da mesma malha, por isso qualquer mistura deles se encaixa. [largura, altura, contorno], com o favo valendo 100 de largura. */
+const FORMAS = {
+  favo: [100, 115.47, "M43.1 6.3Q50 2.3 56.9 6.3L91.1 26Q98 30 98 38L98 77.4Q98 85.4 91.1 89.4L56.9 109.2Q50 113.2 43.1 109.2L8.9 89.4Q2 85.4 2 77.4L2 38Q2 30 8.9 26z"],
+  par: [200, 115.47, "M43.1 6.3Q50 2.3 56.9 6.3L93.1 27.2Q100 31.2 106.9 27.2L143.1 6.3Q150 2.3 156.9 6.3L191.1 26Q198 30 198 38L198 77.4Q198 85.4 191.1 89.4L156.9 109.2Q150 113.2 143.1 109.2L106.9 88.3Q100 84.3 93.1 88.3L56.9 109.2Q50 113.2 43.1 109.2L8.9 89.4Q2 85.4 2 77.4L2 38Q2 30 8.9 26z"],
+  flor: [300, 288.68, "M93.1 6.3Q100 2.3 106.9 6.3L143.1 27.2Q150 31.2 156.9 27.2L193.1 6.3Q200 2.3 206.9 6.3L241.1 26Q248 30 248 38L248 79.8Q248 87.8 254.9 91.8L291.1 112.6Q298 116.6 298 124.6L298 164.1Q298 172.1 291.1 176.1L254.9 196.9Q248 200.9 248 208.9L248 250.7Q248 258.7 241.1 262.7L206.9 282.4Q200 286.4 193.1 282.4L156.9 261.5Q150 257.5 143.1 261.5L106.9 282.4Q100 286.4 93.1 282.4L58.9 262.7Q52 258.7 52 250.7L52 208.9Q52 200.9 45.1 196.9L8.9 176.1Q2 172.1 2 164.1L2 124.6Q2 116.6 8.9 112.6L45.1 91.8Q52 87.8 52 79.8L52 38Q52 30 58.9 26z"],
+} as const;
 
-export const Favo = ({ children }: { children: ReactNode }) => (
-  <li className="favo">
-    <svg viewBox="0 0 100 115.470" aria-hidden><path d="M50 3 97.400 30.367v54.735L50 112.470 2.600 85.102V30.367z" /></svg>
-    <span className="px-[12%] text-center leading-tight font-semibold text-balance">{children}</span>
-  </li>
+export const Forma = ({ de, className = "", children }: { de: keyof typeof FORMAS; className?: string; children?: ReactNode }) => (
+  <svg viewBox={`0 0 ${FORMAS[de][0]} ${FORMAS[de][1]}`} aria-hidden className={`forma ${className}`}><path d={FORMAS[de][2]} />{children}</svg>
+);
+
+/** Cor (`mel`, `bronze` ou nenhuma) e lugar na malha vêm no className. Com `para`, o favo inteiro vira link. */
+export function Favo({ para, forma = <Forma de="favo" />, className = "", children }: { para?: string; forma?: ReactNode; className?: string; children?: ReactNode }) {
+  const dentro = <>{forma}{children && <span>{children}</span>}</>;
+  return para ? <li className="contents"><Link to={para} className={`favo ${className}`}>{dentro}</Link></li> : <li aria-hidden={!children} className={`favo ${className}`}>{dentro}</li>;
+}
+
+/** A flor de sete favos com a abelha pousada. O vite.config.ts também a põe no index.html, para a abelha se montar antes de o programa chegar. */
+export const Flor = ({ children }: { children?: ReactNode }) => (
+  <section className="favo mel flor col-span-6 col-start-5 row-span-3 row-start-1">
+    <Forma de="flor">
+      <linearGradient id="mel" x2=".3" y2="1"><stop stopColor="var(--luz)" /><stop offset=".45" stopColor="var(--color-ambar)" /><stop offset="1" stopColor="var(--sombra)" /></linearGradient>
+    </Forma>
+    <Abelha className="pousada" />
+    <div className="px-[14%] text-center">{children}</div>
+  </section>
 );
