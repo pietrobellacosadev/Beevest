@@ -15,7 +15,7 @@ CREATE TABLE sessao (
 );
 CREATE INDEX sessao_usuario ON sessao (usuario_id);
 
--- Os códigos enviados por e-mail. Some da tabela depois de uma hora: até lá, serve para contar quantos a pessoa pediu.
+-- Os códigos enviados por e-mail. Depois de uma hora, o próximo pedido, de qualquer pessoa, apaga: até lá, serve para contar quantos foram pedidos.
 CREATE TABLE codigo (
   pedido TEXT PRIMARY KEY, -- hash do sorteio que fica no navegador de quem pediu
   email TEXT NOT NULL,

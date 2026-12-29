@@ -18,7 +18,7 @@ type C = Context<{ Bindings: Env }>;
 
 const DIA = 86_400;
 const agora = () => Math.floor(Date.now() / 1000);
-const falha = (status: 400 | 429 | 503, erro: string) => new HTTPException(status, { res: Response.json({ erro }, { status }) });
+const falha = (status: 400 | 409 | 429 | 503, erro: string) => new HTTPException(status, { res: Response.json({ erro }, { status }) });
 /** O nome `__Host-` faz o navegador recusar o cookie fora do endereço exato do site ou sem conexão segura. */
 const SO_NO_SERVIDOR = { path: "/", httpOnly: true, secure: true, sameSite: "Lax", prefix: "host" } as const;
 
@@ -114,7 +114,9 @@ app.post("/api/codigo", async (c) => {
   if (email.length > 254 || !/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(email)) throw falha(400, "Confira o e-mail digitado.");
   const semCorreio = !c.env.RESEND_SEGREDO;
   if (semCorreio && !import.meta.env.DEV) throw falha(503, "O envio de códigos ainda não foi configurado neste site.");
-  const { success } = await c.env.LIMITE.limit({ key: c.req.header("cf-connecting-ip") ?? "local" });
+  // shortcut: um programa ainda gasta os envios do dia ou os 5 códigos por hora de outra pessoa; pôr o Turnstile antes de publicar o site.
+  // Em IPv6 cada casa tem um bloco inteiro de endereços: conta só o começo, igual em todos eles.
+  const { success } = await c.env.LIMITE.limit({ key: c.req.header("cf-connecting-ip")?.split("::")[0].split(":").slice(0, 4).join(":") ?? "local" });
   if (!success) throw falha(429, "Muitos pedidos seguidos. Espere um minuto e tente de novo.");
 
   const db = c.env.DB, pedido = sorteia(), codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
@@ -123,7 +125,7 @@ app.post("/api/codigo", async (c) => {
   const { meta } = await db.prepare(
     "INSERT INTO codigo (pedido, email, hash, criado_em) SELECT ?1, ?2, ?3, ?4 WHERE (SELECT count(*) FROM codigo WHERE email = ?2) < 5",
   ).bind(await hash(pedido), email, await hash(pedido + codigo), agora()).run();
-  if (!meta.changes) throw falha(429, "Você já pediu 5 códigos. Espere uma hora para pedir outro.");
+  if (!meta.changes) throw falha(429, "Já foram pedidos 5 códigos para este e-mail na última hora. Espere um pouco para pedir outro.");
   if (!semCorreio)
     try {
       await enviaCodigo(c.env, new URL(c.req.url).origin, email, codigo);
@@ -145,7 +147,10 @@ app.post("/api/entrar", async (c) => {
     .bind(await hash(pedido), agora() - 600).first<{ email: string; hash: string }>();
   if (!guardado) throw falha(400, "Este código venceu. Peça outro.");
   if (guardado.hash !== await hash(pedido + String(codigo))) throw falha(400, "Código errado. Confira no e-mail.");
-  const [conta] = await db.batch<{ id: number }>([
+  // Fora do Gmail, um e-mail pode trocar de dono: quem prova que ele é seu agora solta o Google ligado antes e encerra os acessos abertos.
+  const [, , conta] = await db.batch<{ id: number }>([
+    db.prepare("DELETE FROM sessao WHERE usuario_id = (SELECT id FROM usuario WHERE email = ? AND google IS NOT NULL AND email NOT LIKE '%@gmail.com')").bind(guardado.email),
+    db.prepare("UPDATE usuario SET google = NULL, nome = NULL, foto = NULL WHERE email = ? AND email NOT LIKE '%@gmail.com'").bind(guardado.email),
     db.prepare("INSERT INTO usuario (email, criado_em) VALUES (?, ?) ON CONFLICT (email) DO UPDATE SET email = excluded.email RETURNING id").bind(guardado.email, agora()),
     db.prepare("DELETE FROM codigo WHERE email = ?").bind(guardado.email),
   ]);
@@ -169,11 +174,14 @@ app.post("/api/sair", async (c) => {
 
 /** Tudo o que é da pessoa aponta para `usuario` com ON DELETE CASCADE: apagar a linha dela apaga o resto, em todos os aparelhos. */
 app.delete("/api/conta", async (c) => {
-  const db = c.env.DB, DONO = "(SELECT usuario_id FROM sessao WHERE hash = ? AND vence_em > unixepoch())", quem = await sessao(c);
-  await db.batch([
-    db.prepare(`DELETE FROM codigo WHERE email = (SELECT email FROM usuario WHERE id = ${DONO})`).bind(quem),
-    db.prepare(`DELETE FROM usuario WHERE id = ${DONO}`).bind(quem),
+  // O e-mail é o que está na tela: em outra aba, a pessoa pode ter saído ou entrado em outra conta.
+  const { email } = await c.req.json<{ email?: unknown }>().catch(() => ({ email: "" }));
+  const db = c.env.DB, DONO = "(SELECT id FROM usuario JOIN sessao ON usuario_id = id WHERE hash = ? AND vence_em > unixepoch() AND email = ?)", quem = [await sessao(c), String(email)];
+  const [, apagada] = await db.batch([
+    db.prepare(`DELETE FROM codigo WHERE email = (SELECT email FROM usuario WHERE id = ${DONO})`).bind(...quem),
+    db.prepare(`DELETE FROM usuario WHERE id = ${DONO}`).bind(...quem),
   ]);
+  if (!apagada.meta.changes) throw falha(409, "Nada foi apagado: esta conta não está mais aberta neste navegador. Atualize a página e entre de novo.");
   deleteCookie(c, "sessao", SO_NO_SERVIDOR);
   return c.body(null, 204);
 });
