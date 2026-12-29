@@ -6,7 +6,7 @@ import { Icone, type NomeDoIcone } from "./ui.tsx";
 
 /** Na janela larga, a colmeia do início; no celular e no tablet, painéis com a lista das funções. */
 type Props = Dados & { aviso?: ReactNode };
-export const Area = ({ aviso, ...area }: Props) => { aviso ??= area.grupos.some(([, f]) => f.some(([, , , para]) => !para)) && "As funções vão abrir aos poucos."; return <><Paineis {...area} aviso={aviso} /><Colmeia {...area} aviso={aviso} /></>; };
+export const Area = (area: Props) => <><Paineis {...area} /><Colmeia {...area} /></>;
 
 /** Um ícone dentro de um favo. */
 const Selo = ({ icone, className }: { icone: NomeDoIcone; className: string }) => (
@@ -57,7 +57,7 @@ function Colmeia({ nome, frase, grupos, aviso }: Props) {
         <p className="mx-auto mt-1 max-w-[calc(var(--c)*1.8)] text-[max(1.0625rem,calc(var(--c)*0.095))] leading-snug text-balance">{frase}</p>
         <p className="mt-[min(0.75rem,var(--c)*0.06)] text-[max(0.9375rem,calc(var(--c)*0.08))] leading-snug font-semibold">{aviso}</p>
       </Flor>
-      <h2 className="sr-only">O que vai ter aqui</h2>
+      <h2 className="sr-only">Funções</h2>
       <ul className="contents">
         {funcoes.map(([funcao, icone, linha, para], i) => {
           const [x, y, par] = lugares[i];

@@ -32,6 +32,7 @@ export const criaCarteira = (nome: string, simulada: boolean) => grava<{ id: num
 export const renomeiaCarteira = (id: number, nome: string) => grava(`/${id}`, "PUT", { nome });
 export const excluiCarteira = (id: number) => grava(`/${id}`, "DELETE");
 export const gravaMovimentacao = (carteira: number, { id, ...m }: Omit<Movimentacao, "id"> & { id?: number }) => grava(`/${carteira}/movimentacoes${id ? `/${id}` : ""}`, id ? "PUT" : "POST", m);
+export const gravaVarias = (carteira: number, lista: Omit<Movimentacao, "id">[]) => grava(`/${carteira}/movimentacoes/varias`, "POST", { lista });
 export const excluiMovimentacao = (carteira: number, id: number) => grava(`/${carteira}/movimentacoes/${id}`, "DELETE");
 export const gravaTitulo = (carteira: number, { id, ...t }: Omit<Titulo, "id"> & { id?: number }) => grava(`/${carteira}/titulos${id ? `/${id}` : ""}`, id ? "PUT" : "POST", t);
 export const excluiTitulo = (carteira: number, id: number) => grava(`/${carteira}/titulos/${id}`, "DELETE");
