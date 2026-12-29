@@ -3,7 +3,7 @@ on:
   schedule: # horário de Londres; em Brasília, três horas a menos
     - cron: "37 1 * * 2-6" # 22h37: a B3 publica o dia por volta das 21h
     - cron: "23 11 * * *" # 8h23: tudo, porque o Tesouro e a CVM publicam de madrugada
-    - cron: "11 */3 * * *" # de três em três horas: as notícias
+    - cron: "11 * * * *" # de hora em hora: as notícias, que saem depressa da lista dos jornais
   workflow_dispatch:
     inputs:
       desde:
@@ -33,5 +33,5 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           DESDE: ${{ inputs.desde && format('--desde={0}', inputs.desde) }}
-          SO: ${{ github.event.schedule == '37 1 * * 2-6' && '--so=b3,indices' || github.event.schedule == '11 */3 * * *' && '--so=noticias' || '' }}
+          SO: ${{ github.event.schedule == '37 1 * * 2-6' && '--so=b3,indices' || github.event.schedule == '11 * * * *' && '--so=noticias' || '' }}
         run: node coleta/index.ts --remote ${DESDE:+"$DESDE"} ${SO:+"$SO"}

@@ -360,18 +360,22 @@ const JORNAIS = [
   ["InfoMoney", "https://www.infomoney.com.br/feed/", 3], ["Money Times", "https://www.moneytimes.com.br/feed/", 3], ["Exame", "https://exame.com/feed/", 1],
   ["Banco Central", "https://www.bcb.gov.br/api/feed/sitebcb/sitefeeds/notasImprensa", 1],
 ] as const;
-const noticias: Fonte = async (c, p) => {
-  const falhas: string[] = [], amanha = Date.parse(p.hoje) / 1000 + 2 * 86_400;
+const noticias: Fonte = async (c, p, consulta) => {
+  const falhas: [jornal: string, erro: string][] = [], amanha = Date.parse(p.hoje) / 1000 + 2 * 86_400;
   for (const [nome, url, paginas] of JORNAIS) {
     try {
-      let lidas = 0;
-      for (let n = 1; n <= paginas; n++) for (const i of feed((await baixa(n > 1 ? `${url}?paged=${n}` : url, (r) => r.text())) ?? "")) { lidas++; if (interessa(i.secoes) && i.em < amanha) c.noticia(i, nome); }
+      let lidas = 0, comSecao = 0, usadas = 0;
+      for (let n = 1; n <= paginas; n++) for (const i of feed((await baixa(n > 1 ? `${url}?paged=${n}` : url, (r) => r.text())) ?? "")) { lidas++; if (i.secoes.length) comSecao++; if (interessa(i.secoes) && i.em < amanha) { usadas++; c.noticia(i, nome); } }
       if (!lidas) throw new Error("veio sem nenhuma notícia");
-    } catch (e) { falhas.push(`${nome}: ${e instanceof Error ? e.message : e}`); }
+      if (comSecao >= 20 && !usadas) throw new Error("nenhuma seção conhecida: o jornal deve ter mudado os nomes");
+    } catch (e) { falhas.push([nome, `${nome}: ${e instanceof Error ? e.message : e}`]); }
   }
-  // Um jornal fora do ar não impede os outros.
-  if (falhas.length === JORNAIS.length) throw new Error(falhas.join("; "));
-  for (const f of falhas) console.warn(`  notícias sem ${f}`);
+  if (falhas.length === JORNAIS.length) throw new Error(falhas.map(([, erro]) => erro).join("; "));
+  // Um jornal fora do ar não impede os outros. Parado há mais de dois dias, já é defeito: a coleta grava o que veio e termina em erro, para o GitHub avisar.
+  for (const [jornal, erro] of falhas) {
+    console.warn(`  notícias sem ${erro}`);
+    if (((consulta<{ em: number | null }>(`SELECT max(em) AS em FROM noticia WHERE fonte = '${jornal}'`)[0]?.em) ?? 0) < amanha - 4 * 86_400) process.exitCode = 1;
+  }
 };
 
 export const FONTES: Record<string, Fonte> = { b3, indices, bancoCentral, tesouro, binance, empresas, fiis, balancos, proventos, agenda, noticias };
