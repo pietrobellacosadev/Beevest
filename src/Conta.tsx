@@ -1,10 +1,10 @@
 import { Button, Dialog, Spinner } from "glisse";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
 import { Flor } from "./Colmeia.tsx";
-import { abreConta, type Conta as Dados, excluiConta, sair, useConta } from "./conta.ts";
+import { abreConta, type Conta as Dados, excluiConta, sair, trocaFoto, useConta, useEndereco } from "./conta.ts";
 import { Entrar } from "./Entrar.tsx";
 import { Lados, TelaVazia } from "./Inicio.tsx";
+import { Icone } from "./ui.tsx";
 
 export function Conta() {
   const conta = useConta();
@@ -28,39 +28,54 @@ export function Conta() {
   return conta ? <Dentro {...conta} /> : <Entrar />;
 }
 
-function Dentro({ nome, email, foto, criadaEm }: Dados) {
-  const google = !!(nome || foto); // quem entra pelo código só tem o e-mail
-  const irPara = useNavigate();
+function Dentro({ nome, email, foto, google, criadaEm }: Dados) {
+  const mudaEndereco = useEndereco();
   const [excluindo, setExcluindo] = useState(false);
-  const [ocupado, setOcupado] = useState<"sair" | "excluir">();
+  const [ocupado, setOcupado] = useState<"sair" | "excluir" | "foto">();
   const [erro, setErro] = useState("");
+  const arquivos = useRef<HTMLInputElement>(null);
   const faz = async (qual: "sair" | "excluir") => {
     setOcupado(qual);
     setErro("");
     try {
       await (qual === "sair" ? sair() : excluiConta(email));
-      irPara(qual === "sair" ? "/conta" : "/conta?aviso=excluida", { replace: true });
+      mudaEndereco(qual === "sair" ? "" : "?aviso=excluida");
     } catch (e) {
       setErro((e as Error).message);
       setExcluindo(false);
       setOcupado(undefined);
     }
   };
+  const mudaFoto = async (arquivo: File) => {
+    setOcupado("foto");
+    setErro("");
+    await trocaFoto(email, arquivo).catch((e: Error) => setErro(e.message));
+    setOcupado(undefined);
+  };
+  const semFoto = <span className="retrato grid w-full place-items-center bg-noite text-ambar"><Icone nome="pessoa" className="w-1/2" /></span>;
   return (
     <div className="malha colmeia inicio">
       <Flor>
-        {foto && <Retrato key={foto} foto={foto} className="mx-auto mb-2 w-[min(4rem,var(--c)*0.4)]" />}
-        <h1 tabIndex={-1} className="text-[min(1.75rem,var(--c)*0.24)]! outline-none lg:text-4xl!">Minha conta</h1>
-        <div className="mx-auto mt-1 max-w-[min(22rem,var(--c)*1.85)] text-[min(1.0625rem,3.7vw)] leading-snug wrap-anywhere">
-          {/* O recado toma o lugar do nome e do e-mail: compridos, os três juntos não cabem na flor. */}
-          {erro ? <p role="alert" className="font-semibold">{erro}</p> : <>{nome && <p className="font-bold">{nome}</p>}<p>{email}</p></>}
+        <h1 tabIndex={-1} className="text-[min(1.125rem,var(--c)*0.15)]! leading-tight! font-semibold! tracking-normal! outline-none">Minha conta</h1>
+        {/* Tocar na foto é um atalho: pelo teclado e pelo leitor de tela, quem troca é o favo. */}
+        <label className="relative mx-auto my-[calc(var(--c)*0.05)] block w-[calc(var(--c)*0.72)] cursor-pointer transition-transform hover:scale-[1.03]">
+          {foto ? <Retrato key={foto} foto={foto} className="w-full">{semFoto}</Retrato> : semFoto}
+          <span className="absolute right-0 bottom-[8%] grid w-[34%] place-items-center rounded-full border-2 border-ambar bg-noite text-ambar *:size-3/5 *:my-[20%]">{ocupado === "foto" ? <Spinner /> : <Icone nome="camera" />}</span>
+          <input ref={arquivos} type="file" hidden accept="image/*" disabled={!!ocupado} onChange={({ currentTarget: c }) => { const arquivo = c.files?.[0]; c.value = ""; if (arquivo) void mudaFoto(arquivo); }} />
+        </label>
+        {/* O recado toma o lugar do nome e do e-mail: compridos, os três juntos não cabem na flor. */}
+        <div className="-mx-[12%] leading-snug wrap-anywhere">
+          {erro ? <p role="alert" className="mx-auto max-w-[calc(var(--c)*1.9)] text-[min(1rem,var(--c)*0.13)] font-semibold">{erro}</p> : <>
+            {nome && <p className={`mx-auto max-w-[calc(var(--c)*2)] leading-tight font-bold tracking-tight ${nome.length > 20 ? "text-[min(1.25rem,var(--c)*0.14)]" : "text-[min(1.75rem,var(--c)*0.21)]"}`}>{nome}</p>}
+            <p className="mx-auto max-w-[calc(var(--c)*1.9)] text-[min(1.0625rem,var(--c)*0.115)]">{email}</p>
+          </>}
         </div>
       </Flor>
       <Lados itens={[
+        { nome: "Trocar a foto", icone: ocupado === "foto" ? <Spinner /> : "camera", frase: "Aparece só para você.", ao: () => arquivos.current?.click(), parado: !!ocupado },
+        { nome: `Desde ${new Date(criadaEm * 1000).toLocaleDateString("pt-BR", { month: "short", year: "numeric" })}`, icone: "calendario", frase: "Cada entrada vale por 30 dias." },
         { nome: "Sair deste aparelho", icone: ocupado === "sair" ? <Spinner /> : "sair", frase: "Sua conta continua guardada.", ao: () => faz("sair"), parado: !!ocupado },
-        { nome: `Desde ${new Date(criadaEm * 1000).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" })}`, icone: "calendario", frase: "Cada entrada vale por 30 dias." },
-        google ? { nome: "Dados do Google", icone: "pessoa", frase: "Guardamos nome, e-mail e foto." } : { nome: "Guardamos só o e-mail", icone: "carta", frase: "Nem nome, nem foto, nem senha." },
-        { nome: "Excluir a conta", icone: "lixeira", frase: "Apaga tudo o que guardamos.", ao: () => setExcluindo(true), parado: !!ocupado },
+        { nome: "Excluir a conta", icone: "lixeira", frase: "Apaga nome, e-mail, foto e o resto.", ao: () => setExcluindo(true), parado: !!ocupado },
       ]} />
       <Dialog
         open={excluindo} onOpenChange={(abre) => ocupado || setExcluindo(abre)} title="Excluir sua conta?"

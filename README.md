@@ -11,7 +11,7 @@ Plataforma de inteligência financeira e gestão de investimentos, com tema de a
 ## Andamento
 
 - [x] Base: visual, modo claro e escuro, modo privacidade, aplicativo instalável e testes
-- [x] Minha conta: entrar com o Google ou com um código no e-mail, sair e excluir
+- [x] Minha conta: cadastro com senha e código no e-mail, entrada com o Google, foto, sair e excluir
 - [ ] Coleta de dados do mercado
 - [ ] Carteiras e movimentações
 - [ ] Dashboard, rentabilidade, histórico patrimonial e replay
@@ -46,7 +46,9 @@ O login precisa de uma credencial gratuita do Google. Sem ela, o resto do site f
 3. Em **Clientes**, crie um do tipo **Aplicativo da Web** com este URI de redirecionamento: `http://localhost:5177/api/google/volta`. Para o site publicado, inclua outro com o endereço dele e o mesmo final.
 4. Copie `.dev.vars.exemplo` para `.dev.vars`, preencha com o ID e a chave secreta do cliente e reinicie o `npm run dev`. Esse arquivo não vai para o Git.
 
-### Entrar com um código no e-mail
+### Entrar com e-mail e senha
+
+A pessoa cria a conta com nome, e-mail e senha e confirma um código que chega no e-mail. Para entrar, são a senha e outro código. Pelo Google, nenhum dos dois é pedido.
 
 Sem configurar nada, o `npm run dev` mostra o código na própria tela. Para enviar o e-mail de verdade:
 
@@ -57,4 +59,4 @@ Antes de publicar o site, falta pôr o [Turnstile](https://developers.cloudflare
 
 ### O que fica guardado
 
-E-mail, data de criação, o hash de cada acesso, que vale por 30 dias, e, de quem entra pelo Google, o número da conta de lá, o nome e o endereço da foto. Um código que não foi usado fica no banco, com o e-mail, até alguém pedir outro código depois de passada uma hora. Excluir a conta apaga tudo.
+Nome, e-mail, data de criação, o hash de cada acesso, que vale por 30 dias, e, de quem entra pelo Google, o número da conta de lá e o endereço da foto. A senha é embaralhada no aparelho, com PBKDF2, e de novo no servidor: ela mesma nunca é enviada nem guardada. A foto que a pessoa escolhe em **Minha conta** é cortada e reduzida no aparelho dela antes de ser guardada, e vale no lugar da do Google. Um código que não foi usado fica no banco, com o e-mail e o que foi preenchido no cadastro, até alguém pedir outro código depois de passada uma hora. Excluir a conta apaga tudo.
