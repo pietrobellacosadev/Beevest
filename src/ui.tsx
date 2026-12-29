@@ -1,4 +1,5 @@
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { Button } from "glisse";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { quantos } from "../motor/carteira.ts";
 import { usePrivado } from "./preferencias.ts";
 
@@ -63,6 +64,15 @@ export function useReais() {
   const privado = usePrivado();
   return useCallback((valor: number, curto = false) => (privado ? "R$ ••••" : (curto && Math.abs(valor) >= 1e4 ? CURTO : REAIS).format(valor)), [privado]);
 }
+/** Números públicos grandes, como o volume da bolsa. */
+export const ContaCurta = ({ valor }: { valor: number }) => <span className="whitespace-nowrap tabular-nums">{CURTO.format(valor)}</span>;
+/** Quanto um preço mudou. O sinal diz o mesmo que a cor. */
+export const Muda = ({ v, casas = 2 }: { v: number | null | undefined; casas?: 0 | 1 | 2 }) => (v == null ? <span className="text-suave">–</span> : <span className={`whitespace-nowrap tabular-nums ${Math.abs(v) < 0.5 / 10 ** (casas + 2) ? "" : v > 0 ? "text-ganho" : "text-perda"}`}>{porcento(v, casas)}</span>);
+/** A taxa de um título do Tesouro, somada ao que ele acompanha. */
+export const taxaDe = (nome: string, taxa: number | null) => taxa === null ? "" : `${/Selic/.test(nome) ? "Selic + " : /IGP/.test(nome) ? "IGP-M + " : /IPCA|Renda|Educa/.test(nome) ? "IPCA + " : ""}${taxa.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}% ao ano`;
+export const numero = (v: number, casas = 2) => v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+/** Uma porcentagem sem o sinal de mais: os juros, e não uma mudança. */
+export const taxa = (v: number, casas = 2) => `${numero(v, casas)}%`;
 /** Preço de mercado, que é público e aparece até no modo privacidade. Há criptomoeda que custa uma fração de centavo. */
 export const preco = (valor: number) => (valor && valor < 0.1 ? MIUDO : REAIS).format(valor);
 /** Todo valor em dinheiro passa por aqui: no modo privacidade o número nem chega à página. `cada` é o preço de uma unidade. */
@@ -82,6 +92,18 @@ export const Resultado = ({ lucro, custo = 0, className = "" }: { lucro: number;
 };
 /** O total de cada tela, menor conforme fica comprido: R$ 1.234.567,89 também cabe na flor. */
 export const tamanho = (valor: number) => (Math.abs(valor) < 1e4 ? "text-[min(3rem,var(--c)*0.42)] lg:text-6xl" : Math.abs(valor) < 1e6 ? "text-[min(2.5rem,var(--c)*0.31)] lg:text-5xl" : "text-[min(2rem,var(--c)*0.24,8.6vw)] lg:text-4xl");
+
+/** As listas compridas aparecem de 15 em 15. */
+export const POR_VEZ = 15;
+export function MostraMais({ vistos, total, ao }: { vistos: number; total: number; ao: (n: number) => void }) {
+  const conta = useRef<HTMLSpanElement>(null); // no fim da lista o botão some, e o foco passa para a conta
+  return total > POR_VEZ && (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+      {total > vistos && <Button size="lg" onClick={() => { if (vistos + POR_VEZ >= total) conta.current?.focus(); ao(vistos + POR_VEZ); }}>Mostrar mais</Button>}
+      <span ref={conta} role="status" tabIndex={-1} className="text-[0.9375rem] text-suave outline-none">{Math.min(vistos, total)} de {total}</span>
+    </div>
+  );
+}
 
 export const CAMPO = "min-h-12 w-full rounded-2xl border border-linha bg-fundo px-4 font-normal text-tinta placeholder:text-suave focus-visible:outline-3 focus-visible:outline-tinta";
 export const Erro = ({ children }: { children?: ReactNode }) => (children ? <p role="alert" className="rounded-2xl border border-perda px-4 py-2 leading-snug">{children}</p> : null);

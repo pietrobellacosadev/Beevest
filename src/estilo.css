@@ -94,6 +94,7 @@
   /* A página de uma carteira. */
   .carteira { @apply items-start xl:grid-cols-3; --topo: 5.75rem; }
   .carteira > * { @apply min-w-0 md:col-span-2 xl:col-span-1; }
+  .coluna { @apply grid content-start gap-4 *:min-w-0; }
   .carteira ul { container-type: inline-size; } /* a linha se arruma pela largura do painel, não da janela */
   .ativo { @apply grid items-center gap-x-4 gap-y-2 py-3; grid-template: "nome valor menu" "mais mais mais" / minmax(0, 1fr) auto auto; }
   .ativo > :nth-child(1) { grid-area: nome; }
@@ -127,6 +128,30 @@
   .tabela :is(th:first-child, tbody th) { @apply sticky left-0 bg-cartao pl-0 text-left font-semibold; }
   .tabela thead th:first-child { @apply z-20; }
   .seletor { max-width: 100%; }
+  /* A lista de cotações: no celular, só o preço e a variação escolhida. */
+  .cotacoes { @apply w-full table-fixed text-right leading-snug tabular-nums; }
+  .cotacoes :is(td, th) { @apply border-b border-linha px-2 py-2 font-normal; }
+  .cotacoes tr > :first-child { @apply px-0; }
+  .cotacoes thead { @apply text-[0.9375rem] text-suave; }
+  .cotacoes tr > :nth-child(2) { @apply text-left; }
+  .cotacoes tbody th { @apply font-semibold; }
+  .cotacoes small { @apply text-[0.875rem] font-normal; }
+  .cotacoes th small { @apply text-suave; }
+  .cotacoes thead th:nth-child(3) { width: 7.75rem; }
+  .cotacoes thead .muda { width: 6rem; }
+  .cotacoes thead .giro { width: 7.5rem; }
+  @media (width < 64rem) { .cotacoes :is(.giro, .muda) { display: none; } }
+  .estrela { @apply grid size-11 place-items-center rounded-full text-suave transition-colors; }
+  .estrela[aria-pressed="true"] { @apply text-ambar; }
+  .estrela[aria-pressed="true"] path { fill: currentColor; stroke: var(--color-destaque); }
+  /* O mapa de calor é uma colmeia. O texto fica na cor de sempre: `--forca` é até onde o fundo pode ir sem atrapalhar a leitura. */
+  .calor { --forca: 62%; @apply grid; grid-template-columns: repeat(calc(var(--n) * 2), calc(var(--c) / 2)); grid-auto-rows: calc(var(--c) * 0.86603); margin-bottom: calc(var(--c) * 0.28868); }
+  :root[data-theme="dark"] .calor { --forca: 45%; }
+  .calor li { @apply grid place-items-center self-start *:[grid-area:1/1]; }
+  .calor .forma path { fill: color-mix(in srgb, var(--cor) calc(var(--quanto) * var(--forca)), var(--color-cartao)); stroke: color-mix(in srgb, var(--cor) 45%, transparent); transition: fill 0.5s; }
+  .calor a { @apply flex size-full flex-col items-center justify-center text-[0.8125rem] leading-tight tabular-nums; }
+  .calor b { font-size: max(0.75rem, min(0.9375rem, var(--c) * 0.16)); }
+  .regua { @apply h-2 w-40 rounded-full; background: linear-gradient(90deg, color-mix(in srgb, var(--color-perda) 62%, var(--color-cartao)), var(--color-linha), color-mix(in srgb, var(--color-ganho) 62%, var(--color-cartao))); }
   /* A visão geral, embaixo da colmeia do início. */
   .painel-geral { @apply mx-auto mt-4 grid max-w-7xl gap-4 px-4 md:grid-cols-2 md:px-8 lg:mt-8; }
   .painel-geral > * { @apply min-w-0; }
@@ -146,7 +171,7 @@
   .janela .lg-combobox { max-width: none !important; }
   .janela .lg-combobox-option { min-height: 2.75rem !important; }
   /* A escolha do tipo no formulário. */
-  .ficha { @apply inline-flex min-h-11 cursor-pointer items-center rounded-full border border-linha px-4 font-semibold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-tinta; }
+  .ficha { @apply inline-flex min-h-11 cursor-pointer items-center rounded-full border border-linha px-3 font-semibold sm:px-4 transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-tinta; }
   .ficha:has(:checked) { @apply border-transparent bg-noite text-ambar; }
   :root[data-theme="dark"] .ficha:has(:checked) { @apply bg-ambar text-noite; }
 

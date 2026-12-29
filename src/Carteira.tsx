@@ -3,13 +3,14 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { type Ativo, avalia, diaBr, hoje, type Movimentacao, quantos } from "../motor/carteira.ts";
 import { faltaRegistrar } from "../motor/evolucao.ts";
+import { doAtivo } from "./areas.ts";
 import { useHistorico } from "./busca.ts";
 import { type Carteira as Dados, excluiCarteira, excluiMovimentacao, renomeiaCarteira } from "./carteiras.ts";
 import { ComCarteiras } from "./Carteiras.tsx";
 import { Flor } from "./Colmeia.tsx";
 import { Lados } from "./Inicio.tsx";
 import { Movimento, NOMES } from "./Movimento.tsx";
-import { CAMPO, Dinheiro, Erro, Icone, type NomeDoIcone, preco, Quantos, Resultado, tamanho, useAcao } from "./ui.tsx";
+import { CAMPO, Dinheiro, Erro, Icone, MostraMais, type NomeDoIcone, POR_VEZ, preco, Quantos, Resultado, tamanho, useAcao } from "./ui.tsx";
 
 export function Carteira() {
   const id = Number(useParams().id);
@@ -64,7 +65,7 @@ function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, 
   );
 
   const { itens, caixa, custo, total, lucro } = avalia(movimentacoes, ativos);
-  const faltam = historico ? faltaRegistrar(movimentacoes, historico.eventos, hoje()) : [];
+  const faltam = historico ? faltaRegistrar(movimentacoes, historico) : [];
   return (
     <div className="malha area carteira">
       <section className="painel painel-mel xl:col-span-3">
@@ -110,7 +111,7 @@ function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, 
         <ul className="mt-2 divide-y divide-linha">
           {itens.map(({ codigo, ativo, quantidade, custo: pago, valor, lucro: ganho }) => (
             <li key={codigo} className="ativo">
-              <div className="min-w-0"><h3 className="leading-tight font-bold">{curto(codigo, ativos)}</h3><p className="truncate text-[0.9375rem] leading-snug text-suave">{TIPOS[ativo.tipo]}{ativo.tipo !== "tesouro" && ` · ${ativo.nome}`}</p></div>
+              <div className="min-w-0"><h3 className="leading-tight font-bold"><Link to={doAtivo(codigo)}>{curto(codigo, ativos)}</Link></h3><p className="truncate text-[0.9375rem] leading-snug text-suave">{TIPOS[ativo.tipo]}{ativo.tipo !== "tesouro" && ` · ${ativo.nome}`}</p></div>
               <dl className="detalhes">
                 <div><dt>Quantidade</dt><dd><Quantos n={quantidade} /></dd></div>
                 <div><dt>Preço médio</dt><dd><Dinheiro cada valor={pago / quantidade} /></dd></div>
@@ -136,7 +137,6 @@ function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, 
 
 const Opcoes = ({ nome, itens }: { nome: string; itens: Parameters<typeof Menu>[0]["items"] }) => <Menu className="tres-pontos" align="end" aria-label={`Opções de ${nome}`} items={itens} />;
 
-const POR_VEZ = 20;
 function Historico({ movimentacoes, ativos, corrige, apaga }: { movimentacoes: Movimentacao[]; ativos: Record<string, Ativo>; corrige: (m: Movimentacao) => void; apaga: (m: Movimentacao) => void }) {
   const [quantas, setQuantas] = useState(POR_VEZ);
   const lista = movimentacoes.toSorted((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
@@ -161,7 +161,7 @@ function Historico({ movimentacoes, ativos, corrige, apaga }: { movimentacoes: M
           </li>
         ))}
       </ul>
-      {lista.length > quantas && <Button size="lg" className="mt-3" onClick={() => setQuantas(quantas + POR_VEZ)}>Mostrar mais</Button>}
+      <MostraMais vistos={quantas} total={lista.length} ao={setQuantas} />
     </section>
   );
 }

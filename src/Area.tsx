@@ -6,7 +6,7 @@ import { Icone, type NomeDoIcone } from "./ui.tsx";
 
 /** Na janela larga, a colmeia do início; no celular e no tablet, painéis com a lista das funções. */
 type Props = Dados & { aviso?: ReactNode };
-export const Area = ({ aviso = "As funções vão abrir aos poucos.", ...area }: Props) => <><Paineis {...area} aviso={aviso} /><Colmeia {...area} aviso={aviso} /></>;
+export const Area = ({ aviso, ...area }: Props) => { aviso ??= area.grupos.some(([, f]) => f.some(([, , , para]) => !para)) && "As funções vão abrir aos poucos."; return <><Paineis {...area} aviso={aviso} /><Colmeia {...area} aviso={aviso} /></>; };
 
 /** Um ícone dentro de um favo. */
 const Selo = ({ icone, className }: { icone: NomeDoIcone; className: string }) => (
@@ -19,7 +19,7 @@ const Paineis = ({ nome, icone, frase, grupos, aviso }: Props) => (
       <Selo icone={icone} className="w-16" />
       <h1 className="mt-4">{nome}</h1>
       <p className="mt-2 text-lg leading-snug">{frase}</p>
-      <p className="mt-4 font-semibold">{aviso}</p>
+      {aviso && <p className="mt-4 font-semibold">{aviso}</p>}
     </section>
     {grupos.map(([titulo, funcoes]) => (
       <section key={titulo} className={`painel ${grupos.length === 1 ? "md:col-span-2" : ""}`}>

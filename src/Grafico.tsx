@@ -69,10 +69,10 @@ export function Grafico({ opcao, resumo, className = "h-72", tabela }: { opcao: 
     </figure>
   );
 }
-export const Tabela = ({ colunas, linhas, className = "" }: { colunas: string[]; linhas: ReactNode[][]; className?: string }) => (
+export const Tabela = ({ colunas, linhas, className = "" }: { colunas: ReactNode[]; linhas: ReactNode[][]; className?: string }) => (
   <div className={`relative max-h-96 overflow-auto ${className}`} tabIndex={0}>
     <table className="tabela">
-      <thead><tr>{colunas.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+      <thead><tr>{colunas.map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead>
       <tbody>{linhas.map((l, i) => <tr key={i}>{l.map((v, j) => (j ? <td key={j}>{v}</td> : <th key={j} scope="row">{v}</th>))}</tr>)}</tbody>
     </table>
   </div>

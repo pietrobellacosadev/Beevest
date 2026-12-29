@@ -1,7 +1,7 @@
 import { Button, Slider } from "glisse";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router";
-import { avalia, diaBr } from "../motor/carteira.ts";
+import { avalia, diaBr, resume } from "../motor/carteira.ts";
 import { leitor } from "../motor/evolucao.ts";
 import { useEvolucao } from "./busca.ts";
 import type { Dados } from "./carteiras.ts";
@@ -19,24 +19,23 @@ const PASSO = 60, PASSOS = 250;
 
 function Dentro(dados: Dados) {
   const { escolhidas, seletor } = useEscolha(dados), { pontos, historico, contas, erro, refaz } = useEvolucao(escolhidas);
-  const [dia, setDia] = useState<number>(), [tocando, setTocando] = useState(false);
-  const fim = (pontos?.length ?? 1) - 1, i = Math.min(dia ?? fim, fim), parou = i >= fim;
+  const [dia, setDia] = useState<string>(), [tocando, setTocando] = useState(false), [texto, setTexto] = useState<string>(); // `texto` é a data enquanto a pessoa digita
+  const fim = Math.max(0, (pontos?.length ?? 1) - 1), i = dia && pontos ? Math.max(0, pontos.findLastIndex((p) => p.data <= dia)) : fim, parou = i >= fim;
   useEffect(() => {
-    if (!tocando) return;
-    const relogio = setInterval(() => setDia((d) => Math.min(fim, (d ?? 0) + Math.max(1, Math.round(fim / PASSOS)))), PASSO);
-    return () => clearInterval(relogio);
-  }, [tocando, fim]);
-  useEffect(() => { if (parou) setTocando(false); }, [parou]);
+    if (!tocando || !pontos) return;
+    if (parou) return setTocando(false);
+    const relogio = setTimeout(() => setDia(pontos[Math.min(fim, i + Math.max(1, Math.round(fim / PASSOS)))].data), PASSO);
+    return () => clearTimeout(relogio);
+  }, [tocando, pontos, parou, i, fim]);
   const precos = useMemo(() => historico && Object.fromEntries(Object.keys(dados.ativos).map((c) => [c, leitor(historico.series[c])])), [historico, dados.ativos]);
   // Cada ativo fica sempre no mesmo favo, pela ordem em que entrou na carteira.
   const ordem = useMemo(() => [...new Set(contas.flat().toSorted((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : a.id - b.id)).flatMap((m) => m.codigo ?? []))], [contas]);
   if (!dados.carteiras.some((k) => k.movimentacoes.length)) return semNada("Replay");
-  if (!pontos || !precos) return <TelaVazia titulo="Replay"><Espera erro={erro} refaz={refaz} /></TelaVazia>;
-  if (!pontos.length) return semNada("Replay");
+  if (!pontos?.length || !precos) return <TelaVazia titulo="Replay">{pontos && !pontos.length ? <p>Esta carteira ainda não tem movimentações.</p> : <Espera erro={erro} refaz={refaz} />}<div className="mt-3">{seletor}</div></TelaVazia>;
 
   const { data } = pontos[i];
   const noDia = contas.map((movs) => {
-    const ate = movs.filter((m) => m.data <= data), pago = new Map(ate.flatMap((m) => (m.codigo && m.tipo !== "desdobramento" ? [[m.codigo, m.valor]] : [])));
+    const ate = movs.filter((m) => m.data <= data), pago = new Map(resume(ate).posicoes.map((p) => [p.codigo, p.custo / p.quantidade])); // antes da primeira cotação, vale o que foi pago
     return avalia(ate, Object.fromEntries(Object.entries(dados.ativos).map(([c, a]) => [c, { ...a, valor: precos[c](data) ?? pago.get(c) ?? 0 }])));
   });
   const soma = (qual: "total" | "lucro" | "custo") => noDia.reduce((s, k) => s + k[qual], 0), total = soma("total");
@@ -62,9 +61,9 @@ function Dentro(dados: Dados) {
       </ul>
       <div className="controle">
         <div className="painel">
-          <Button size="lg" variant="filled" className="shrink-0 text-noite!" aria-label={tocando ? "Pausar" : "Tocar"} icon={<Icone nome={tocando ? "pausa" : "toca"} />} onClick={() => { if (!tocando && parou) setDia(0); setTocando(!tocando); }} />
-          <Slider aria-label="Dia" aria-valuetext={diaBr(data)} className="min-w-0 flex-1" min={0} max={fim} value={i} onValueChange={(v) => { setTocando(false); setDia(v); }} />
-          <label><input type="date" aria-label="Ir para a data" min={pontos[0].data} max={pontos[fim].data} value={data} onChange={(e) => { const d = e.target.value; if (d) { setTocando(false); setDia(Math.max(0, pontos.findLastIndex((p) => p.data <= d))); } }} className={`${CAMPO} w-auto! max-sm:px-2! max-sm:text-[0.9375rem]!`} /></label>
+          <Button size="lg" variant="filled" className="shrink-0 text-noite!" aria-label={tocando ? "Pausar" : "Tocar"} icon={<Icone nome={tocando ? "pausa" : "toca"} />} disabled={!fim} onClick={() => { if (!tocando && parou) setDia(pontos[0].data); setTocando(!tocando); }} />
+          <Slider aria-label="Dia" aria-valuetext={diaBr(data)} className="min-w-0 flex-1" min={0} max={fim} value={i} onValueChange={(v) => { setTocando(false); setDia(pontos[v].data); }} />
+          <label><input type="date" aria-label="Ir para a data" min={pontos[0].data} max={pontos[fim].data} value={texto ?? data} onBlur={() => setTexto(undefined)} onChange={(e) => { const d = e.target.value; setTexto(d); setTocando(false); if (d >= pontos[0].data && d <= pontos[fim].data) setDia(d); }} className={`${CAMPO} w-auto! max-sm:px-2! max-sm:text-[0.9375rem]!`} /></label>
         </div>
       </div>
       <div className="col-span-full flex w-[calc(100vw-2rem)] max-w-4xl flex-wrap items-center justify-between gap-3 justify-self-center pt-4">

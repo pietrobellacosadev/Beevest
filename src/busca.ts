@@ -44,6 +44,7 @@ export function useEvolucao(carteiras: Carteira[]) {
   const movs: Movimentacao[] = contas.flat(), inicio = movs.reduce((menor, m) => (m.data < menor ? m.data : menor), hoje());
   // Um ano a mais: a primeira compra pode ter sido antes do primeiro pregão do ano dela.
   const busca = useHistorico(movs.length ? [...movs.flatMap((m) => m.codigo ?? []), ...Object.keys(INDICES)] : [], Number(inicio.slice(0, 4)) - 1);
-  const historico = busca.dados, pontos = useMemo(() => (historico ? evolucao(contas, historico, hoje()) : undefined), [historico, contas]);
+  // Os preços de outra escolha não servem para esta.
+  const historico = busca.velho ? undefined : busca.dados, vazia = !movs.length, pontos = useMemo(() => (vazia ? [] : historico && evolucao(contas, historico, hoje())), [historico, contas, vazia]);
   return { ...busca, contas, historico, pontos };
 }

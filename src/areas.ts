@@ -1,5 +1,8 @@
 import type { NomeDoIcone } from "./ui.tsx";
 
+/** A página de um ativo. Os títulos do Tesouro têm barras no código, que ficam como estão: ao recarregar, a Cloudflare trocaria %2F por elas. */
+export const doAtivo = (codigo: string) => `/mercado/ativo/${encodeURIComponent(codigo).replaceAll("%2F", "/")}`;
+
 /** Sem `para`, a função ainda não abriu. */
 export type Funcao = [nome: string, icone: NomeDoIcone, linha: string, para?: string];
 export type Area = { para: string; nome: string; icone: NomeDoIcone; frase: string; grupos: [titulo: string, funcoes: Funcao[]][] };
@@ -27,15 +30,15 @@ export const AREAS: Area[] = [
     para: "/mercado", nome: "Mercado", icone: "mercado", frase: "Cotações, indicadores e notícias em um lugar só.",
     grupos: [
       ["Para acompanhar", [
-        ["Cotações", "velas", "Ações, FIIs, ETFs e criptomoedas."],
-        ["Mapa de calor", "mapa", "O que mais subiu e caiu."],
-        ["Indicadores econômicos", "banco", "Selic, CDI, IPCA e dólar."],
+        ["Cotações", "velas", "Ações, FIIs, ETFs e criptomoedas.", "/mercado/cotacoes"],
+        ["Mapa de calor", "mapa", "O que mais subiu e caiu.", "/mercado/mapa"],
+        ["Indicadores econômicos", "banco", "Selic, CDI, IPCA e dólar.", "/mercado/indicadores"],
         ["Notícias", "jornal", "Economia e mercado financeiro."],
       ]],
       ["Para pesquisar", [
-        ["Análise de ativos", "lupa", "Indicadores e histórico."],
-        ["Comparador", "balanca", "Investimentos lado a lado."],
-        ["Favoritos", "estrela", "Os ativos que interessam a você."],
+        ["Análise de ativos", "lupa", "Indicadores e histórico.", "/mercado/ativo"],
+        ["Comparador", "balanca", "Investimentos lado a lado.", "/mercado/comparar"],
+        ["Favoritos", "estrela", "Os ativos que interessam a você.", "/mercado/cotacoes?tipo=favoritos"],
         ["Alertas de preço", "sino", "Aviso no valor que você quer."],
       ]],
     ],

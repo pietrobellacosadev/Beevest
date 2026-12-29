@@ -2,17 +2,24 @@ import { Button, Dialog, Glass, Menu } from "glisse";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { useEffect, useState } from "react";
-import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router";
 import { ABAS, Abas } from "./Abas.tsx";
+import { Analise } from "./Analise.tsx";
 import { comoInstalar, instalar, jaInstalado, useConvite } from "./aplicativo.ts";
 import { Area } from "./Area.tsx";
 import { AREAS } from "./areas.ts";
+import { Ativo } from "./Ativo.tsx";
 import { Carteira } from "./Carteira.tsx";
 import { Carteiras } from "./Carteiras.tsx";
+import { Comparar } from "./Comparar.tsx";
 import { Conta, Retrato } from "./Conta.tsx";
-import { useConta } from "./conta.ts";
-import { Inicio } from "./Inicio.tsx";
+import { abreConta, useConta } from "./conta.ts";
+import { Cotacoes } from "./Cotacoes.tsx";
+import { Indicadores } from "./Indicadores.tsx";
+import { Inicio, TelaVazia } from "./Inicio.tsx";
 import { Logo } from "./Logo.tsx";
+import { Mapa } from "./Mapa.tsx";
+import { Espera } from "./Pagina.tsx";
 import { trocaPrivado, trocaTema, useEscuro, usePrivado } from "./preferencias.ts";
 import { Replay } from "./Replay.tsx";
 import { Resultados } from "./Resultados.tsx";
@@ -26,7 +33,7 @@ const TELA = {
 };
 const ordem = (tela: string) => { const i = ABAS.findIndex((a) => a.para === tela); const area = ABAS.findIndex((a) => a.para !== "/" && tela.startsWith(`${a.para}/`)); return i >= 0 ? i : area > 0 ? area + 0.5 : ABAS.length; }; // cada página fica logo depois da aba da área dela, e a conta, no fim
 
-const TITULOS: Record<string, string> = { "/conta": "Minha conta", "/carteira/resultados": "Resultados", "/carteira/replay": "Replay" };
+const TITULOS: Record<string, string> = { "/conta": "Minha conta", "/carteira/resultados": "Resultados", "/carteira/replay": "Replay", "/mercado/cotacoes": "Cotações", "/mercado/mapa": "Mapa de calor", "/mercado/indicadores": "Indicadores econômicos", "/mercado/ativo": "Análise de ativos", "/mercado/comparar": "Comparador" };
 
 export function Site() {
   const endereco = useLocation(), { pathname } = endereco;
@@ -58,12 +65,31 @@ export function Site() {
             <Route path="/carteira/replay" element={<Replay />} />
             <Route path="/carteira/:id" element={<Carteira />} />
             {AREAS.filter((a) => a.para !== "/carteira").map((a) => <Route key={a.para} path={a.para} element={<Area {...a} />} />)}
+            <Route element={<SoComConta />}>
+              <Route path="/mercado/cotacoes" element={<Cotacoes />} />
+              <Route path="/mercado/mapa" element={<Mapa />} />
+              <Route path="/mercado/indicadores" element={<Indicadores />} />
+              <Route path="/mercado/ativo" element={<Analise />} />
+              <Route path="/mercado/ativo/*" element={<Ativo />} />
+              <Route path="/mercado/comparar" element={<Comparar />} />
+            </Route>
             <Route path="/conta" element={<Conta />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </m.main>
       </AnimatePresence>
     </div>
+  );
+}
+
+/** As páginas que precisam de dados pedem para entrar antes. */
+function SoComConta() {
+  const conta = useConta(), { pathname } = useLocation();
+  if (conta && typeof conta === "object") return <Outlet />;
+  return (
+    <TelaVazia titulo={TITULOS[pathname] ?? "Beevest"}>
+      {conta === null ? <p><Link to="/conta" className="font-semibold underline underline-offset-4">Entre na sua conta</Link> para abrir esta página.</p> : <Espera erro={conta === "falhou" ? "Não deu para abrir. Confira a internet." : ""} refaz={abreConta} />}
+    </TelaVazia>
   );
 }
 

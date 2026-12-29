@@ -100,7 +100,7 @@ export function Movimento({ carteira, ativos, inicial, fecha }: { carteira: Cart
 }
 
 /** Procura em todos os ativos ou, com `so`, escolhe entre os que a carteira já teve. */
-function EscolheAtivo({ so, ativo, aoMudar }: { so?: Ativo[]; ativo?: Ativo; aoMudar: (ativo?: Ativo) => void }) {
+export function EscolheAtivo({ nome = "Ativo", so, ativo, aoMudar }: { nome?: string; so?: Ativo[]; ativo?: Ativo; aoMudar: (ativo?: Ativo) => void }) {
   const [texto, setTexto] = useState(ativo ? rotulo(ativo) : "");
   const [achados, setAchados] = useState<Ativo[]>([]);
   const [de, setDe] = useState(""); // para qual texto a lista veio
@@ -125,9 +125,9 @@ function EscolheAtivo({ so, ativo, aoMudar }: { so?: Ativo[]; ativo?: Ativo; aoM
     if (pronta) document.getElementById(campo.getAttribute("aria-controls") ?? "")?.querySelector<HTMLElement>("[role=option]")?.click();
   };
   return (
-    <label className="busca col-span-2 grid gap-1 font-semibold">Ativo
+    <label className="busca col-span-2 grid gap-1 font-semibold">{nome}
       <Combobox
-        aria-label="Ativo" size="lg" onKeyDown={aoTeclar} placeholder={so ? "Escolha um da carteira" : "PETR4, HGLG11, Bitcoin, Tesouro…"} empty={so ? "Esta carteira ainda não tem ativos." : vazio}
+        aria-label={nome} size="lg" onKeyDown={aoTeclar} placeholder={so ? "Escolha um da carteira" : "PETR4, HGLG11, Bitcoin, Tesouro…"} empty={so ? "Esta carteira ainda não tem ativos." : vazio}
         items={itens.map((a) => ({ value: a.codigo, label: rotulo(a) }))} value={ativo?.codigo ?? null} filter={so ? undefined : () => true}
         inputValue={texto} onInputValueChange={(t) => { andou.current = false; setTexto(t); }} onValueChange={(c) => aoMudar(itens.find((a) => a.codigo === c))}
       />

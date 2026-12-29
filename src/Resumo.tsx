@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from "react";
 import { Link } from "react-router";
 import { avalia, diaBr } from "../motor/carteira.ts";
-import { pontosDe } from "../motor/evolucao.ts";
+import { noPregao } from "../motor/evolucao.ts";
+import { doAtivo } from "./areas.ts";
 import { useEvolucao } from "./busca.ts";
 import type { Dados } from "./carteiras.ts";
 import { type Cores, dica, Grafico, noTempo, quadro } from "./Grafico.tsx";
@@ -20,13 +21,9 @@ export function Resumo({ carteiras, ativos }: Dados) {
   const contas = reais.map((k) => avalia(k.movimentacoes, ativos)), itens = contas.flatMap((k) => k.itens), total = contas.reduce((s, k) => s + k.total, 0);
   const classes = [...Map.groupBy([...itens.map((i) => ({ tipo: i.ativo.tipo, valor: i.valor })), { tipo: "caixa", valor: contas.reduce((s, k) => s + k.caixa, 0) }], (i) => i.tipo)]
     .map(([tipo, lista]) => ({ tipo, valor: lista.reduce((s, i) => s + i.valor, 0) })).filter((c) => c.valor > 0.005).sort((a, b) => b.valor - a.valor);
-  const posicoes = [...Map.groupBy(itens, (i) => i.codigo)].map(([codigo, l]) => ({ codigo, ativo: l[0].ativo, quantidade: l.reduce((s, i) => s + i.quantidade, 0) }));
-  // Só entra quem teve pregão no último dia da bolsa que há na carteira: um ativo parado não "variou hoje".
-  const ultimo = posicoes.reduce((d, p) => (p.ativo.data > d ? p.ativo.data : d), "");
-  const mexeu = historico ? posicoes.flatMap(({ codigo, ativo, quantidade }) => {
-    const [antes, agora] = pontosDe(historico.series[codigo]).slice(-2);
-    return agora && agora[0] === ultimo ? [{ codigo, nome: ativo.tipo === "tesouro" ? ativo.nome : codigo, muda: agora[1] / antes[1] - 1, lucro: quantidade * (agora[1] - antes[1]) }] : [];
-  }).sort((a, b) => Math.abs(b.lucro) - Math.abs(a.lucro)) : [];
+  // O último pregão da bolsa. As criptomoedas têm preço até no domingo: só mandam no dia quando estão sozinhas.
+  const daBolsa = itens.filter((i) => i.ativo.tipo !== "cripto"), ultimo = (daBolsa.length ? daBolsa : itens).reduce((d, i) => (i.ativo.data > d ? i.ativo.data : d), "");
+  const mexeu = historico ? noPregao(reais.map((k) => k.movimentacoes), historico, ultimo) : [];
   return (
     <div className="painel-geral">
       <h2 className="sr-only">Visão geral</h2>
@@ -37,7 +34,7 @@ export function Resumo({ carteiras, ativos }: Dados) {
         <ul className="mt-3 grid gap-3">
           {classes.map((c) => (
             <li key={c.tipo}>
-              <div className="flex justify-between gap-3 leading-snug"><span className="font-semibold">{CLASSES[c.tipo]}</span><span className="shrink-0"><Dinheiro curto valor={c.valor} /> <b className="inline-block w-12 text-right tabular-nums">{Math.round((c.valor / total) * 100)}%</b></span></div>
+              <div className="flex flex-wrap justify-between gap-x-3 leading-snug"><span className="font-semibold">{CLASSES[c.tipo]}</span><span className="ml-auto shrink-0"><Dinheiro curto valor={c.valor} /> <b className="inline-block w-12 text-right tabular-nums">{Math.round((c.valor / total) * 100)}%</b></span></div>
               <div aria-hidden className="mt-1 h-2 rounded-full bg-linha"><div className="h-full rounded-full bg-ambar" style={{ width: `${(c.valor / total) * 100}%` }} /></div>
             </li>
           ))}
@@ -47,8 +44,9 @@ export function Resumo({ carteiras, ativos }: Dados) {
         {!historico ? <Espera erro={erro} refaz={refaz} /> : !mexeu.length ? <p className="mt-3 text-suave">Ainda não há dois dias de preço para comparar.</p> : <>
           <p className="mt-1">No dia: <Resultado lucro={mexeu.reduce((s, m) => s + m.lucro, 0)} className="font-bold" /></p>
           <ul className="mt-2 divide-y divide-linha">
-            {mexeu.slice(0, 5).map((m) => <li key={m.codigo} className="flex justify-between gap-3 py-2 leading-snug"><Link to="/carteira/resultados" className="min-w-0 truncate font-semibold">{m.nome}</Link><span className="shrink-0"><span className="text-suave">{porcento(m.muda, 2)}</span> <Resultado lucro={m.lucro} /></span></li>)}
+            {mexeu.slice(0, 5).map((m) => <li key={m.codigo} className="flex justify-between gap-3 py-2 leading-snug"><Link to={doAtivo(m.codigo)} className="min-w-0 truncate font-semibold">{ativos[m.codigo].tipo === "tesouro" ? ativos[m.codigo].nome : m.codigo}</Link><span className="shrink-0"><span className="text-suave">{porcento(m.muda, 2)}</span> <Resultado lucro={m.lucro} /></span></li>)}
           </ul>
+          <p className="mt-auto pt-3 text-[0.9375rem] leading-snug text-suave">Só os preços, sem os proventos.</p>
         </>}
       </Painel>
     </div>

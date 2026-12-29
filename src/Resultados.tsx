@@ -13,18 +13,22 @@ import { Dinheiro, Icone, porcento, Resultado, useReais } from "./ui.tsx";
 
 export const PERIODOS = [["1", "1 mês"], ["6", "6 meses"], ["12", "1 ano"], ["60", "5 anos"], ["0", "Tudo"]] as const;
 export type Periodo = (typeof PERIODOS)[number][0];
+/** O dia em que o período começa. Em "Tudo", vazio, que vem antes de qualquer data. */
+export const desdeQuando = (meses: number) => (meses ? somaMeses(hoje(), -meses) : "");
 /** Os pontos do período e a cota de antes dele, de onde a rentabilidade parte. */
 export function corta(pontos: Ponto[], meses: number) {
-  const desde = meses ? somaMeses(hoje(), -meses) : "", i = Math.max(0, pontos.findLastIndex((p) => p.data <= desde));
+  const desde = desdeQuando(meses), i = Math.max(0, pontos.findLastIndex((p) => p.data <= desde));
   return { pontos: pontos.slice(i), base: i ? pontos[i].cota : 1 };
 }
 
 /** As páginas de resultado somam as carteiras de verdade ou mostram uma só. A escolha fica no endereço. */
 export function useEscolha({ carteiras }: Dados) {
-  const [busca, setBusca] = useSearchParams(), qual = busca.get("carteira") ?? "";
+  const [busca, setBusca] = useSearchParams(), pedida = busca.get("carteira") ?? "", comMovs = carteiras.filter((k) => k.movimentacoes.length);
+  // Quem só tem movimentações na virtual vê ela, e não uma soma vazia das de verdade.
+  const qual = !pedida && comMovs.every((k) => k.simulada) ? String(comMovs[0]?.id ?? "") : pedida;
   const escolhidas = useMemo(() => { const uma = carteiras.filter((k) => String(k.id) === qual); return uma.length ? uma : carteiras.filter((k) => !k.simulada); }, [carteiras, qual]);
   const seletor = carteiras.length > 1 && (
-    <Select aria-label="Carteira" size="lg" className="seletor" value={escolhidas.length === 1 && qual ? qual : ""} onValueChange={(v) => setBusca(v ? { carteira: v } : {}, { replace: true })}
+    <Select aria-label="Carteira" size="lg" className="seletor" value={carteiras.some((k) => String(k.id) === qual) ? qual : ""} onValueChange={(v) => setBusca(v ? { carteira: v } : {}, { replace: true })}
       items={[{ value: "", label: "Todas as de verdade" }, ...carteiras.map((k) => ({ value: String(k.id), label: k.nome + (k.simulada ? " (virtual)" : "") }))]} />
   );
   return { escolhidas, seletor };
@@ -41,7 +45,7 @@ function Dentro(dados: Dados) {
   return (
     <Pagina titulo="Resultados" area="/carteira" topo={<div className="mt-4 flex flex-wrap items-center gap-3">{seletor}<Fichas nome="Período" valor={periodo} opcoes={PERIODOS} aoMudar={setPeriodo} /></div>}>
       {!pontos?.length || !historico ? <section className="painel xl:col-span-3">{pontos ? <p>Esta carteira ainda não tem movimentações.</p> : <Espera erro={erro} refaz={refaz} />}</section> : <>
-        {escolhidas.map((k) => [k, faltaRegistrar(k.movimentacoes, historico.eventos, hoje())] as const).filter(([, faltam]) => faltam.length).map(([k, faltam]) => (
+        {escolhidas.map((k) => [k, faltaRegistrar(k.movimentacoes, historico)] as const).filter(([, faltam]) => faltam.length).map(([k, faltam]) => (
           <section key={k.id} className="painel xl:col-span-3">
             <p className="leading-snug"><Icone nome="alerta" className="mr-2 inline size-5 align-[-0.2em] text-destaque" />A bolsa mudou a quantidade de {[...new Set(faltam.map((e) => e.codigo))].join(", ")} e falta registrar isso em <Link to={`/carteira/${k.id}`} className="font-semibold text-destaque underline underline-offset-4">{k.nome}</Link>. Até lá, os resultados ficam errados.</p>
           </section>
