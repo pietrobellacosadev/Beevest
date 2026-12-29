@@ -67,6 +67,8 @@ test("excluir apaga a conta em todos os aparelhos", async ({ page, browser }) =>
   await expect(page.getByRole("main")).toContainText(email);
   await excluir(page);
   await expect(page.getByRole("alert")).toContainText("Sua conta foi excluída");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
   await outro.reload();
   await expect(outro.getByRole("link", { name: "Entrar com o Google" })).toBeVisible();
   await outro.context().close();
@@ -93,6 +95,9 @@ test("cria a conta com um código no e-mail, que vale uma vez e só neste navega
   await page.getByLabel("Código").fill(errado);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Código errado");
+  await expect(page.getByLabel("Código")).toBeFocused();
+  await expect(page.getByLabel("Código")).toHaveValue("");
+  await page.reload(); // o celular pode recarregar a página enquanto a pessoa busca o código
 
   const outro = await browser.newContext();
   expect((await outro.request.post("/api/entrar", { data: { codigo } })).status(), "o código sozinho não serve em outro navegador").toBe(400);
@@ -100,7 +105,7 @@ test("cria a conta com um código no e-mail, que vale uma vez e só neste navega
 
   const pedido = (await context.cookies()).find((b) => b.name === "__Host-pedido")!;
   expect(pedido).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
-  await page.getByLabel("Código").fill(codigo);
+  await page.getByLabel("Código").fill(` ${codigo.slice(0, 3)} ${codigo.slice(3)} `); // colado com espaços
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("main")).toContainText(email);
   expect((await context.cookies()).map((b) => b.name)).toEqual(["__Host-sessao"]);
@@ -148,6 +153,35 @@ test("e-mail que o Google não garante não abre uma conta que já existe", asyn
   await expect(page.getByRole("alert")).toContainText("Já existe uma conta com esse e-mail");
   await entra(page, novoEmail(), "Zoé", "E-mail não confirmado");
   await expect(page.getByRole("alert")).toContainText("Não deu para confirmar");
+});
+
+test("uma aba antiga não diz que excluiu nem apaga a conta de outra pessoa", async ({ page, context }) => {
+  const [ana, bia] = [novoEmail(), novoEmail()], antiga = await context.newPage();
+  await entraPorEmail(page, ana);
+  await antiga.goto("/conta");
+  await expect(antiga.getByRole("main")).toContainText(ana);
+  await page.getByRole("button", { name: "Sair deste aparelho" }).click();
+  await excluir(antiga);
+  await expect(antiga.getByRole("alert")).toContainText("Nada foi apagado");
+  await expect(antiga.getByRole("dialog")).toBeHidden();
+  await entraPorEmail(page, bia);
+  await excluir(antiga);
+  await expect(antiga.getByRole("alert")).toContainText("Nada foi apagado");
+  await page.reload();
+  await expect(page.getByRole("main")).toContainText(bia);
+});
+
+test("quem prova o e-mail pelo código solta o Google e os acessos de quem criou a conta antes", async ({ page, browser }) => {
+  const email = novoEmail(), antigo = await (await browser.newContext()).newPage();
+  await entra(antigo, email, "Dono Antigo");
+  await expect(antigo.getByRole("main")).toContainText("Dono Antigo");
+  await entraPorEmail(page, email);
+  await expect(page.getByRole("main")).not.toContainText("Dono Antigo");
+  await antigo.reload();
+  await expect(antigo.getByRole("link", { name: "Entrar com o Google" })).toBeVisible();
+  await entra(antigo, email, "Dono Antigo");
+  await expect(antigo.getByRole("alert")).toContainText("Já existe uma conta com esse e-mail");
+  await antigo.context().close();
 });
 
 test("outro site não consegue sair nem excluir em nome da pessoa", async ({ page }) => {
