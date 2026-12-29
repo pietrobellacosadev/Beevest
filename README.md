@@ -15,8 +15,8 @@ Plataforma de inteligência financeira e gestão de investimentos, com tema de a
 - [x] Coleta de dados do mercado: B3, Banco Central, Tesouro Direto, Binance e CVM
 - [x] Carteiras e movimentações: várias carteiras, carteira virtual, compras, vendas, aportes, resgates e desdobramentos
 - [x] Dashboard, rentabilidade, histórico patrimonial e replay
-- [ ] Mercado, indicadores, mapa de calor e favoritos
-- [ ] Análise e comparador de ativos
+- [x] Mercado, indicadores, mapa de calor e favoritos
+- [x] Análise e comparador de ativos
 - [ ] Renda fixa, dividendos e calendário
 - [ ] Simuladores e score da carteira
 - [ ] Notícias e alertas de preço
@@ -60,6 +60,8 @@ npm run coleta -- --so=b3,indices    # só algumas fontes
 | `balancos` | Receita, lucro, patrimônio e quantidade de ações, dos balanços entregues à CVM |
 | `proventos` | Dividendos, JCP e rendimentos de FIIs, por papel, e os desdobramentos, grupamentos e bonificações, da B3 |
 
+No fim de cada coleta, `coleta/variacoes.sql` calcula quanto cada ativo mudou no dia, na semana (7 dias), no mês (30 dias) e em 12 meses, já descontados os desdobramentos. É o que as cotações e o mapa de calor mostram. A B3 não lista os desdobramentos de BDRs, ETFs e outros fundos: quando o preço deles salta como em um, o período fica sem variação. Em um banco coletado antes desta versão, rode `npm run coleta` uma vez para preencher as variações.
+
 O que saber antes de usar os números:
 
 - O preço da bolsa é o de fechamento, **sem ajuste** por dividendos, desdobramentos e grupamentos.
@@ -83,10 +85,22 @@ O banco guarda só as movimentações. O resto sai delas, em `motor/carteira.ts`
 A evolução sai de `motor/evolucao.ts`, um ponto por dia útil:
 
 - **Rentabilidade**: é a de uma cota, como a de um fundo. Ela só muda com os preços e os proventos; aportes e resgates não mexem nela.
-- **Proventos**: valem para quem tinha o papel no fim da data com e entram na rentabilidade no pregão seguinte, quando o preço cai. São valores antes do imposto. Os de BDRs, ETFs e fundos que não estão na lista da B3 não aparecem.
+- **Proventos**: valem para quem tinha o papel no fim da data com e entram na rentabilidade no pregão seguinte, quando o preço cai, mesmo que ele seja só no ano que vem. São valores antes do imposto. Os de BDRs, ETFs e fundos que não estão na lista da B3 não aparecem.
 - **Comparação**: CDI dia a dia, IPCA repartido pelos dias do mês e Ibovespa pelo fechamento, todos a partir do mesmo dia.
 
 Uma mudança que deixasse a carteira vendendo o que não tinha, ou resgatando mais do que havia, é recusada.
+
+### Como os indicadores são calculados
+
+Saem de `motor/indicadores.ts`, com o preço do último fechamento e o último balanço entregue à CVM:
+
+- **Doze meses**: no meio do ano, o lucro e a receita são os do ano até agora, mais os do ano passado inteiro, menos os do mesmo trecho dele.
+- **P/L, P/VP, lucro por ação e valor patrimonial**: usam o total de ações fora da tesouraria, já com os desdobramentos feitos depois do balanço. Nas units, contam quantas ações há em cada uma; unit que o Beevest não conhece fica sem esses números.
+- **Dividend yield**: os proventos dos últimos 12 meses sobre o preço atual, antes do imposto.
+- **FIIs**: o valor patrimonial vem do informe mensal à CVM.
+- **Comparador**: considera os proventos reinvestidos no próprio papel, a partir do primeiro dia em que todos os escolhidos já tinham preço.
+
+O que não dá para calcular não aparece: nenhum número é estimado.
 
 ### Entrar com o Google
 

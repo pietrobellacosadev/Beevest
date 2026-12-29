@@ -12,7 +12,8 @@ export async function entra(page: Page, email: string, nome = "Zoé Araújo", bo
   await page.getByRole("button", { name: botao }).click();
 }
 
-export const comConta = async (page: Page, email = novoEmail()) => { await entra(page, email); await expect(page.getByRole("button", { name: "Sair deste aparelho" })).toBeVisible(); return email; };
+/** Os preços de mercado.sql param em 28/12/2026, e a tela se comporta como no dia seguinte. Só a data muda: o relógio do Playwright trava as animações do Motion. */
+export const comConta = async (page: Page, email = novoEmail()) => { await page.addInitScript((falta) => { const agora = Date.now; Date.now = () => agora() + falta; window.Date = new Proxy(Date, { construct: (D, a) => (a.length ? Reflect.construct(D, a) : new D(Date.now())) }); }, Date.parse("2026-12-29T15:00:00Z") - Date.now()); await entra(page, email); await expect(page.getByRole("button", { name: "Sair deste aparelho" })).toBeVisible(); return email; };
 export const janela = (page: Page) => page.getByRole("dialog").filter({ visible: true });
 export const compra = { tipo: "compra", codigo: "PETR4", data: "2025-03-14", quantidade: 100, valor: 30, taxas: 0 };
 type Mov = Omit<typeof compra, "codigo"> & { codigo: string | null };

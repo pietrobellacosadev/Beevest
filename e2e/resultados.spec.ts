@@ -18,11 +18,11 @@ test("os resultados contam preços, vendas e proventos, e comparam com os índic
   await expect(origem).toContainText(/Resultado▲ lucro de R\$\s1\.100,00/);
   await page.getByText("Tudo", { exact: true }).click();
   const rent = painel(page, "Rentabilidade");
-  // 31/30 do preço × 32/31 do JCP × 31,50/31 do dividendo × 40/31 do preço.
-  await expect(rent.getByRole("img")).toHaveAccessibleName(/de 14\/03\/2025 a .*Sua carteira \+39,9%, CDI \+2,0%, Ibovespa \+25,0%, IPCA \+1,0%/);
+  // 31/30 do preço × (40 + 1 de JCP + 0,50 de dividendo) ÷ 31: os dois entram no pregão seguinte ao da data com, o de 28/12.
+  await expect(rent.getByRole("img")).toHaveAccessibleName(/de 14\/03\/2025 a .*Sua carteira \+38,3%, CDI \+2,0%, Ibovespa \+25,0%, IPCA \+1,0%/);
   await expect(rent.locator("canvas")).toBeVisible();
   await rent.getByText("Ver em tabela").click();
-  await expect(rent.getByRole("table")).toContainText("+39,9%");
+  await expect(rent.getByRole("table")).toContainText("+38,3%");
   await expect(painel(page, "Histórico patrimonial").getByRole("img")).toHaveAccessibleName(/de R\$\s3\.000,00 em 14\/03\/2025 a R\$\s4\.000,00/);
   await expect(painel(page, "Mês a mês").getByRole("row", { name: /^2025/ })).toBeVisible();
 });
@@ -37,8 +37,22 @@ test("os resultados somam as carteiras de verdade ou mostram uma só", async ({ 
   await expect(total).toHaveAccessibleName(/a R\$\s5\.600,00/);
   await page.getByRole("combobox", { name: "Carteira" }).selectOption("Outra");
   await expect(total).toHaveAccessibleName(/a R\$\s1\.600,00/);
-  await page.goto(`/carteira/resultados?carteira=${ideias}`);
+  await page.getByRole("combobox", { name: "Carteira" }).selectOption("Ideias (virtual)");
+  await expect(page).toHaveURL(`/carteira/resultados?carteira=${ideias}`);
   await expect(total).toHaveAccessibleName(/a R\$\s280\.000,00/);
+});
+
+test("quem só tem a carteira virtual vê os resultados dela, e uma vazia diz que está vazia", async ({ page }) => {
+  await comConta(page);
+  await cria(page, "Ideias", [{}], true);
+  await page.goto("/carteira/resultados");
+  await expect(painel(page, "Histórico patrimonial").getByRole("img")).toHaveAccessibleName(/a R\$\s4\.000,00/);
+  const vazia = await cria(page, "Nova");
+  for (const tela of ["resultados", "replay"]) {
+    await page.goto(`/carteira/${tela}?carteira=${vazia}`);
+    await expect(page.getByRole("main")).toContainText("Esta carteira ainda não tem movimentações.");
+    await expect(page.getByRole("combobox", { name: "Carteira" })).toBeVisible();
+  }
 });
 
 test("o replay mostra a carteira em outra data", async ({ page }) => {
@@ -49,6 +63,10 @@ test("o replay mostra a carteira em outra data", async ({ page }) => {
   await expect(flor).toContainText(/R\$\s5\.600,00/);
   await page.getByLabel("Ir para a data").fill("2025-03-17");
   await expect(flor).toContainText(/17\/03\/2025.*R\$\s3\.100,00/);
+  // Digitada, a data passa por anos como 0002 antes de ficar pronta.
+  await page.getByLabel("Ir para a data").evaluate((e: HTMLInputElement) => { for (const v of ["0002-03-14", "2025-03-14"]) { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(e, v); e.dispatchEvent(new Event("input", { bubbles: true })); } });
+  await expect(flor).toContainText("14/03/2025");
+  await page.getByLabel("Ir para a data").fill("2025-03-17");
   await expect(page.getByRole("listitem").filter({ hasText: "HGLG11" })).toContainText("fora da carteira nesse dia");
   await page.getByRole("slider", { name: "Dia" }).press("Home");
   await expect(flor).toContainText(/14\/03\/2025.*R\$\s3\.000,00/);
@@ -114,10 +132,13 @@ test("sem movimentação ou sem internet, as páginas dizem o que fazer", async 
   await expect(painel(page, "Rentabilidade").getByRole("img")).toBeVisible();
 });
 
-test("o histórico do mercado é público e só traz o que se pede", async ({ request }) => {
-  const r = await request.get("/api/mercado/historico?codigos=PETR4|BBAS3|NAOEXISTE&desde=2025");
-  expect(r.headers()["cache-control"]).toContain("public");
-  expect(await r.json()).toMatchObject({ series: { PETR4: { 2026: { "12-28": 40 } } }, eventos: [] });
+test("o histórico do mercado traz só o que se pede, com o ano inteiro", async ({ page }) => {
+  await comConta(page);
+  const { request } = page, r = await request.get("/api/mercado/historico?codigos=PETR4|BBAS3|NAOEXISTE&desde=2025"), dados = await r.json();
+  expect(r.headers()["cache-control"]).toContain("private");
+  expect(dados).toMatchObject({ series: { PETR4: { 2026: { "12-28": 40 } } }, eventos: [] });
+  expect(dados.proventos.map((p: { com: string }) => p.com).sort()).toEqual(["2025-03-13", "2025-03-17", "2026-12-21"]);
+  expect((await (await request.get("/api/mercado/historico?codigos=BBAS3&desde=2024")).json()).eventos).toHaveLength(1);
   expect(await (await request.get("/api/mercado/historico")).json()).toEqual({ series: {}, proventos: [], eventos: [] });
   expect((await (await request.get("/api/mercado/ativos?busca=petr")).json())[0].codigo).toBe("PETR4");
 });
