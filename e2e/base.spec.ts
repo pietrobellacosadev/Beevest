@@ -51,7 +51,7 @@ for (const [sistema, outro, opcao] of [["dark", "light", "Modo claro"], ["light"
     await expect(html).toHaveAttribute("data-theme", outro);
   });
 
-for (const para of ["/", "/carteira", "/mercado", "/planejar", "/beeai"])
+for (const para of ["/", "/carteira", "/mercado", "/planejar", "/beeai", "/conta"])
   test(`${para} cabe na largura do aparelho`, async ({ page }) => {
     await page.goto(para);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -97,10 +97,10 @@ test("a logo se monta antes do programa e não muda de lugar nem recomeça", asy
   await page.goto("/", { waitUntil: "commit" });
   const logo = page.locator("#app .logo");
   await expect(logo).toBeVisible();
-  const antes = await logo.boundingBox();
   await page.addStyleTag({ content: ".abelha .voo { animation-duration: 60s }" }); // não termina no meio do teste, por mais lenta que esteja a máquina
   const quando = () => logo.locator(".voo").evaluate((e) => e.getAnimations()[0]?.startTime ?? null);
-  await expect.poll(quando).not.toBeNull();
+  await expect.poll(quando).not.toBeNull(); // o estilo já chegou: antes dele, a medida não vale
+  const antes = await logo.boundingBox();
   const inicio = await quando();
   await expect.poll(() => logo.locator(".fundo").evaluate((e) => e.getAnimations().length)).toBe(0); // o programa chega com a montagem pela metade
   libera();
@@ -117,11 +117,12 @@ test("em celular lento a logo também não recomeça quando o programa chega", a
   expect(comeco).toBeLessThanOrEqual(pintou + 50);
 });
 
-test("em janela baixa de notebook, o texto dos favos não sai do desenho", async ({ page }) => {
+for (const para of ["/", "/conta"]) test(`em janela baixa de notebook, o texto dos favos de ${para} não sai do desenho`, async ({ page }) => {
+  await page.route("**/api/conta", (rota) => rota.abort()); // sem a conta, o recado aparece na flor
   for (const [width, height] of [[1366, 641], [1280, 585], [1024, 768], [320, 640]]) {
     await page.setViewportSize({ width, height });
-    await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.goto(para);
+    await expect(para === "/" ? page.getByRole("heading", { level: 1 }) : page.getByRole("alert")).toBeVisible();
     // Confere cada linha de texto de ponta a ponta, em cima e embaixo: o entalhe do favo corta o meio dela.
     const fora = await page.locator(".favo:not(.vazio)").evaluateAll((favos) => favos.flatMap((favo) => {
       const forma = [...favo.querySelectorAll<SVGPathElement>(".forma path")].find((p) => p.checkVisibility())!, m = forma.getScreenCTM()!.inverse();

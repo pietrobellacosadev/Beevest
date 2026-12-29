@@ -13,5 +13,9 @@ export default defineConfig({
     { name: "computador", use: devices["Desktop Chrome"] },
     { name: "celular", use: devices["Pixel 7"] },
   ],
-  webServer: { command: "npm run build && npm run preview", url: "http://localhost:4177", reuseExistingServer: false, timeout: 120_000 },
+  webServer: [
+    { command: "node e2e/google-falso.ts", url: "http://localhost:4179", reuseExistingServer: false },
+    // CLOUDFLARE_ENV escolhe o banco e as credenciais dos testes: os de verdade não entram aqui.
+    { command: "npm run banco -- --env e2e && npm run build && npm run preview", env: { CLOUDFLARE_ENV: "e2e", CI: "1" }, url: "http://localhost:4177", reuseExistingServer: false, timeout: 120_000 },
+  ],
 });
