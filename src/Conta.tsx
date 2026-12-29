@@ -1,5 +1,5 @@
 import { Button, Dialog, Spinner } from "glisse";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Lista, Selo } from "./Area.tsx";
 import { abreConta, type Conta as Dados, excluiConta, sair, useConta } from "./conta.ts";
@@ -9,6 +9,16 @@ import { Icone } from "./ui.tsx";
 
 export function Conta() {
   const conta = useConta();
+  const dentro = typeof conta === "object" ? !!conta : undefined, antes = useRef(dentro);
+  // Entrar, sair e excluir trocam a tela sem mudar de página: volta ao topo, com o foco no título para o leitor de tela anunciar.
+  useLayoutEffect(() => {
+    if (dentro === undefined) return;
+    if (antes.current !== undefined && antes.current !== dentro) {
+      scrollTo(0, 0);
+      document.querySelector("h1")?.focus({ preventScroll: true });
+    }
+    antes.current = dentro;
+  }, [dentro]);
   if (conta === "abrindo") return <TelaVazia titulo="Minha conta" className="demora"><p role="status" className="flex items-center justify-center gap-2"><Spinner />Abrindo…</p></TelaVazia>;
   if (conta === "falhou") return (
     <TelaVazia titulo="Minha conta">
@@ -24,7 +34,7 @@ export const Moldura = ({ foto, children, lado }: { foto?: ReactNode; children: 
   <div className="malha area">
     <section className="painel painel-mel md:max-lg:col-span-2">
       {foto ?? <Selo icone="pessoa" className="w-16 lg:w-20 alto:w-32" />}
-      <h1 className="mt-4 lg:mt-auto lg:pt-6 alto:text-6xl">Minha conta</h1>
+      <h1 tabIndex={-1} className="mt-4 outline-none lg:mt-auto lg:pt-6 alto:text-6xl">Minha conta</h1>
       {children}
     </section>
     {lado}
@@ -40,7 +50,7 @@ function Dentro({ nome, email, foto, criadaEm }: Dados) {
     setOcupado(qual);
     setErro("");
     try {
-      await (qual === "sair" ? sair() : excluiConta());
+      await (qual === "sair" ? sair() : excluiConta(email));
       irPara(qual === "sair" ? "/conta" : "/conta?aviso=excluida", { replace: true });
     } catch (e) {
       setErro((e as Error).message);
@@ -50,7 +60,7 @@ function Dentro({ nome, email, foto, criadaEm }: Dados) {
   };
   return (
     <Moldura
-      foto={foto ? <Retrato foto={foto} className="w-16 lg:w-20 alto:w-32" /> : undefined}
+      foto={foto ? <Retrato foto={foto} className="w-16 lg:w-20 alto:w-32"><Selo icone="pessoa" className="w-16 lg:w-20 alto:w-32" /></Retrato> : undefined}
       lado={<>
         <section className="painel">
           <h2>O que guardamos</h2>
@@ -90,8 +100,8 @@ function Dentro({ nome, email, foto, criadaEm }: Dados) {
   );
 }
 
-/** A foto no formato de um favo. Se ela não abrir, fica o desenho de uma pessoa. */
-export function Retrato({ foto, className = "" }: { foto: string; className?: string }) {
+/** A foto no formato de um favo. Se ela não abrir, fica o que vier dentro. */
+export function Retrato({ foto, className, children }: { foto: string; className: string; children: ReactNode }) {
   const [quebrada, setQuebrada] = useState(false);
-  return quebrada ? <Icone nome="pessoa" className={className} /> : <img src={foto} alt="" referrerPolicy="no-referrer" onError={() => setQuebrada(true)} className={`retrato ${className}`} />;
+  return quebrada ? children : <img src={foto} alt="" referrerPolicy="no-referrer" onError={() => setQuebrada(true)} className={`retrato ${className}`} />;
 }

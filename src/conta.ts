@@ -20,10 +20,11 @@ export function abreConta() {
   pede("/api/conta").then((r) => r.json()).then(muda, () => muda("falhou"));
 }
 abreConta();
+addEventListener("pageshow", (e) => { if (e.persisted) abreConta(); }); // o botão Voltar devolve a página como estava antes de entrar
 
 export const useConta = () => useSyncExternalStore((f) => (ouvintes.add(f), () => void ouvintes.delete(f)), () => estado);
 export const sair = () => pede("/api/sair", "POST").then(() => muda(null));
-export const excluiConta = () => pede("/api/conta", "DELETE").then(() => muda(null));
+export const excluiConta = (email: string) => pede("/api/conta", "DELETE", { email }).then(() => muda(null));
 /** Sem o Resend, no computador de quem programa, o código vem na resposta. */
 export const pedeCodigo = (email: string) => pede("/api/codigo", "POST", { email }).then((r) => r.json() as Promise<{ codigo?: string }>);
-export const entraComCodigo = (codigo: string) => pede("/api/entrar", "POST", { codigo }).then(() => pede("/api/conta")).then((r) => r.json()).then(muda);
+export const entraComCodigo = (codigo: string) => pede("/api/entrar", "POST", { codigo }).then(abreConta);

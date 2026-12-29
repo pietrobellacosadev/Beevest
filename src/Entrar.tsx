@@ -1,6 +1,6 @@
 import { Spinner } from "glisse";
-import { type FormEvent, type ReactNode, useState } from "react";
-import { useSearchParams } from "react-router";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Lista } from "./Area.tsx";
 import { Moldura } from "./Conta.tsx";
 import { entraComCodigo, pedeCodigo } from "./conta.ts";
@@ -9,9 +9,9 @@ import { entraComCodigo, pedeCodigo } from "./conta.ts";
 const AVISOS: Record<string, ReactNode> = {
   cancelou: "Você saiu da página do Google antes de terminar. É só tentar de novo.",
   falhou: "Não deu para confirmar sua conta do Google. Tente de novo.",
-  codigo: "Já existe uma conta com esse e-mail. Entre com o código enviado para ele.",
+  codigo: "Já existe uma conta com esse e-mail. Receba um código nele para entrar.",
   desligado: "A entrada com o Google ainda não foi configurada neste site.",
-  excluida: <>Sua conta foi excluída. Se quiser, tire também o Beevest da lista de <a className="font-semibold underline" href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">apps conectados ao Google</a>.</>,
+  excluida: <>Sua conta foi excluída. Se você entrava com o Google, tire também o Beevest da lista de <a className="font-semibold underline" href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">apps conectados</a>.</>,
 };
 
 const BOTAO = "inline-flex min-h-12 items-center justify-center gap-3 rounded-full font-semibold transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-70";
@@ -21,7 +21,12 @@ const CAMPO = "min-h-12 w-full rounded-full border-2 border-noite bg-branco px-5
 export function Entrar() {
   const [enderecos] = useSearchParams();
   const [email, setEmail] = useState("");
-  const [enviado, setEnviado] = useState<{ codigo?: string }>();
+  const [trocando, setTrocando] = useState(false);
+  const campo = useRef<HTMLInputElement>(null);
+  const irPara = useNavigate();
+  // No histórico, e não na memória: o celular pode recarregar a página enquanto a pessoa busca o código no e-mail.
+  const enviado: { email: string; codigo?: string } | null = useLocation().state;
+  const recomeca = () => irPara("/conta", { replace: true });
   const [ocupado, setOcupado] = useState(false);
   const [resposta, setResposta] = useState<string>(); // enquanto a pessoa não faz nada aqui, vale o aviso do endereço
   const recado = resposta ?? AVISOS[enderecos.get("aviso") ?? ""];
@@ -30,12 +35,18 @@ export function Entrar() {
     setResposta("");
     try { await acao(); } catch (e) { setResposta((e as Error).message); }
     setOcupado(false);
+    if (!campo.current) return;
+    campo.current.value = ""; // cheio, ele não aceitaria o código novo por cima
+    campo.current.focus();
   };
-  const envia = () => tenta(async () => setEnviado(await pedeCodigo(email)));
+  const envia = (para: string, depois = "") => tenta(async () => {
+    irPara("/conta", { replace: true, state: { email: para, ...(await pedeCodigo(para)) } });
+    setResposta(depois);
+  });
   const aoEnviar = (e: FormEvent, acao: () => void) => { e.preventDefault(); if (!ocupado) acao(); };
   const confere = (e: FormEvent<HTMLFormElement>) => {
     const codigo = String(new FormData(e.currentTarget).get("codigo"));
-    aoEnviar(e, () => void tenta(() => entraComCodigo(codigo)));
+    aoEnviar(e, () => void tenta(() => entraComCodigo(codigo).then(recomeca)));
   };
   return (
     <Moldura lado={<>
@@ -59,26 +70,26 @@ export function Entrar() {
       {recado && <p role="alert" className="mt-4 rounded-2xl bg-noite px-4 py-3 leading-snug text-branco">{recado}</p>}
       {enviado ? (
         <form key="codigo" onSubmit={confere} className="mt-2">
-          <p className="text-lg leading-snug wrap-anywhere">Enviamos um código de 6 números para <strong>{email}</strong>. Ele vale por 10 minutos.</p>
+          <p className="text-lg leading-snug wrap-anywhere">Enviamos um código de 6 números para <strong>{enviado.email}</strong>. Ele vale por 10 minutos.</p>
           {enviado.codigo && <p className="mt-2 leading-snug">Neste computador, sem o Resend, o código é <strong>{enviado.codigo}</strong>.</p>}
           <label className="mt-4 block font-semibold">Código
-            <input name="codigo" required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} title="Os 6 números do e-mail" className={`${CAMPO} mt-1 text-2xl font-bold tracking-[0.35em]`} />
+            <input ref={campo} name="codigo" required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" onInput={({ currentTarget: c }) => { c.value = c.value.replace(/\D/g, "").slice(0, 6); }} title="Os 6 números do e-mail" className={`${CAMPO} mt-1 text-2xl font-bold tracking-[0.35em]`} />
           </label>
           <button className={`${CHEIO} mt-3 w-full`} aria-busy={ocupado}>{ocupado && <Spinner />}Entrar</button>
           <div className="mt-2 flex flex-wrap justify-between gap-x-4 *:min-h-11 *:font-semibold *:underline *:underline-offset-4">
-            <button type="button" disabled={ocupado} onClick={() => tenta(async () => (setEnviado(await pedeCodigo(email)), setResposta("Enviamos outro código. O anterior não vale mais.")))}>Enviar outro</button>
-            <button type="button" disabled={ocupado} onClick={() => (setEnviado(undefined), setResposta(""))}>Trocar o e-mail</button>
+            <button type="button" disabled={ocupado} onClick={() => envia(enviado.email, "Enviamos outro código. O anterior não vale mais.")}>Enviar outro</button>
+            <button type="button" disabled={ocupado} onClick={() => (setEmail(enviado.email), setTrocando(true), setResposta(""), recomeca())}>Trocar o e-mail</button>
           </div>
         </form>
       ) : (
-        <form key="email" onSubmit={(e) => aoEnviar(e, envia)}>
+        <form key="email" onSubmit={(e) => aoEnviar(e, () => void envia(email))}>
           <p className="mt-2 text-lg leading-snug">Entre ou crie sua conta. Suas carteiras vão ficar guardadas nela.</p>
           <a href="/api/google" className={`${CHEIO} mt-5 w-full`}>
             <span className="grid size-8 place-items-center rounded-full bg-branco"><Google /></span>Entrar com o Google
           </a>
           <p className="my-3 flex items-center gap-3 before:h-px before:flex-1 before:bg-noite/40 after:h-px after:flex-1 after:bg-noite/40">ou</p>
           <label className="block font-semibold">Seu e-mail
-            <input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${CAMPO} mt-1 font-normal`} />
+            <input type="email" required autoFocus={trocando} maxLength={254} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${CAMPO} mt-1 font-normal`} />
           </label>
           <button className={`${BOTAO} mt-3 w-full border-2 border-noite px-6`} aria-busy={ocupado}>{ocupado && <Spinner />}Receber código</button>
         </form>
