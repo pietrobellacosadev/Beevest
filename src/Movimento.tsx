@@ -68,7 +68,7 @@ export function Movimento({ carteira, ativos, inicial, fecha }: { carteira: Cart
       fecha();
     });
   };
-  const campo = { inputMode: "decimal", autoComplete: "off", required: true, className: CAMPO } as const;
+  const campo = { inputMode: "decimal", autoComplete: "off", required: true, className: `${CAMPO} segredo` } as const;
   return (
     <Modal open onOpenChange={(abre) => abre || ocupado || fecha()} title={inicial.id ? "Corrigir movimentação" : "Nova movimentação"} size="lg" className="janela">
       <form onSubmit={envia} className="grid grid-cols-2 gap-4">

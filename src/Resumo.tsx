@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { Link } from "react-router";
-import { avalia, diaBr, nomeDe } from "../motor/carteira.ts";
-import { noPregao } from "../motor/evolucao.ts";
+import { avalia, diaBr, hoje, nomeDe } from "../motor/carteira.ts";
+import { noPregao, soma } from "../motor/evolucao.ts";
 import { doAtivo } from "./areas.ts";
 import { useEvolucao } from "./busca.ts";
 import type { Dados } from "./carteiras.ts";
@@ -22,7 +22,7 @@ export function Resumo({ carteiras, ativos }: Dados) {
   const classes = [...Map.groupBy([...itens.map((i) => ({ tipo: i.ativo.tipo, valor: i.valor })), { tipo: "caixa", valor: contas.reduce((s, k) => s + k.caixa, 0) }], (i) => i.tipo)]
     .map(([tipo, lista]) => ({ tipo, valor: lista.reduce((s, i) => s + i.valor, 0) })).filter((c) => c.valor > 0.005).sort((a, b) => b.valor - a.valor);
   // O último pregão da bolsa. As criptomoedas têm preço em outros dias, e a renda fixa, até hoje: só mandam quando não há nada antes delas nesta ordem.
-  const daBolsa = itens.filter((i) => !/cripto|rendafixa/.test(i.ativo.tipo)), criptos = itens.filter((i) => i.ativo.tipo === "cripto"), ultimo = ([daBolsa, criptos, itens].find((l) => l.length) ?? []).reduce((d, i) => (i.ativo.data > d ? i.ativo.data : d), "");
+  const daBolsa = itens.filter((i) => !/cripto|rendafixa/.test(i.ativo.tipo) && i.ativo.data >= soma(hoje(), -15)), criptos = itens.filter((i) => i.ativo.tipo === "cripto"), ultimo = ([daBolsa, criptos, itens].find((l) => l.length) ?? []).reduce((d, i) => (i.ativo.data > d ? i.ativo.data : d), "");
   const mexeu = historico ? noPregao(reais.map((k) => k.movimentacoes), historico, ultimo) : [];
   return (
     <div className="painel-geral">

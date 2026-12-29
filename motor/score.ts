@@ -4,7 +4,7 @@ export type Parte = { codigo: string; tipo: string; valor: number; giro?: number
 /** De 0 a 1 conforme `v` vai de `de` até `ate`. */
 const faixa = (v: number, de: number, ate: number) => Math.min(1, Math.max(0, (v - de) / (ate - de)));
 /** Os ETFs que seguem uma coisa só, como bitcoin, ouro ou dólar. shortcut: lista feita à mão; um novo conta como ETF comum até entrar aqui. */
-const DE_UMA_SO = /^(ABTC|BBOI|BITC|BITH|COIN|CORN|DIGY|DOLA|DOLB|DOLX|DORO|EBIT|EETH|ETHE|ETHY|GBIT|GBTC|GLDI|GOLD|GOLX|HYPH|NBIT|OROF|OURO|PRAF|QBTC|QETH|QSOL|SLVR|SOLH|XBIT|XETH|XRPH)11$/;
+const DE_UMA_SO = /^(ABTC|BBOI|BITC|BITH|BITI|COIN|CORN|DIGY|DOLA|DOLB|DOLX|DORO|EBIT|EETH|ETHE|ETHY|GBIT|GBTC|GLDI|GLDX|GOLB|GOLD|GOLX|HODL|HYPH|HYPL|NBIT|OROF|OURO|PRAF|QBTC|QETH|QSOL|SLVR|SOLH|XBIT|XETH|XRPH)11$/;
 /** Quantas partes iguais dariam a mesma divisão: nove décimos em um só e o resto em outro valem por 1,2, e não por 2. */
 const efetivos = (pesos: number[]) => 1 / pesos.reduce((s, p) => s + p * p, 0);
 /** Um ETF ou outro fundo já reúne muitos papéis, e o Tesouro e o dinheiro não dependem de uma empresa. */

@@ -162,7 +162,7 @@ function Aplicacao({ carteiras, inicial, de, fecha }: { carteiras: Carteira[]; i
       fecha();
     });
   };
-  const campo = { inputMode: "decimal", autoComplete: "off", required: true, className: CAMPO } as const;
+  const campo = { inputMode: "decimal", autoComplete: "off", required: true, className: `${CAMPO} segredo` } as const;
   return (
     <Modal open onOpenChange={(abre) => abre || ocupado || fecha()} title={inicial ? "Corrigir título" : "Novo título"} size="lg" className="janela">
       <form onSubmit={envia} className="grid grid-cols-2 gap-4">
@@ -205,7 +205,7 @@ function Resgate({ titulo: t, indices, fecha }: { titulo: Meu; indices: Dados["i
       <form onSubmit={envia} className="grid gap-4">
         <label className="grid gap-1 font-semibold">Data<input type="date" required min={t.inicio} max={hoje()} value={dia} onChange={(e) => setDia(e.target.value)} className={CAMPO} /></label>
         <label className="grid gap-1 font-semibold">Quanto caiu na conta<input inputMode="decimal" autoComplete="off" required={!t.fim} value={recebido} onChange={(e) => setTexto(e.target.value)} className={CAMPO} /></label>
-        {privado && !recebido && <button type="button" className="-mt-2 min-h-11 justify-self-start font-semibold underline underline-offset-4" onClick={() => setUsa(true)}>Preencher com o valor calculado</button>}
+        {privado && !recebido && <button type="button" className="-mt-2 min-h-11 justify-self-start font-semibold underline underline-offset-4" onClick={() => { setUsa(true); setTexto(undefined); }}>Preencher com o valor calculado</button>}
         {mantem && <p className="-mt-2 text-[0.9375rem] leading-snug text-suave">Deixe vazio para manter o valor que já está registrado.</p>}
         <p className="-mt-2 text-[0.9375rem] leading-snug text-suave">Pela taxa contratada seriam <Dinheiro valor={bruto} />, menos <Dinheiro valor={bruto - conta.liquido} /> de imposto{conta.aliquota > 0 && ` (${taxa(conta.aliquota, conta.aliquota % 1 ? 1 : 0)} do rendimento${conta.iof > 0.005 ? ", mais o IOF dos primeiros 30 dias" : ""})`}. Confira com o que o banco pagou.</p>
         <p className="leading-snug">{dia === t.inicio ? "Aplicado e resgatado no mesmo dia: o dinheiro não fica parado na carteira." : "O dinheiro fica parado na carteira, pronto para outra compra ou para um resgate."}</p>

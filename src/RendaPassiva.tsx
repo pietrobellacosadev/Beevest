@@ -55,7 +55,7 @@ export function RendaPassiva() {
         <p className="mt-auto pt-3 text-[0.9375rem] leading-snug text-suave">A conta reaplica tudo o que cair até você chegar lá e não desconta imposto{qual === "juros" ? "" : " nem inflação"}. O que os papéis pagaram não garante o que vão pagar.</p>
       </Painel>
       {temMovs && <Painel titulo="O que você já recebe" className="xl:col-span-3" lado={<Link to="/carteira/dividendos" className="inline-flex min-h-11 items-center font-semibold text-destaque underline underline-offset-4">Ver dividendos</Link>}>
-        <p className="mt-1 leading-snug">Nos últimos 12 meses caíram <b><Dinheiro valor={recebeu} /></b>, uma média de <b><Dinheiro valor={recebeu / 12} /></b> por mês.</p>
+        <p className="mt-1 leading-snug">Nos últimos 12 meses caíram <b><Dinheiro valor={recebeu} /></b>, uma média de <b><Dinheiro valor={recebeu / 12} /></b> por mês, sem contar as devoluções de capital.</p>
         {pagam.length > 0 && <>
           <h3 className="mt-5 font-bold">Quanto cada papel seu precisaria, sozinho, para pagar <Dinheiro valor={renda} /> por mês</h3>
           <DeQuinze itens={pagam} className="divide-y divide-linha">{(p) => (

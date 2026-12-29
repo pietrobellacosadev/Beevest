@@ -34,8 +34,8 @@ export function Campo({ nome, valor, ao, dica, patrimonio = 0, children }: { nom
     </div>
   );
 }
-/** Aceita "12,5%" e, quando a pessoa põe um zero no fim de "1.000", entende 10.000, e não 1. */
-const lido = (texto: string) => le(texto.trim().replace(/%$/, "").replace(/^(\d{1,3})\.(\d{4,})$/, "$1$2"));
+/** Aceita "12,5%" e, quando a pessoa põe um zero no fim de "1.000", entende 10.000, e não 1. Uma taxa colada de outro lugar, como 13.6475, tem mais que isso depois do ponto só por ter casas: em milhares o que vem depois termina em zeros. */
+const lido = (texto: string) => le(texto.trim().replace(/%$/, "").replace(/^([1-9]\d{0,2})\.(\d{3}0+)$/, "$1$2"));
 export const ate = (texto: string, maximo: number) => Math.min(maximo, lido(texto) ?? 0);
 export const PASSOU = <p className="text-[0.9375rem] text-suave">A conta vai até 100% ao ano.</p>;
 
