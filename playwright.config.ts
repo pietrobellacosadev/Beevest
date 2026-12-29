@@ -6,7 +6,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? undefined : 5,
+  workers: process.env.CI ? undefined : 3,
   reporter: [["list"], ["html", { open: "never" }]],
   use: { baseURL: "http://localhost:4177", channel: "chrome", locale: "pt-BR", actionTimeout: 5_000, trace: "retain-on-failure" },
   projects: [
@@ -14,7 +14,7 @@ export default defineConfig({
     { name: "celular", use: devices["Pixel 7"] },
   ],
   webServer: [
-    { command: "node e2e/google-falso.ts", url: "http://localhost:4179", reuseExistingServer: false },
+    { command: "node e2e/fora-falso.ts", url: "http://localhost:4179", reuseExistingServer: false },
     // CLOUDFLARE_ENV escolhe o banco e as credenciais dos testes: os de verdade não entram aqui.
     { command: "npm run banco -- --env e2e && npm run build && npm run preview", env: { CLOUDFLARE_ENV: "e2e", CI: "1" }, url: "http://localhost:4177", reuseExistingServer: false, timeout: 120_000 },
   ],

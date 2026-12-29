@@ -2,12 +2,29 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 
 const novoEmail = () => `${randomUUID()}@exemplo.com`;
-async function entra(page: Page, email: string, nome = "Zoé Araújo", botao = "Continuar") {
+async function entra(page: Page, email: string, nome = "Zoé Araújo", botao = "Continuar", numero = "") {
   await page.goto("/conta");
   await page.getByRole("link", { name: "Entrar com o Google" }).click();
   await page.getByLabel("Nome").fill(nome);
   await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Número da conta").fill(numero);
   await page.getByRole("button", { name: botao }).click();
+}
+async function codigoDe(page: Page, email: string) {
+  let carta: { subject: string; html: string } | null = null;
+  await expect.poll(async () => (carta = await (await page.request.get(`http://localhost:4179/emails?para=${encodeURIComponent(email)}`)).json())).not.toBeNull();
+  return /^\d{6}/.exec(carta!.subject)![0];
+}
+async function pedeCodigo(page: Page, email: string) {
+  await page.goto("/conta");
+  await page.getByLabel("Seu e-mail").fill(email);
+  await page.getByRole("button", { name: "Receber código" }).click();
+}
+async function entraPorEmail(page: Page, email: string) {
+  await pedeCodigo(page, email);
+  await page.getByLabel("Código").fill(await codigoDe(page, email));
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sair deste aparelho" })).toBeVisible();
 }
 const excluir = async (page: Page) => {
   await page.getByRole("button", { name: "Excluir a conta" }).click();
@@ -64,16 +81,80 @@ test("quem desiste no Google volta com um aviso e continua fora", async ({ page 
 test("uma volta que não combina com o pedido não entra", async ({ page, context }) => {
   await entra(page, novoEmail(), "Zoé", "Identificação de outro pedido");
   await expect(page.getByRole("alert")).toContainText("Não deu para confirmar");
-  await page.goto("/api/entrar/volta?code=qualquer&state=inventado");
+  await page.goto("/api/google/volta?code=qualquer&state=inventado");
   await expect(page.getByRole("alert")).toContainText("Não deu para confirmar");
   expect(await context.cookies()).toEqual([]);
+});
+
+test("cria a conta com um código no e-mail, que vale uma vez e só neste navegador", async ({ page, browser, context }) => {
+  const email = novoEmail();
+  await pedeCodigo(page, ` ${email.toUpperCase()} `.trim());
+  const codigo = await codigoDe(page, email), errado = codigo === "000000" ? "111111" : "000000";
+  await page.getByLabel("Código").fill(errado);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Código errado");
+
+  const outro = await browser.newContext();
+  expect((await outro.request.post("/api/entrar", { data: { codigo } })).status(), "o código sozinho não serve em outro navegador").toBe(400);
+  await outro.close();
+
+  const pedido = (await context.cookies()).find((b) => b.name === "__Host-pedido")!;
+  expect(pedido).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
+  await page.getByLabel("Código").fill(codigo);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByRole("main")).toContainText(email);
+  expect((await context.cookies()).map((b) => b.name)).toEqual(["__Host-sessao"]);
+  await context.addCookies([pedido]);
+  expect((await page.request.post("/api/entrar", { data: { codigo } })).status(), "o código já usado").toBe(400);
+});
+
+test("depois de 5 erros o código certo também não entra, e o sexto pedido em uma hora é recusado", async ({ page }) => {
+  const email = novoEmail();
+  await pedeCodigo(page, email);
+  const codigo = await codigoDe(page, email);
+  for (let i = 0; i < 5; i++) expect((await page.request.post("/api/entrar", { data: { codigo: "errado" } })).status()).toBe(400);
+  await page.getByLabel("Código").fill(codigo);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Este código venceu");
+  const pedidos = await Promise.all(Array.from({ length: 6 }, () => page.request.post("/api/codigo", { data: { email } })));
+  expect(pedidos.map((r) => r.status()).sort()).toEqual([200, 200, 200, 200, 429, 429]);
+});
+
+test("e-mail torto ou que não saiu avisa e não gasta pedido", async ({ page }) => {
+  for (const email of ["", "sem-arroba", "a@b", "a@b.com,c@d.com", "Nome <a@b.com>"]) expect((await page.request.post("/api/codigo", { data: { email } })).status(), email).toBe(400);
+  const email = `recusado-${novoEmail()}`;
+  for (let i = 0; i < 6; i++) expect((await page.request.post("/api/codigo", { data: { email } })).status()).toBe(503);
+  await pedeCodigo(page, email);
+  await expect(page.getByRole("alert")).toContainText("Não deu para enviar");
+});
+
+test("o mesmo Gmail pelo código e pelo Google abre a mesma conta", async ({ page }) => {
+  const email = `${randomUUID()}@gmail.com`, numero = randomUUID();
+  await entraPorEmail(page, email);
+  await page.getByRole("button", { name: "Sair deste aparelho" }).click();
+  await entra(page, email, "Zoé Araújo", "Continuar", numero);
+  await expect(page.getByRole("main")).toContainText("Zoé Araújo");
+  // De outra conta do Google com o mesmo e-mail, não abre.
+  await page.getByRole("button", { name: "Sair deste aparelho" }).click();
+  await entra(page, email, "Intrusa", "Continuar", randomUUID());
+  await expect(page.getByRole("alert")).toContainText("Já existe uma conta com esse e-mail");
+});
+
+test("e-mail que o Google não garante não abre uma conta que já existe", async ({ page }) => {
+  const email = novoEmail();
+  await entraPorEmail(page, email);
+  await page.getByRole("button", { name: "Sair deste aparelho" }).click();
+  await entra(page, email);
+  await expect(page.getByRole("alert")).toContainText("Já existe uma conta com esse e-mail");
+  await entra(page, novoEmail(), "Zoé", "E-mail não confirmado");
+  await expect(page.getByRole("alert")).toContainText("Não deu para confirmar");
 });
 
 test("outro site não consegue sair nem excluir em nome da pessoa", async ({ page }) => {
   const email = novoEmail();
   await entra(page, email);
   await expect(page.getByRole("main")).toContainText(email);
-  for (const [metodo, caminho] of [["DELETE", "/api/conta"], ["POST", "/api/sair"]]) {
+  for (const [metodo, caminho] of [["DELETE", "/api/conta"], ["POST", "/api/sair"], ["POST", "/api/entrar"], ["POST", "/api/codigo"]]) {
     const r = await page.request.fetch(caminho, { method: metodo, headers: { origin: "https://outro-site.com" } });
     expect(r.status(), caminho).toBe(403);
   }
