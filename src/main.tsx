@@ -9,7 +9,7 @@ createRoot(document.getElementById("app")!).render(
   <StrictMode>
     <MotionConfig reducedMotion="user" transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
       <LazyMotion features={domAnimation} strict>
-        <BrowserRouter>
+        <BrowserRouter useTransitions={false}>{/* com a transição, o campo que mora no endereço perde letras de quem digita depressa */}
           <Site />
         </BrowserRouter>
       </LazyMotion>

@@ -102,7 +102,12 @@ async function abre(id: number) {
   if (atual.id !== id) return;
   if (typeof falas === "string") muda({ ocupado: false, erro: falas });
   else if (!falas.length) nova();
-  else muda({ ocupado: false, falas });
+  else {
+    // De que ativo se falava: "e o P/L dela?" continua a conversa de antes.
+    let codigos: string[] = [];
+    for (const f of falas.filter((f) => f.minha).slice(-4).reverse()) if (!codigos.length) codigos = await citados(f.texto).catch(() => []);
+    if (atual.id === id) muda({ ocupado: false, falas, codigos });
+  }
 }
 
 /** Os números da carteira, prontos para acompanhar uma pergunta. */

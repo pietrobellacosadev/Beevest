@@ -21,7 +21,7 @@ const corta = (linhas: string[], maximo = MUITOS) => (linhas.length > maximo ? [
 /** Enquanto um desdobramento não é registrado, a quantidade está errada: o que depende dela não vai para a BeeAI. */
 const falta = (nomes: string[]) => `Atenção: a bolsa mudou a quantidade de ${nomes.join(", ")} e isso ainda não foi registrado na carteira. Até lá, patrimônio, lucro e rentabilidade estão errados.`;
 const dias = (r: Resultado, semana: boolean) => (semana ? `de ${diaBr(soma(r.de, 1))} a ${diaBr(r.ate)}` : `o pregão de ${diaBr(r.ate)}, contra o preço anterior de cada investimento`);
-export function doPeriodo(semana: boolean, r: Resultado, dados: Dados, total: number, virao: ReturnType<typeof recebimentos>, noticias: { titulo: string; fonte: string; meus: { codigo: string; nome: string; tipo: string }[] }[], faltam: string[] = []) {
+export function doPeriodo(semana: boolean, r: Resultado, dados: Dados, total: number, virao: ReturnType<typeof recebimentos>, noticias: { titulo: string; fonte: string; meus: { codigo: string; nome: string; tipo: string }[] }[] | undefined, faltam: string[] = []) {
   const nome = (c: string) => nomeDe(dados.ativos[c]);
   return [
     `Hoje é ${diaBr(hoje())}. Período: ${dias(r, semana)}.`, `Patrimônio: ${reais(total)}`, `Resultado dos preços no período: ${reais(r.lucro)}`,
@@ -29,11 +29,11 @@ export function doPeriodo(semana: boolean, r: Resultado, dados: Dados, total: nu
     "Resultado por investimento, do que mais mexeu para o que menos mexeu:", ...(r.porPapel.length ? corta(r.porPapel.map((m) => `- ${nome(m.codigo)}: preço ${porcento(m.muda, 2)}, ${reais(m.lucro)} na carteira`), 15) : ["- nenhum preço novo"]),
     "Proventos que caíram no período:", ...(r.recebidos.length ? corta(r.recebidos.map((p) => `- ${nome(p.codigo)}: ${reais(p.total)}`), 15) : ["- nenhum"]),
     "Proventos anunciados, a receber:", ...(virao.length ? corta(virao.map((p) => `- ${nome(p.codigo)}: ${reais(p.total)}${p.pagamento ? ` em ${diaBr(p.pagamento)}` : ", sem data"}`), 10) : ["- nenhum"]),
-    "Manchetes recentes que citam os ativos dela:", ...(noticias.length ? noticias.slice(0, 8).map((n) => `- "${n.titulo}" (${n.fonte}), cita ${n.meus.map(nomeDe).join(" e ")}`) : ["- nenhuma"]),
+    noticias && "Manchetes recentes que citam os ativos dela:", ...(!noticias ? [] : noticias.length ? noticias.slice(0, 8).map((n) => `- "${n.titulo}" (${n.fonte}), cita ${n.meus.map(nomeDe).join(" e ")}`) : ["- nenhuma"]),
   ].filter(Boolean).join("\n");
 }
 
-type Tudo = { dados: Dados; historico?: Historico; pontos?: Ponto[]; juros: Cotacao[]; inflacao?: number; nota?: ReturnType<typeof score>; noticias: Parameters<typeof doPeriodo>[5] };
+type Tudo = { dados: Dados; historico?: Historico; pontos?: Ponto[]; juros: Cotacao[]; inflacao?: number; nota?: ReturnType<typeof score>; noticias: NonNullable<Parameters<typeof doPeriodo>[5]> };
 /** A carteira inteira, para a conversa. Junta as carteiras de verdade; as virtuais ficam de fora. */
 export function daCarteira({ dados, historico, pontos, juros, inflacao, nota, noticias }: Tudo) {
   const dia = hoje(), carteiras = dados.carteiras.filter((k) => !k.simulada), contas = carteiras.map((k) => avalia(k.movimentacoes, dados.ativos)), itens = contas.flatMap((k) => k.itens), de = (c: string) => juros.find((j) => j.codigo === c);
@@ -97,7 +97,7 @@ export async function buscaAtivos(codigos: string[]) {
 export async function citados(pergunta: string, dela: Cotacao[] = []) {
   const codigos = [...new Set(pergunta.toUpperCase().match(/\b[A-Z](?=\d*[A-Z])[A-Z0-9]{3}\d{1,2}\b/g) ?? [])];
   // Quem pergunta escreve "petrobras": com a primeira letra maiúscula, o nome passa a valer, menos os que também são palavras comuns.
-  const comNome = pergunta.replace(/(?<!\p{L})\p{Ll}/gu, (l) => l.toUpperCase()), palavra = /^(VALE|AZUL|RAIL|VIVT|NATU|TIMS|BRAV|PRIO)/, vale = (a: Cotacao) => cita(pergunta, a) || (!palavra.test(a.codigo) && a.tipo !== "cripto" && cita(comNome, a)) || (a.tipo === "cripto" && (cita(comNome, a) || (/^(BTC|ETH|XRP|BNB|DOGE|LTC|USDT|USDC)$/.test(a.codigo) && new RegExp(`\\b${a.codigo}\\b`, "i").test(pergunta))));
+  const comNome = pergunta.replace(/(?<!\p{L})(?!d[aeo]s?(?!\p{L}))\p{Ll}/gu, (l) => l.toUpperCase()), palavra = /^(VALE|AZUL|RAIL|VIVT|NATU|TIMS|BRAV|PRIO)/, vale = (a: Cotacao) => cita(pergunta, a) || (!palavra.test(a.codigo) && a.tipo !== "cripto" && cita(comNome, a)) || (a.tipo === "cripto" && (cita(comNome, a) || (/^(BTC|ETH|XRP|BNB|DOGE|LTC|USDT|USDC)$/.test(a.codigo) && new RegExp(`\\b${a.codigo}\\b`, "i").test(pergunta))));
   if (codigos.length < 3 && /\p{L}{3}/u.test(pergunta)) {
     const mercado = [...dela, ...(await Promise.all(["acao", "cripto"].map((t) => leJson<Cotacao[]>(`/api/mercado/cotacoes?tipo=${t}`)()))).flat()].sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0)), raizes = new Set(codigos.map((c) => c.slice(0, 4)));
     for (const a of mercado) { const raiz = a.tipo === "acao" ? a.codigo.slice(0, 4) : a.codigo; if (codigos.length < 3 && a.tipo !== "tesouro" && !raizes.has(raiz) && vale(a)) { raizes.add(raiz); codigos.push(a.codigo); } }
