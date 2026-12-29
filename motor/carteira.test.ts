@@ -68,7 +68,7 @@ test("desdobramento e grupamento mudam a quantidade, não o custo", () => {
 
 test("avalia pelo último preço, do maior para o menor", () => {
   const ativo = (codigo: string, valor: number) => ({ codigo, valor, tipo: "acao", nome: codigo, data: "2026-12-28" });
-  const { itens, ...resto } = avalia([dinheiro("2025-01-01", "aporte", 500), m("2025-01-10", "compra", 10, 30), m("2025-01-10", "compra", 100, 10, "ITSA4")], { PETR4: ativo("PETR4", 24), ITSA4: ativo("ITSA4", 12) });
+  const { itens, vendas, ...resto } = avalia([dinheiro("2025-01-01", "aporte", 500), m("2025-01-10", "compra", 10, 30), m("2025-01-10", "compra", 100, 10, "ITSA4")], { PETR4: ativo("PETR4", 24), ITSA4: ativo("ITSA4", 12) });
   assert.deepEqual(itens.map((i) => [i.codigo, i.valor, i.lucro]), [["ITSA4", 1200, 200], ["PETR4", 240, -60]]);
   assert.deepEqual(resto, { caixa: 0, custo: 1300, total: 1440, lucro: 140 });
 });

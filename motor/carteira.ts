@@ -24,20 +24,33 @@ const ORDEM: Record<Tipo, number> = { desdobramento: 0, compra: 1, venda: 1, apo
  * O que se compra além do dinheiro parado conta como dinheiro que veio de fora, então quem só anota as compras nunca fica devendo.
  */
 export function resume(movs: Movimentacao[]) {
-  const posicoes = new Map<string, Posicao & { pico: number }>(); // `pico`: a maior quantidade que já houve, de onde vem o erro das somas
+  let fim: Dia | undefined;
+  for (const dia of diaADia(movs)) fim = dia;
+  return {
+    posicoes: [...(fim?.posicoes.values() ?? [])].filter((p) => p.quantidade).map(({ pico, vendas, ...p }): Posicao => p),
+    vendas: new Map([...(fim?.posicoes.values() ?? [])].filter((p) => p.vendas).map((p) => [p.codigo, p.vendas])), // o lucro do que já foi vendido
+    caixa: fim?.caixa ?? 0, problema: fim?.problema ?? "",
+  };
+}
+
+/** `entrou` e `saiu` são o dinheiro que veio de fora da carteira no dia e o que voltou para fora. */
+export type Dia = { data: string; posicoes: Map<string, Posicao & { pico: number; vendas: number }>; caixa: number; entrou: number; saiu: number; problema: string };
+/** A carteira no fim de cada dia com movimentação. O mesmo mapa de posições segue para o dia seguinte: quem precisar guardar, copia. */
+export function* diaADia(movs: Movimentacao[]): Generator<Dia> {
+  const posicoes: Dia["posicoes"] = new Map(); // `pico`: a maior quantidade que já houve, de onde vem o erro das somas
   let caixa = 0, problema = "";
   const acusa = (texto: string) => { problema ||= texto; };
   // O dinheiro fecha por dia: quem vende um ativo para comprar outro não precisa anotar nessa ordem.
   for (const [data, doDia] of Map.groupBy(ordena(movs), (m) => m.data)) {
-    let resgatado = 0;
+    let resgatado = 0, aportado = 0;
     const adiadas = new Set<Movimentacao>();
     for (const m of doDia) {
       const { tipo, codigo, quantidade, valor, taxas } = m;
       const total = quantidade * valor;
-      if (tipo === "aporte") caixa += total;
+      if (tipo === "aporte") { caixa += total; aportado += total; }
       else if (tipo === "resgate") resgatado += total;
       else {
-        const p = posicoes.get(codigo!) ?? { codigo: codigo!, quantidade: 0, custo: 0, pico: 0 };
+        const p = posicoes.get(codigo!) ?? { codigo: codigo!, quantidade: 0, custo: 0, pico: 0, vendas: 0 };
         posicoes.set(codigo!, p);
         if (tipo === "compra") {
           p.quantidade = semFarelo(p.quantidade + quantidade);
@@ -55,29 +68,32 @@ export function resume(movs: Movimentacao[]) {
           if (sobra < -erro && !adiadas.has(m)) { adiadas.add(m); doDia.push(m); continue; }
           if (sobra < -erro) acusa(`Em ${diaBr(data)} a carteira tinha ${quantos(p.quantidade)} de ${codigo}, menos do que os ${quantos(quantidade)} vendidos.`);
           const fica = sobra > erro ? semFarelo(sobra) : 0;
-          p.custo = fica && (p.custo * fica) / p.quantidade;
+          const custo = fica && (p.custo * fica) / p.quantidade;
+          p.vendas += total - taxas - (p.custo - custo);
+          p.custo = custo;
           p.quantidade = fica;
           caixa += total - taxas;
         }
       }
     }
+    const falta = Math.max(0, -caixa); // o que se comprou além do dinheiro parado
     caixa = Math.max(0, Math.round(caixa * 100) / 100);
     if (resgatado > caixa + 0.005) acusa(`Em ${diaBr(data)} a carteira tinha ${caixa.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} em dinheiro, menos do que o resgate.`);
     caixa = Math.max(0, Math.round((caixa - resgatado) * 100) / 100);
+    yield { data, posicoes, caixa, entrou: aportado + falta, saiu: resgatado, problema };
   }
-  return { posicoes: [...posicoes.values()].filter((p) => p.quantidade).map(({ pico, ...p }): Posicao => p), caixa, problema };
 }
 
 /** A carteira pelo último preço de cada ativo. O lucro é só do que ainda está nela, sem os dividendos. */
 export function avalia(movs: Movimentacao[], ativos: Record<string, Ativo>) {
-  const { posicoes, caixa } = resume(movs);
+  const { posicoes, caixa, vendas } = resume(movs);
   const itens = posicoes.map((p) => {
     const ativo = ativos[p.codigo], valor = p.quantidade * ativo.valor;
     return { ...p, ativo, valor, lucro: valor - p.custo };
   }).sort((a, b) => b.valor - a.valor);
   const soma = (qual: "custo" | "valor") => itens.reduce((s, i) => s + i[qual], 0);
   const custo = soma("custo"), valor = soma("valor");
-  return { itens, caixa, custo, total: valor + caixa, lucro: valor - custo };
+  return { itens, caixa, vendas, custo, total: valor + caixa, lucro: valor - custo };
 }
 
 /** Lê um número como se escreve no Brasil: "1.234,56". Sem vírgula, "10.5" é dez e meio e "1.500" é mil e quinhentos. `undefined` se não for número. */
