@@ -11,7 +11,7 @@ Plataforma de inteligência financeira e gestão de investimentos, com tema de a
 ## Andamento
 
 - [x] Base: visual, modo claro e escuro, modo privacidade, aplicativo instalável e testes
-- [x] Minha conta: entrar com o Google, sair e excluir
+- [x] Minha conta: entrar com o Google ou com um código no e-mail, sair e excluir
 - [ ] Coleta de dados do mercado
 - [ ] Carteiras e movimentações
 - [ ] Dashboard, rentabilidade, histórico patrimonial e replay
@@ -20,7 +20,7 @@ Plataforma de inteligência financeira e gestão de investimentos, com tema de a
 - [ ] Renda fixa, dividendos e calendário
 - [ ] Simuladores e score da carteira
 - [ ] Notícias e alertas de preço
-- [ ] BeeAI: conversa (também num botão flutuante nas outras telas), resumos e explicações
+- [ ] BeeAI: conversa (no computador, também num botão flutuante nas outras telas), resumos e explicações
 - [ ] BeeAI: radares, notícias da carteira e leitura de documentos
 
 ## Tecnologias
@@ -39,11 +39,20 @@ npm run e2e      # compila e testa em tamanho de computador e de celular
 
 ### Entrar com o Google
 
-O login precisa de uma credencial gratuita do Google. Sem ela, o resto do site funciona e a Minha conta avisa que a entrada ainda não foi configurada.
+O login precisa de uma credencial gratuita do Google. Sem ela, o resto do site funciona e o botão do Google avisa que ainda não foi configurado.
 
 1. Em [console.cloud.google.com](https://console.cloud.google.com/auth/overview), crie um projeto e preencha a tela de consentimento, com público **Externo**.
 2. Em **Público-alvo**, inclua seu e-mail nos usuários de teste. Enquanto o projeto estiver em teste, só quem está nessa lista entra.
-3. Em **Clientes**, crie um do tipo **Aplicativo da Web** com este URI de redirecionamento: `http://localhost:5177/api/entrar/volta`. Para o site publicado, inclua outro com o endereço dele e o mesmo final.
+3. Em **Clientes**, crie um do tipo **Aplicativo da Web** com este URI de redirecionamento: `http://localhost:5177/api/google/volta`. Para o site publicado, inclua outro com o endereço dele e o mesmo final.
 4. Copie `.dev.vars.exemplo` para `.dev.vars`, preencha com o ID e a chave secreta do cliente e reinicie o `npm run dev`. Esse arquivo não vai para o Git.
 
-O Beevest guarda nome, e-mail, endereço da foto e o hash de cada acesso, que vale por 30 dias. Excluir a conta apaga tudo.
+### Entrar com um código no e-mail
+
+Sem configurar nada, o `npm run dev` mostra o código na própria tela. Para enviar o e-mail de verdade:
+
+1. Crie uma chave em [resend.com/api-keys](https://resend.com/api-keys) e coloque em `RESEND_SEGREDO`, no `.dev.vars`.
+2. O remetente de teste, `onboarding@resend.dev`, só entrega para o e-mail do dono da conta no Resend. Para entregar a qualquer pessoa, confirme um domínio no Resend e troque o `REMETENTE` no `wrangler.jsonc`.
+
+### O que fica guardado
+
+E-mail, data de criação, o hash de cada acesso, que vale por 30 dias, e, de quem entra pelo Google, o número da conta de lá, o nome e o endereço da foto. Os códigos somem do banco em até uma hora depois de um novo pedido. Excluir a conta apaga tudo.
