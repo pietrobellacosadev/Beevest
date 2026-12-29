@@ -12,7 +12,7 @@ Plataforma de inteligência financeira e gestão de investimentos, com tema de a
 
 - [x] Base: visual, modo claro e escuro, modo privacidade, aplicativo instalável e testes
 - [x] Minha conta: cadastro com senha e código no e-mail, entrada com o Google, foto, sair e excluir
-- [ ] Coleta de dados do mercado
+- [x] Coleta de dados do mercado: B3, Banco Central, Tesouro Direto, Binance e CVM
 - [ ] Carteiras e movimentações
 - [ ] Dashboard, rentabilidade, histórico patrimonial e replay
 - [ ] Mercado, indicadores, mapa de calor e favoritos
@@ -34,8 +34,40 @@ Precisa do Node 22.22 ou mais novo. Os testes usam o Google Chrome instalado.
 ```sh
 npm install
 npm run dev      # cria o banco deste computador e abre http://localhost:5177
+npm run coleta   # busca os dados do mercado dos últimos dez dias
+npm run teste    # testa a leitura desses dados
 npm run e2e      # compila e testa em tamanho de computador e de celular
 ```
+
+### Dados do mercado
+
+Nenhuma das fontes pede chave. O `npm run coleta` grava no banco deste computador; na primeira vez, peça também o histórico:
+
+```sh
+npm run coleta -- --desde=2017       # dez anos, uns quatro minutos
+npm run coleta -- --so=b3,indices    # só algumas fontes
+```
+
+| Fonte | O que traz |
+|---|---|
+| `b3` | Fechamento e volume de ações, FIIs, ETFs, BDRs e outros fundos da bolsa |
+| `indices` | Ibovespa e IFIX |
+| `bancoCentral` | Selic, CDI, poupança, IPCA, IGP-M, dólar, euro e as expectativas do Focus |
+| `tesouro` | Preço e taxa dos títulos do Tesouro Direto |
+| `binance` | Fechamento das criptomoedas negociadas em real |
+| `empresas` | CNPJ e setor de cada empresa da bolsa |
+| `fiis` | Valor patrimonial da cota e rendimento de cada mês, informados à CVM |
+| `balancos` | Receita, lucro, patrimônio e quantidade de ações, dos balanços entregues à CVM |
+
+O que saber antes de usar os números:
+
+- O preço da bolsa é o de fechamento, **sem ajuste** por dividendos, desdobramentos e grupamentos.
+- O valor de um título do Tesouro é o de venda antes do vencimento.
+- O que é claramente erro de preenchimento fica de fora: rendimento de FII negativo ou acima de 20% no mês, e quantidade de ações que não bate com o lucro nem com o patrimônio.
+
+Depois de publicado o site, o GitHub Actions faz a coleta sozinho, de noite e de manhã (`.github/workflows/coleta.yml`). Para ligar, em **Settings > Secrets and variables > Actions** do repositório, crie a variável `CLOUDFLARE_ACCOUNT_ID` e o segredo `CLOUDFLARE_API_TOKEN`, com permissão só de editar o D1. Depois, na aba **Actions**, rode a Coleta à mão uma vez com o ano 2017, para trazer o histórico: o agendamento só busca os últimos dez dias.
+
+Se uma fonte falhar, as outras seguem e o GitHub avisa por e-mail. Cada coleta refaz os últimos dez dias, então uma falha se corrige na seguinte. Com 60 dias sem atividade no repositório, o GitHub desliga o agendamento: ligue de novo na aba **Actions**. Se a coleta ficou parada mais de dez dias, rode-a à mão ali mesmo, com o ano em que parou.
 
 ### Entrar com o Google
 
