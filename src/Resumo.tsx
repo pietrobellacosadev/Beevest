@@ -11,6 +11,11 @@ import { amostra, corta } from "./Resultados.tsx";
 import { Dinheiro, porcento, Resultado, useReais } from "./ui.tsx";
 
 export const CLASSES: Record<string, string> = { acao: "Ações", fii: "FIIs", fiagro: "Fiagros", etf: "ETFs", bdr: "BDRs", fundo: "Outros fundos", cripto: "Criptomoedas", tesouro: "Tesouro Direto", rendafixa: "Renda fixa", caixa: "Em dinheiro" };
+/** O último pregão da bolsa. As criptomoedas têm preço em outros dias, e a renda fixa, até hoje: só mandam quando não há nada antes delas nesta ordem. */
+export function ultimoPregao(itens: ReturnType<typeof avalia>["itens"]) {
+  const daBolsa = itens.filter((i) => !/cripto|rendafixa/.test(i.ativo.tipo) && i.ativo.data >= soma(hoje(), -15)), criptos = itens.filter((i) => i.ativo.tipo === "cripto");
+  return ([daBolsa, criptos, itens].find((l) => l.length) ?? []).reduce((d, i) => (i.ativo.data > d ? i.ativo.data : d), "");
+}
 const Mais = ({ para, children }: { para: string; children: string }) => <Link to={para} className="inline-flex min-h-11 items-center font-semibold text-destaque underline underline-offset-4">{children}</Link>;
 
 /** A visão geral, embaixo da colmeia do início, para quem já tem movimentações em carteiras de verdade. */
@@ -21,8 +26,7 @@ export function Resumo({ carteiras, ativos }: Dados) {
   const contas = reais.map((k) => avalia(k.movimentacoes, ativos)), itens = contas.flatMap((k) => k.itens), total = contas.reduce((s, k) => s + k.total, 0);
   const classes = [...Map.groupBy([...itens.map((i) => ({ tipo: i.ativo.tipo, valor: i.valor })), { tipo: "caixa", valor: contas.reduce((s, k) => s + k.caixa, 0) }], (i) => i.tipo)]
     .map(([tipo, lista]) => ({ tipo, valor: lista.reduce((s, i) => s + i.valor, 0) })).filter((c) => c.valor > 0.005).sort((a, b) => b.valor - a.valor);
-  // O último pregão da bolsa. As criptomoedas têm preço em outros dias, e a renda fixa, até hoje: só mandam quando não há nada antes delas nesta ordem.
-  const daBolsa = itens.filter((i) => !/cripto|rendafixa/.test(i.ativo.tipo) && i.ativo.data >= soma(hoje(), -15)), criptos = itens.filter((i) => i.ativo.tipo === "cripto"), ultimo = ([daBolsa, criptos, itens].find((l) => l.length) ?? []).reduce((d, i) => (i.ativo.data > d ? i.ativo.data : d), "");
+  const ultimo = ultimoPregao(itens);
   const mexeu = historico ? noPregao(reais.map((k) => k.movimentacoes), historico, ultimo) : [];
   return (
     <div className="painel-geral">

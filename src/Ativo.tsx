@@ -12,7 +12,7 @@ import { amostra, desdeQuando, PERIODOS, type Periodo } from "./Resultados.tsx";
 import { CLASSES } from "./Resumo.tsx";
 import { ContaCurta, Icone, MostraMais, Muda, numero, POR_VEZ, preco, taxa, taxaDe } from "./ui.tsx";
 
-type Fundamentos = Record<string, { setor: string | null; balancos: Balanco[] }>;
+export type Fundamentos = Record<string, { setor: string | null; balancos: Balanco[] }>;
 export const useFundamentos = (codigos: string[]) => { const lista = [...codigos].sort().join("|"); return useBusca<Fundamentos>(lista && `fundamentos ${lista}`, leJson(`/api/mercado/fundamentos?codigos=${encodeURIComponent(lista)}`)); };
 /** O histórico de alguns ativos com o que os FIIs informam todo mês. */
 export const useHistoricoDe = (codigos: string[]) => useHistorico(codigos.flatMap((c) => [c, `${c} patrimonio`]), 0);

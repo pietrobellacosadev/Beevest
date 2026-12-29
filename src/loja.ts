@@ -18,6 +18,8 @@ export function loja<T, V = T>(url: string, monta: (veio: V) => T = (veio) => ve
   };
   return {
     abre,
+    /** Lê algo ao lado dos dados, sem guardar. */
+    pede: <R>(caminho: string): Promise<R> => pede(url + caminho).then((r) => r.json()),
     use(): Estado<T> {
       const conta = useConta(), email = conta && typeof conta === "object" ? conta.email : "";
       const guardado = useSyncExternalStore((f) => (ouvintes.add(f), () => void ouvintes.delete(f)), () => estado);

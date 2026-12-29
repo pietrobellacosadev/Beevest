@@ -29,7 +29,7 @@ export function useBusca<T>(chave: string, busca: () => Promise<T>) {
 }
 export const leJson = <T>(url: string) => () => pede(url).then((r) => r.json() as Promise<T>);
 
-async function buscaHistorico(codigos: string[], desde: number): Promise<Historico> {
+export async function buscaHistorico(codigos: string[], desde: number): Promise<Historico> {
   const partes = await Promise.all(Array.from({ length: Math.ceil(codigos.length / 40) }, (_, i) => leJson<Historico>(`/api/mercado/historico?${new URLSearchParams({ codigos: codigos.slice(i * 40, i * 40 + 40).join("|"), desde: String(desde) })}`)()));
   return { series: Object.assign({}, ...partes.map((p) => p.series)), proventos: partes.flatMap((p) => p.proventos), eventos: partes.flatMap((p) => p.eventos) };
 }
