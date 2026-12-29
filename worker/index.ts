@@ -6,6 +6,7 @@ import { HTTPException } from "hono/http-exception";
 import { base64url, type C, type Env, falha, hash, sessao } from "./base.ts";
 import { carteiras } from "./carteiras.ts";
 import { enviaCodigo } from "./email.ts";
+import { mercado } from "./mercado.ts";
 
 const DIA = 86_400;
 const agora = () => Math.floor(Date.now() / 1000);
@@ -15,7 +16,7 @@ const SO_NO_SERVIDOR = { path: "/", httpOnly: true, secure: true, sameSite: "Lax
 const sorteia = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 
 const app = new Hono<{ Bindings: Env }>();
-app.use(async (c, next) => { await next(); c.header("Cache-Control", "no-store"); });
+app.use(async (c, next) => { await next(); if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store"); });
 app.use(csrf()); // outro site não consegue mandar sair nem excluir em nome da pessoa
 app.notFound((c) => c.json({ erro: "Endereço não encontrado." }, 404));
 app.onError((e, c) => {
@@ -224,5 +225,6 @@ app.delete("/api/conta", async (c) => {
 });
 
 app.route("/api", carteiras);
+app.route("/api/mercado", mercado);
 
 export default app;

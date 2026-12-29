@@ -1,14 +1,13 @@
 import { type Context, Hono } from "hono";
 import { type Ativo, hoje, type Movimentacao, resume, semAtivo, TIPOS, type Tipo } from "../motor/carteira.ts";
 import { type Env, falha, sessao } from "./base.ts";
+import { NEGOCIAVEIS } from "./mercado.ts";
 
 type C = Context<{ Bindings: Env; Variables: { dono: number } }>;
-/** O que dá para ter na carteira: fora os índices, os juros, as moedas e as expectativas, que são só para consulta. */
-const NEGOCIAVEIS = "('acao', 'fii', 'fiagro', 'etf', 'bdr', 'fundo', 'cripto', 'tesouro')";
 const CARTEIRAS = 30, MOVIMENTACOES = 5_000;
 
 export const carteiras = new Hono<{ Bindings: Env; Variables: { dono: number } }>();
-for (const rota of ["/carteiras/*", "/ativos", "/preco"]) carteiras.use(rota, async (c, next) => {
+carteiras.use("/carteiras/*", async (c, next) => {
   // O navegador diz de quem é a tela: em outra aba, a pessoa pode ter entrado em outra conta, e a compra iria parar nela.
   const dono = await c.env.DB.prepare("SELECT usuario_id FROM sessao JOIN usuario ON usuario.id = usuario_id WHERE hash = ?1 AND vence_em > unixepoch() AND (?2 IS NULL OR email = ?2)").bind(await sessao(c), decodeURIComponent(c.req.header("conta") ?? "") || null).first<number>("usuario_id");
   if (!dono) throw falha(401, "Sua entrada venceu. Entre de novo em Minha conta.");
@@ -105,24 +104,4 @@ carteiras.delete("/carteiras/:id/movimentacoes/:mov", async (c) => {
   const mov = Number(c.req.param("mov")), { id } = await confere(c, (movs) => movs.filter((x) => x.id !== mov));
   achou(await c.env.DB.prepare("DELETE FROM movimentacao WHERE id = ? AND carteira_id = ?").bind(mov, id).run(), SUMIU);
   return c.body(null, 204);
-});
-
-const NOME = [" ", "-", ".", "/", "&", "+", "(", ")"].reduce((sql, sinal) => `replace(${sql}, '${sinal}', '')`, "nome");
-/** A B3 grava os nomes sem acento e às vezes sem espaço (ITAUUNIBANCO): a comparação ignora espaços e sinais. O que parou de ser negociado vai para o fim. */
-carteiras.get("/ativos", async (c) => {
-  const busca = (c.req.query("busca") ?? "").normalize("NFD").replace(/[^a-z0-9]/gi, "").slice(0, 40);
-  if (!busca) return c.json([]);
-  const { results } = await c.env.DB.prepare(`SELECT codigo, tipo, nome, valor, data FROM ativo WHERE tipo IN ${NEGOCIAVEIS} AND (codigo LIKE ?1 || '%' OR ${NOME} LIKE '%' || ?1 || '%')
-    ORDER BY codigo = upper(?1) DESC, data >= (SELECT date(max(data), '-30 day') FROM ativo WHERE tipo = 'acao') DESC, codigo LIKE ?1 || '%' DESC, volume DESC, vencimento LIMIT 20`).bind(busca).all();
-  return c.json(results);
-});
-/** O fechamento do dia, ou do último antes dele: fim de semana e feriado não têm pregão. */
-carteiras.get("/preco", async (c) => {
-  const codigo = c.req.query("codigo") ?? "", dia = c.req.query("dia") ?? "", ano = Number(dia.slice(0, 4));
-  const { results } = await c.env.DB.prepare("SELECT ano, dias FROM serie WHERE codigo = ? AND ano IN (?, ?) ORDER BY ano DESC").bind(codigo, ano, ano - 1).all<{ ano: number; dias: string }>();
-  for (const s of results) {
-    const dias: Record<string, number> = JSON.parse(s.dias), ultimo = Object.keys(dias).filter((d) => `${s.ano}-${d}` <= dia).sort().at(-1);
-    if (ultimo) return c.json(Date.parse(dia) - Date.parse(`${s.ano}-${ultimo}`) <= 10 * 864e5 ? { valor: dias[ultimo], data: `${s.ano}-${ultimo}` } : null);
-  }
-  return c.json(null);
 });
