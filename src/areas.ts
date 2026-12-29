@@ -1,57 +1,71 @@
 import type { NomeDoIcone } from "./ui.tsx";
 
 export type Funcao = [nome: string, icone: NomeDoIcone, linha: string];
-export type Area = { para: string; nome: string; icone: NomeDoIcone; frase: string; funcoes: Funcao[] };
+export type Area = { para: string; nome: string; icone: NomeDoIcone; frase: string; grupos: [titulo: string, funcoes: Funcao[]][] };
 /** As áreas do menu e o que cada uma reúne. */
 export const AREAS: Area[] = [
   {
     para: "/carteira", nome: "Carteira", icone: "carteira", frase: "Tudo o que você investe, separado do seu jeito.",
-    funcoes: [
-      ["Minhas carteiras", "carteira", "Por corretora ou objetivo."],
-      ["Movimentações", "trocas", "Compras, vendas e aportes."],
-      ["Renda fixa", "cadeado", "Taxas, rendimentos e vencimentos."],
-      ["Carteira virtual", "frasco", "Teste ideias sem dinheiro real."],
-      ["Rentabilidade", "porcento", "Lucros, prejuízos e desempenho."],
-      ["Dividendos", "moedas", "O que já caiu e o que está previsto."],
-      ["Histórico patrimonial", "grafico", "Seu total ao longo do tempo."],
-      ["Replay financeiro", "replay", "A carteira em outra data."],
-      ["Score da carteira", "medidor", "Uma nota para o equilíbrio dela."],
+    grupos: [
+      ["Seus investimentos", [
+        ["Minhas carteiras", "carteira", "Por corretora ou objetivo."],
+        ["Movimentações", "trocas", "Compras, vendas e aportes."],
+        ["Renda fixa", "cadeado", "Taxas, rendimentos e vencimentos."],
+        ["Carteira virtual", "frasco", "Teste ideias sem dinheiro real."],
+      ]],
+      ["Seus resultados", [
+        ["Rentabilidade", "porcento", "Lucros, prejuízos e desempenho."],
+        ["Dividendos", "moedas", "O que já caiu e o que está previsto."],
+        ["Histórico patrimonial", "grafico", "Seu total ao longo do tempo."],
+        ["Replay financeiro", "replay", "A carteira em outra data."],
+        ["Score da carteira", "medidor", "Uma nota para o equilíbrio dela."],
+      ]],
     ],
   },
   {
     para: "/mercado", nome: "Mercado", icone: "mercado", frase: "Cotações, indicadores e notícias em um lugar só.",
-    funcoes: [
-      ["Cotações", "velas", "Ações, FIIs, ETFs e criptomoedas."],
-      ["Mapa de calor", "mapa", "O que mais subiu e caiu."],
-      ["Indicadores econômicos", "banco", "Selic, CDI, IPCA e dólar."],
-      ["Notícias", "jornal", "Economia e mercado financeiro."],
-      ["Análise de ativos", "lupa", "Indicadores e histórico."],
-      ["Comparador", "balanca", "Investimentos lado a lado."],
-      ["Favoritos", "estrela", "Os ativos que interessam a você."],
-      ["Alertas de preço", "sino", "Aviso no valor que você quer."],
+    grupos: [
+      ["Para acompanhar", [
+        ["Cotações", "velas", "Ações, FIIs, ETFs e criptomoedas."],
+        ["Mapa de calor", "mapa", "O que mais subiu e caiu."],
+        ["Indicadores econômicos", "banco", "Selic, CDI, IPCA e dólar."],
+        ["Notícias", "jornal", "Economia e mercado financeiro."],
+      ]],
+      ["Para pesquisar", [
+        ["Análise de ativos", "lupa", "Indicadores e histórico."],
+        ["Comparador", "balanca", "Investimentos lado a lado."],
+        ["Favoritos", "estrela", "Os ativos que interessam a você."],
+        ["Alertas de preço", "sino", "Aviso no valor que você quer."],
+      ]],
     ],
   },
   {
     para: "/planejar", nome: "Planejar", icone: "planejar", frase: "Veja aonde seus aportes podem chegar.",
-    funcoes: [
-      ["Simulador de investimentos", "calculadora", "O crescimento do patrimônio com juros compostos."],
-      ["Renda passiva", "broto", "Quanto seus investimentos podem render por mês."],
-      ["Calendário financeiro", "calendario", "Dividendos, vencimentos e eventos econômicos."],
+    grupos: [
+      ["Para os seus planos", [
+        ["Simulador de investimentos", "calculadora", "O crescimento do patrimônio com juros compostos."],
+        ["Renda passiva", "broto", "Quanto seus investimentos podem render por mês."],
+        ["Calendário financeiro", "calendario", "Dividendos, vencimentos e eventos econômicos."],
+      ]],
     ],
   },
   {
     para: "/beeai", nome: "BeeAI", icone: "beeai", frase: "A abelha lê os números já calculados e explica para você.",
-    funcoes: [
-      ["Conversa", "balao", "Pergunte sobre a sua carteira."],
-      ["Análise de ações", "velas", "Fundamentos e resultados."],
-      ["Análise de FIIs", "predio", "Indicadores, vacância e relatórios."],
-      ["Leitura de documentos", "documento", "Extratos e relatórios em PDF."],
-      ["Educação financeira", "capelo", "Conceitos explicados para você."],
-      ["Resumo diário", "sol", "O que aconteceu na carteira hoje."],
-      ["Relatório semanal", "calendario", "O desempenho da semana."],
-      ["Radar de oportunidades", "alvo", "Ativos que passam nos seus filtros."],
-      ["Radar de riscos", "alerta", "Concentração e exposição demais."],
-      ["Notícias da carteira", "jornal", "O que tem a ver com os seus ativos."],
+    grupos: [
+      ["Para perguntar", [
+        ["Conversa", "balao", "Pergunte sobre a sua carteira."],
+        ["Análise de ações", "velas", "Fundamentos e resultados."],
+        ["Análise de FIIs", "predio", "Indicadores, vacância e relatórios."],
+        ["Leitura de documentos", "documento", "Extratos e relatórios em PDF."],
+        ["Educação financeira", "capelo", "Conceitos explicados para você."],
+      ]],
+      ["Para receber pronto", [
+        ["Resumo diário", "sol", "O que aconteceu na carteira hoje."],
+        ["Relatório semanal", "calendario", "O desempenho da semana."],
+        ["Radar de oportunidades", "alvo", "Ativos que passam nos seus filtros."],
+        ["Radar de riscos", "alerta", "Concentração e exposição demais."],
+        ["Notícias da carteira", "jornal", "O que tem a ver com os seus ativos."],
+      ]],
     ],
   },
 ];

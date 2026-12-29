@@ -1,48 +1,74 @@
 import type { CSSProperties } from "react";
 import type { Area as Dados } from "./areas.ts";
 import { Favo, Flor, Forma } from "./Colmeia.tsx";
-import { Icone } from "./ui.tsx";
+import { Icone, type NomeDoIcone } from "./ui.tsx";
 
-/** No computador, o lugar [coluna, fileira] de cada função em volta da flor, conforme quantas são. A linha marcada com `par` ocupa dois favos. */
+/** Na janela larga, a colmeia do início; no celular e no tablet, painéis com a lista das funções. */
+export const Area = (area: Dados) => <><Paineis {...area} /><Colmeia {...area} /></>;
+
+/** Um ícone dentro de um favo. */
+const Selo = ({ icone, className }: { icone: NomeDoIcone; className: string }) => (
+  <span className={`selo grid shrink-0 place-items-center *:[grid-area:1/1] ${className}`}><Forma de="favo" /><Icone nome={icone} className="w-1/2" /></span>
+);
+
+const Paineis = ({ nome, icone, frase, grupos }: Dados) => (
+  <div className="malha area lg:hidden">
+    <section className="painel painel-mel md:col-span-2">
+      <Selo icone={icone} className="w-16" />
+      <h1 className="mt-4">{nome}</h1>
+      <p className="mt-2 text-lg leading-snug">{frase}</p>
+      <p className="mt-4 font-semibold">As funções vão abrir aos poucos.</p>
+    </section>
+    {grupos.map(([titulo, funcoes]) => (
+      <section key={titulo} className={`painel ${grupos.length === 1 ? "md:col-span-2" : ""}`}>
+        <h2>{titulo}</h2>
+        <ul className="mt-2 divide-y divide-linha">
+          {funcoes.map(([funcao, icone, linha]) => (
+            <li key={funcao} className="flex items-center gap-4 py-3 last:pb-0">
+              <Selo icone={icone} className="w-11" />
+              <div className="min-w-0"><h3 className="leading-tight font-semibold">{funcao}</h3><p className="mt-0.5 text-[0.9375rem] leading-snug text-suave">{linha}</p></div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+);
+
+/** O lugar [coluna, fileira] de cada função em volta da flor, conforme quantas são. A marcada com `par` ocupa dois favos. */
 const EM_VOLTA: Record<number, [coluna: number, fileira: number, par?: true][]> = {
   3: [[2, 1, true], [11, 2, true], [2, 3, true]],
   8: [[4, 1], [10, 1], [1, 2], [3, 2], [11, 2], [13, 2], [4, 3], [10, 3]],
   9: [[2, 1, true], [10, 1], [12, 1], [3, 2], [11, 2], [2, 3], [4, 3], [10, 3], [12, 3]],
   10: [[2, 1], [4, 1], [10, 1], [12, 1], [3, 2], [11, 2], [2, 3], [4, 3], [10, 3], [12, 3]],
 };
-/** No celular, embaixo da flor, em fileiras de três e de dois. */
-const embaixo = (i: number) => (i % 5 < 3 ? [5 + 2 * (i % 5), 4 + 2 * Math.floor(i / 5)] : [2 * (i % 5), 5 + 2 * Math.floor(i / 5)]);
 /** Os favos de cor diferente, espalhados. */
 const BRONZE: Record<number, number[]> = { 3: [0], 8: [2, 5], 9: [0, 4, 8], 10: [0, 3, 6, 9] };
 const VAZIOS = [2, 4, 10, 12].flatMap((x) => [[x, 1], [x, 3]]).concat([1, 3, 11, 13].map((x) => [x, 2]));
+const lugar = (x: number, y: number) => ({ "--x": x, "--y": y }) as CSSProperties;
 
-export function Area({ nome, frase, funcoes }: Dados) {
-  const lugares = EM_VOLTA[funcoes.length];
+function Colmeia({ nome, frase, grupos }: Dados) {
+  const funcoes = grupos.flatMap(([, f]) => f), lugares = EM_VOLTA[funcoes.length];
   const livre = ([x, y]: number[]) => !lugares.some(([c, f, par]) => f === y && x >= c && x < c + (par ? 4 : 2));
   return (
-    <div className="malha colmeia inicio">
+    <div className="malha colmeia inicio max-lg:hidden">
       <Flor>
-        <h1 className="text-[min(2.5rem,var(--c)*0.36)]! lg:text-[calc(var(--c)*0.34)]!">{nome}</h1>
-        <p className="mx-auto mt-1 max-w-[min(20rem,var(--c)*1.8)] text-[min(1.125rem,3.7vw)] leading-snug text-balance lg:max-w-[calc(var(--c)*1.8)] lg:text-[max(1.0625rem,calc(var(--c)*0.095))]">{frase}</p>
-        <p className="mt-[min(0.75rem,var(--c)*0.06)] text-[min(0.9375rem,3.4vw)] leading-snug font-semibold lg:text-[max(0.9375rem,calc(var(--c)*0.08))]">As funções vão abrir aos poucos.</p>
+        <h1 className="text-[calc(var(--c)*0.34)]!">{nome}</h1>
+        <p className="mx-auto mt-1 max-w-[calc(var(--c)*1.8)] text-[max(1.0625rem,calc(var(--c)*0.095))] leading-snug text-balance">{frase}</p>
+        <p className="mt-[min(0.75rem,var(--c)*0.06)] text-[max(0.9375rem,calc(var(--c)*0.08))] leading-snug font-semibold">As funções vão abrir aos poucos.</p>
       </Flor>
       <h2 className="sr-only">O que vai ter aqui</h2>
       <ul className="contents">
         {funcoes.map(([funcao, icone, linha], i) => {
-          const [x, y, par] = lugares[i], [mx, my] = embaixo(i), sozinha = i % 5 === 3 && i === funcoes.length - 1; // a que sobra na fileira de dois ocupa os dois favos
+          const [x, y, par] = lugares[i];
           return (
-            <Favo
-              key={funcao} className={`funcao ${par ? "par" : ""} ${sozinha ? "sozinha" : ""} ${BRONZE[funcoes.length].includes(i) ? "bronze" : ""}`}
-              style={{ "--x": x, "--y": y, "--mx": mx, "--my": my } as CSSProperties}
-              forma={<><Forma de={sozinha ? "par" : "favo"} className="lg:hidden" /><Forma de={par ? "par" : "favo"} className="max-lg:hidden" /></>}
-            >
-              <Icone nome={icone} className="size-[min(1.75rem,var(--c)*0.24)] lg:size-[calc(var(--c)*0.18)]" />
+            <Favo key={funcao} forma={<Forma de={par ? "par" : "favo"} />} className={`funcao ${par ? "par" : ""} ${BRONZE[funcoes.length].includes(i) ? "bronze" : ""}`} style={lugar(x, y)}>
+              <Icone nome={icone} className="size-[calc(var(--c)*0.18)]" />
               <h3>{funcao}<small>{linha}</small></h3>
             </Favo>
           );
         })}
-        {VAZIOS.filter(livre).map(([x, y]) => <Favo key={`${x} ${y}`} className="funcao vazio max-lg:hidden" style={{ "--x": x, "--y": y } as CSSProperties} />)}
-        {[[3, 2], [11, 2]].map(([mx, my]) => <Favo key={mx} className="funcao vazio lg:hidden" style={{ "--mx": mx, "--my": my } as CSSProperties} />)}
+        {VAZIOS.filter(livre).map(([x, y]) => <Favo key={`${x} ${y}`} className="funcao vazio" style={lugar(x, y)} />)}
       </ul>
     </div>
   );

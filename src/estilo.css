@@ -66,21 +66,34 @@
   .inicio { --c: min(30.5vw, 10.5rem); --topo: calc(5.5rem + var(--c) * 0.84); --foco: calc(var(--c) * 1.44); --alcance: 75rem 48rem; }
   @media (width >= 64rem) { .inicio { --c: max(7.75rem, min(12.4vw, 21.4svh, 14rem)); --topo: calc(5.75rem + var(--c) * 0.84); } }
 
-  /* As funções de uma área: o lugar de cada uma vem de Area.tsx. */
-  .funcao { grid-column-start: var(--mx); grid-row-start: var(--my); }
-  .funcao h3 { @apply w-full text-[min(1rem,calc(var(--c)*0.125))] leading-tight font-bold tracking-[-0.03em] text-balance; }
-  @media (width < 64rem) { .funcao.sozinha { grid-column-end: span 4; } .funcao.sozinha > span { @apply flex-row; } .funcao.sozinha h3 { @apply w-auto; } }
-  .funcao small { @apply mt-1 hidden text-[0.8125rem] leading-snug font-normal; }
-  @media (width >= 64rem) {
-    .funcao { grid-column: var(--x) / span 2; grid-row-start: var(--y); }
-    .funcao.par { grid-column-end: span 4; }
-    .funcao h3 { font-size: calc(var(--c) * 0.095); letter-spacing: normal; }
-    .funcao.par h3 { font-size: calc(var(--c) * 0.115); }
-    .funcao.par > span { @apply flex-row gap-4 text-left; }
-    .funcao.par h3 { @apply w-auto max-w-[60%]; }
+  /* As áreas no celular e no tablet: painéis com a lista das funções. */
+  .area { @apply mx-auto grid max-w-7xl gap-4 px-4 md:grid-cols-2 md:px-8; --c: 10.5rem; --topo: 6rem; --foco: calc(var(--c) * 2); --alcance: 75rem 55rem; }
+  /* Vidro sem desfoque, leve até em celular fraco: a luz vem de cima, na borda e no degradê. */
+  .painel {
+    @apply relative isolate flex flex-col overflow-hidden rounded-3xl border border-linha p-6;
+    background: linear-gradient(165deg, color-mix(in srgb, var(--color-cartao) 94%, var(--color-branco)), var(--color-cartao) 45%);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-branco) 14%, transparent), 0 12px 28px -18px color-mix(in srgb, var(--color-noite) 45%, transparent);
+    animation: sobe 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   }
-  /* Os favos só têm lugar para a explicação em janela larga e alta. */
-  @media (width >= 80rem) and (height >= 50rem) { .funcao small { display: block; font-size: calc(var(--c) * 0.075); } }
+  .painel:nth-child(2) { animation-delay: 0.07s; }
+  .painel:nth-child(3) { animation-delay: 0.14s; }
+  .painel-mel { @apply border-transparent text-noite; background: linear-gradient(165deg, color-mix(in srgb, var(--color-ambar) 82%, var(--color-branco)), var(--color-ambar) 55%); }
+  .painel-mel::before { @apply absolute inset-0 -z-10; content: ""; background: var(--ladrilho) 100% 100% / 5rem 8.66rem; mask-image: linear-gradient(to top left, #000, transparent 65%); }
+  .selo { @apply text-destaque; }
+  .selo path:only-child { stroke-width: 1.5; }
+  .selo .forma path { fill: color-mix(in srgb, var(--color-ambar) 14%, transparent); stroke: color-mix(in srgb, var(--color-ambar) 60%, transparent); }
+  .painel-mel .selo { @apply text-ambar; }
+  .painel-mel .selo .forma path { fill: var(--color-noite); stroke: none; }
+
+  /* As áreas em janela larga: o lugar de cada função em volta da flor vem de Area.tsx. */
+  .funcao { grid-column-start: var(--x); grid-row-start: var(--y); }
+  .funcao h3 { @apply w-full leading-tight font-bold text-balance; font-size: calc(var(--c) * 0.095); }
+  .funcao small { @apply mt-1 hidden leading-snug font-normal; font-size: calc(var(--c) * 0.075); }
+  .funcao.par { grid-column-end: span 4; }
+  .funcao.par > span { @apply flex-row gap-4 text-left; }
+  .funcao.par h3 { @apply w-auto max-w-[60%]; font-size: calc(var(--c) * 0.115); }
+  /* A explicação só cabe se a janela também for alta. */
+  @media (width >= 80rem) and (height >= 50rem) { .funcao small { display: block; } }
 
   /* Para entrar, a flor cresce até o formulário caber no meio dela: no celular, os lados passam da tela. */
   .entrar { --c: max(10.25rem, min(52vw, 14rem)); --topo: calc(4.75rem + var(--c) * 0.55); }
@@ -164,4 +177,4 @@ a:is(:hover, :focus-visible) .asa, .abelha:is(:hover, :active, .batendo) .asa { 
 }
 @keyframes voo { 40% { transform: translateY(-5%); } 75% { transform: translateY(1%); } }
 @keyframes bate { 20%, 60% { transform: rotate(calc(var(--lado) * 14deg)); } 40%, 80% { transform: rotate(calc(var(--lado) * -12deg)); } }
-@media (prefers-reduced-motion: reduce) { .abelha *, .favo { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .abelha *, .favo, .painel { animation: none !important; } }
