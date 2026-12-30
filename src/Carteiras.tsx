@@ -1,4 +1,4 @@
-import { Button, Modal, SegmentedControl } from "glisse";
+import { Button, Modal } from "glisse";
 import { type CSSProperties, type FormEvent, type ReactNode, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { avalia } from "../motor/carteira.ts";
@@ -8,6 +8,7 @@ import { criaCarteira, type Dados, useCarteiras } from "./carteiras.ts";
 import { Favo, Flor } from "./Colmeia.tsx";
 import { abreConta } from "./conta.ts";
 import { Lados, TelaVazia } from "./Inicio.tsx";
+import { Fichas } from "./Pagina.tsx";
 import { CAMPO, Dinheiro, Erro, Icone, Resultado, tamanho, useAcao } from "./ui.tsx";
 
 const AREA = AREAS.find((a) => a.para === "/carteira")!;
@@ -122,7 +123,7 @@ function NovaCarteira({ nome: sugerido, simulada: comeca, fecha }: { nome: strin
   return (
     <Modal open onOpenChange={(abre) => abre || ocupado || fecha()} title="Nova carteira" size="lg" className="janela">
       <form onSubmit={cria} className="grid gap-4">
-        <SegmentedControl aria-label="Tipo da carteira" value={simulada ? "virtual" : "real"} onValueChange={(v) => setSimulada(v === "virtual")} items={[{ value: "real", label: "De verdade" }, { value: "virtual", label: "Virtual" }]} />
+        <Fichas nome="Tipo da carteira" valor={simulada ? "virtual" : "real"} opcoes={[["real", "De verdade"], ["virtual", "Virtual"]]} aoMudar={(v) => setSimulada(v === "virtual")} />
         <p className="text-[0.9375rem] leading-snug text-suave">{simulada ? "Para testar ideias: ela não entra no seu patrimônio." : "O que você tem mesmo: ela entra no seu patrimônio."}</p>
         <label className="grid gap-1 font-semibold">Nome<input required autoFocus maxLength={40} pattern=".*\S.*" title="Escreva um nome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Corretora, aposentadoria…" className={CAMPO} /></label>
         <Erro>{erro}</Erro>

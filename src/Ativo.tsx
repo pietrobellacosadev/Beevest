@@ -10,7 +10,7 @@ import { type Cores, dica, Grafico, noTempo, quadro } from "./Grafico.tsx";
 import { Espera, Fichas, Pagina, Painel } from "./Pagina.tsx";
 import { amostra, desdeQuando, PERIODOS, type Periodo } from "./Resultados.tsx";
 import { CLASSES } from "./Resumo.tsx";
-import { ContaCurta, Icone, MostraMais, Muda, numero, POR_VEZ, preco, taxa, taxaDe } from "./ui.tsx";
+import { ContaCurta, Icone, MostraMais, Muda, numero, POR_VEZ, preco, tamanho, taxa, taxaDe } from "./ui.tsx";
 
 export type Fundamentos = Record<string, { setor: string | null; balancos: Balanco[] }>;
 export const useFundamentos = (codigos: string[]) => { const lista = [...codigos].sort().join("|"); return useBusca<Fundamentos>(lista && `fundamentos ${lista}`, leJson(`/api/mercado/fundamentos?codigos=${encodeURIComponent(lista)}`)); };
@@ -48,7 +48,7 @@ function Dentro({ a }: { a: Cotacao }) {
   return (
     <Pagina titulo={nome} area="/mercado" frase={`${tipo === "tesouro" ? "" : `${a.nome} · `}${CLASSES[tipo]}${setor ? ` · ${setor}` : ""}`} topo={
       <div className="mt-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div><p className="text-5xl leading-tight font-bold tracking-tight tabular-nums">{preco(a.valor)}</p><p className="mt-1">{a.dia !== null && <span className="placa"><Muda v={a.dia} /></span>} <span className="ml-1">{tipo === "tesouro" ? "Preço de venda" : "Fechamento"} de {diaBr(a.data)}</span></p></div>
+        <div><p className={`leading-tight font-bold tracking-tight tabular-nums ${tamanho(a.valor)}`}>{preco(a.valor)}</p><p className="mt-1">{a.dia !== null && <span className="placa"><Muda v={a.dia} /></span>} <span className="ml-1">{tipo === "tesouro" ? "Preço de venda" : "Fechamento"} de {diaBr(a.data)}</span></p></div>
         <div className="flex flex-wrap items-center gap-3"><span className="rounded-full bg-noite [&_.estrela]:text-branco [&_.estrela[aria-pressed=true]]:text-ambar"><Estrela codigo={codigo} meus={meus} /></span><Link to={`/mercado/comparar?ativos=${encodeURIComponent(codigo)}`} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-noite px-5 font-semibold text-branco"><Icone nome="balanca" />Comparar</Link><Link to={`/mercado/alertas?ativo=${encodeURIComponent(codigo)}`} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-noite px-5 font-semibold text-branco"><Icone nome="sino" />Criar alerta</Link></div>
       </div>}>
       {!historico.dados ? <section className="painel xl:col-span-3"><Espera erro={erro} refaz={refaz} /></section> : <>

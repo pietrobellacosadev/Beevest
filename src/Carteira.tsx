@@ -136,7 +136,7 @@ function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, 
   );
 }
 
-export const Opcoes = ({ nome, itens }: { nome: string; itens: Parameters<typeof Menu>[0]["items"] }) => <Menu className="tres-pontos" align="end" aria-label={`Opções de ${nome}`} items={itens} />;
+export const Opcoes = ({ nome, itens }: { nome: string; itens: Parameters<typeof Menu>[0]["items"] }) => <Menu align="end" aria-label={`Opções de ${nome}`} items={itens} />;
 
 function Historico({ id, movimentacoes, ativos, corrige, apaga }: { id: number; movimentacoes: Movimentacao[]; ativos: Record<string, Ativo>; corrige: (m: Movimentacao) => void; apaga: (m: Movimentacao) => void }) {
   const [quantas, setQuantas] = useState(POR_VEZ);

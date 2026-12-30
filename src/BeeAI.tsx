@@ -193,7 +193,7 @@ export function PaginaDaConversa() {
         <Painel titulo="Suas conversas" lado={<Button size="lg" icon={<Icone nome="mais" />} onClick={() => vai()}>Nova</Button>}>
           {lista.length ? <DeQuinze itens={lista} className="divide-y divide-linha">{(k) => (
             <li key={k.id} className="flex items-center gap-2 py-1">
-              <button type="button" aria-current={k.id === c.id || undefined} onClick={() => vai(k.id)} className="min-h-11 min-w-0 flex-1 text-left leading-snug aria-current:font-bold"><span className="line-clamp-2">{esconde(k.titulo)}</span><span className="text-[0.9375rem] font-normal text-suave">{QUANDO.format(k.em * 1000)}</span></button>
+              <button type="button" aria-current={k.id === c.id || undefined} onClick={() => vai(k.id)} className="min-h-11 min-w-0 flex-1 text-left leading-snug aria-current:font-bold aria-current:text-destaque"><span className="line-clamp-2">{esconde(k.titulo)}</span><span className="text-[0.9375rem] font-normal text-suave">{QUANDO.format(k.em * 1000)}</span></button>
               <Opcoes nome={`conversa ${esconde(k.titulo)}`} itens={[{ label: "Excluir", icon: <Icone nome="lixeira" />, onSelect: () => exclui(k.id) }]} />
             </li>
           )}</DeQuinze> : <p className="mt-2 leading-snug text-suave">As conversas ficam guardadas aqui.</p>}

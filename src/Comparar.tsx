@@ -91,5 +91,5 @@ function Quadro({ lista, historico, balancos }: { lista: Cotacao[]; historico: H
     ["Preço", ...lista.map((a) => preco(a.valor))], ["Preço em 12 meses, sem proventos", ...lista.map((a) => <Muda key={a.codigo} v={a.ano} />)],
     ...INDICADORES.filter(([chave]) => contas.some((c) => c[chave] !== null)).map(([chave, nome, ajuda, escreve]) => [<abbr key={nome} title={ajuda} className="no-underline">{nome}</abbr>, ...contas.map((c) => (c[chave] === null ? "–" : escreve(c[chave] as number)))]),
   ];
-  return <Tabela className="mt-3 max-h-none!" colunas={["", ...lista.map((a) => <Link key={a.codigo} to={doAtivo(a.codigo)} className="inline-flex min-h-11 items-center text-destaque underline underline-offset-4">{curto(a)}</Link>)]} linhas={linhas} />;
+  return <Tabela className="mt-3 max-h-none! [&_:is(th,td)]:px-1.5 [&_tbody_th]:whitespace-normal" colunas={["", ...lista.map((a) => <Link key={a.codigo} to={doAtivo(a.codigo)} className="inline-flex min-h-11 items-center text-destaque underline underline-offset-4">{curto(a)}</Link>)]} linhas={linhas} />;
 }

@@ -35,7 +35,7 @@ export function Abas({ embaixo, className }: { embaixo?: boolean; className: str
       {embaixo && <Glass aria-hidden className="abas absolute! inset-0 -z-10 rounded-full!" />}
       {ABAS.map((a) => <NavLink key={a.para} to={a.para} end={a.para === "/"} className={`${aba} rounded-full transition-colors hover:text-tinta ${embaixo ? "text-tinta" : "text-suave"}`}>{dentro(a)}</NavLink>)}
       {/* Só entra na tela já recortada: sem o recorte, cobriria a barra inteira. */}
-      {recorte && <m.div aria-hidden initial={false} animate={{ clipPath: recorte.forma, opacity: pathname.startsWith("/conta") ? 0 : 1 }} transition={{ duration: parado || !recorte.desliza ? 0 : 0.7, ease: [0.45, 0, 0.1, 1] }} className={`escolhida pointer-events-none absolute inset-0 flex ${embaixo ? "p-1" : "gap-1"}`}>
+      {recorte && <m.div aria-hidden initial={false} animate={{ clipPath: recorte.forma, opacity: /^\/(conta|privacidade)/.test(pathname) ? 0 : 1 }} transition={{ duration: parado || !recorte.desliza ? 0 : 0.7, ease: [0.45, 0, 0.1, 1] }} className={`escolhida pointer-events-none absolute inset-0 flex ${embaixo ? "p-1" : "gap-1"}`}>
         {ABAS.map((a) => <span key={a.para} className={aba}>{dentro(a)}</span>)}
       </m.div>}
     </nav>

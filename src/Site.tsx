@@ -62,13 +62,13 @@ export function Site() {
   }, [pathname]);
   return (
     <div className="min-h-dvh overflow-clip pb-28 md:pb-12">
-      {/* No celular quem navega são as abas de baixo: a logo sai da tela ao rolar e só os botões da direita acompanham. */}
+      {/* No celular quem navega são as abas de baixo: o topo sai da tela ao rolar. Botões flutuando tapavam os valores. */}
       <header className="inset-x-0 top-0 z-30 max-md:absolute md:fixed">
         <div aria-hidden className="absolute -inset-x-1 -top-1 bottom-0 -z-10 border-b border-linha max-md:hidden"><Glass className="barra size-full" /></div>
         <div className="mx-auto flex h-20 max-w-7xl items-center gap-4 px-4 md:h-18 md:px-8 lg:gap-10">
           <Link to="/" aria-label="Beevest, início"><Logo className="h-[min(2.75rem,14vw)]" /></Link>
           <Abas className="relative max-md:hidden" />
-          <div className="ml-auto flex items-center gap-2 max-md:fixed max-md:top-[max(1.125rem,env(safe-area-inset-top))] max-md:right-4"><Sino /><Privacidade /><Opcoes /></div>
+          <div className="ml-auto flex items-center gap-2"><Sino /><Privacidade /><Opcoes /></div>
         </div>
       </header>
       <Abas embaixo className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 md:hidden" />
