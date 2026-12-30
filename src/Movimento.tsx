@@ -1,10 +1,11 @@
-import { Button, Combobox, Modal } from "glisse";
+import { Button, Combobox } from "glisse";
 import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type Ativo, diaBr, hoje, type Movimentacao, numero, resume, semAtivo, type Tipo } from "../motor/carteira.ts";
 import { ehTitulo } from "../motor/rendafixa.ts";
 import { buscaAtivos, type Carteira, gravaMovimentacao, precoNoDia } from "./carteiras.ts";
 import { CAMPO, Dinheiro, emReais, Erro, escreve, preco, Quantos, useAcao } from "./ui.tsx";
 import { CampoData, CampoNumero } from "./campos.tsx";
+import { type Acao, Janela } from "./Registro.tsx";
 
 export const NOMES: Record<Tipo, string> = { compra: "Compra", venda: "Venda", aporte: "Aporte", resgate: "Resgate", desdobramento: "Desdobramento" };
 const EXPLICA: Partial<Record<Tipo, string>> = {
@@ -14,8 +15,14 @@ const EXPLICA: Partial<Record<Tipo, string>> = {
 };
 const rotulo = (a: Ativo) => (a.tipo === "tesouro" ? a.nome : `${a.codigo} · ${a.nome}`);
 
-/** O formulário de uma movimentação nova ou, se `inicial` já tem número, a correção dela. */
-export function Movimento({ carteira, ativos, inicial, fecha }: { carteira: Carteira; ativos: Record<string, Ativo>; inicial: Partial<Movimentacao>; fecha: () => void }) {
+type Partes = { carteira: Carteira; ativos: Record<string, Ativo>; inicial: Partial<Movimentacao>; fecha: () => void };
+/** Uma movimentação já começada ou, se `inicial` tem número, a correção dela. A que começa do zero abre em Registro.tsx. */
+export function Movimento(partes: Partes) {
+  const acao = useAcao();
+  return <Janela titulo={partes.inicial.id ? "Corrigir movimentação" : "Nova movimentação"} ocupado={acao.ocupado} fecha={partes.fecha}><FormMovimento {...partes} acao={acao} /></Janela>;
+}
+
+export function FormMovimento({ carteira, ativos, inicial, acao: { ocupado, erro, tenta }, fecha }: Partes & { acao: Acao }) {
   const [tipo, setTipo] = useState<Tipo>(inicial.tipo ?? "compra");
   const [ativo, setAtivo] = useState<Ativo | undefined>(inicial.codigo ? ativos[inicial.codigo] : undefined);
   const [data, setData] = useState(inicial.data ?? hoje());
@@ -24,7 +31,6 @@ export function Movimento({ carteira, ativos, inicial, fecha }: { carteira: Cart
   const [taxas, setTaxas] = useState(inicial.taxas ? emReais(inicial.taxas) : "");
   const [fechamento, setFechamento] = useState<{ valor: number; data: string } | null>(null);
   const digitou = useRef(!!inicial.id); // o preço que a pessoa escreveu vale mais que o do dia
-  const { ocupado, erro, tenta } = useAcao();
   const dinheiro = semAtivo(tipo), desdobra = tipo === "desdobramento", codigo = ativo?.codigo;
 
   useEffect(() => {
@@ -71,7 +77,6 @@ export function Movimento({ carteira, ativos, inicial, fecha }: { carteira: Cart
   };
   const campo = { required: true, className: `${CAMPO} segredo` } as const;
   return (
-    <Modal open onOpenChange={(abre) => abre || ocupado || fecha()} title={inicial.id ? "Corrigir movimentação" : "Nova movimentação"} size="lg" className="janela">
       <form onSubmit={envia} className="grid grid-cols-2 gap-4">
         <fieldset className="col-span-2 flex flex-wrap gap-2">
           <legend className="sr-only">Tipo</legend>
@@ -96,12 +101,11 @@ export function Movimento({ carteira, ativos, inicial, fecha }: { carteira: Cart
         </>}
         <div className="col-span-2 grid gap-4"><Erro>{erro}</Erro><Button type="submit" variant="filled" size="lg" className="text-noite!" loading={ocupado}>Salvar</Button></div>
       </form>
-    </Modal>
   );
 }
 
 /** Procura em todos os ativos ou, com `so`, escolhe entre os que a carteira já teve. */
-export function EscolheAtivo({ nome = "Ativo", so, ativo, aoMudar }: { nome?: string; so?: Ativo[]; ativo?: Ativo; aoMudar: (ativo?: Ativo) => void }) {
+export function EscolheAtivo({ nome = "Ativo", so, dica = "Escolha um da carteira", vazio: semNada = "Esta carteira ainda não tem ativos.", ativo, aoMudar }: { nome?: string; so?: Ativo[]; /** O que o campo e a lista vazia dizem, com `so`. */ dica?: string; vazio?: string; ativo?: Ativo; aoMudar: (ativo?: Ativo) => void }) {
   const [texto, setTexto] = useState(ativo ? rotulo(ativo) : "");
   const [achados, setAchados] = useState<Ativo[]>([]);
   const [de, setDe] = useState(""); // para qual texto a lista veio
@@ -128,7 +132,7 @@ export function EscolheAtivo({ nome = "Ativo", so, ativo, aoMudar }: { nome?: st
   return (
     <label className="busca col-span-2 grid gap-1 font-semibold">{nome}
       <Combobox
-        aria-label={nome} size="lg" onKeyDown={aoTeclar} placeholder={so ? "Escolha um da carteira" : "PETR4, HGLG11, Bitcoin, Tesouro…"} empty={so ? "Esta carteira ainda não tem ativos." : vazio}
+        aria-label={nome} size="lg" onKeyDown={aoTeclar} placeholder={so ? dica : "PETR4, HGLG11, Bitcoin, Tesouro…"} empty={so ? semNada : vazio}
         items={itens.map((a) => ({ value: a.codigo, label: rotulo(a) }))} value={ativo?.codigo ?? null} filter={so ? undefined : () => true}
         inputValue={texto} onInputValueChange={(t) => { andou.current = false; setTexto(t); }} onValueChange={(c) => aoMudar(itens.find((a) => a.codigo === c))}
       />

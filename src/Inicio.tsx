@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+import { Button } from "glisse";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { avalia } from "../motor/carteira.ts";
 import { AREAS } from "./areas.ts";
 import { useCarteiras } from "./carteiras.ts";
 import { Favo, Flor, Forma } from "./Colmeia.tsx";
+import { Registro } from "./Registro.tsx";
 import { Resumo } from "./Resumo.tsx";
 import { Dinheiro, Icone, type NomeDoIcone, Resultado, tamanho } from "./ui.tsx";
 
@@ -49,7 +51,7 @@ export const TelaVazia = ({ titulo, children, className = "" }: { titulo: string
 
 export function Inicio() {
   const dados = useCarteiras(), pronto = dados && typeof dados === "object";
-  const contas = pronto ? dados.carteiras.filter((k) => !k.simulada).map((k) => avalia(k.movimentacoes, dados.ativos)) : [];
+  const [registra, setRegistra] = useState(false), reais = pronto ? dados.carteiras.filter((k) => !k.simulada) : [], contas = pronto ? reais.map((k) => avalia(k.movimentacoes, dados.ativos)) : [];
   const [total, lucro, custo] = (["total", "lucro", "custo"] as const).map((qual) => contas.reduce((s, k) => s + k[qual], 0));
   return <>
     <div className="malha colmeia inicio">
@@ -58,13 +60,15 @@ export function Inicio() {
         <p className={`my-1 leading-tight font-bold tracking-tight ${tamanho(total)}`}>{dados === "abrindo" ? <span role="status" aria-label="Abrindo">…</span> : dados === "falhou" ? "R$ …" : <Dinheiro valor={total} />}</p>
         {custo > 0 ? <p className="text-[min(1rem,3.7vw)]"><Resultado className="placa" lucro={lucro} custo={custo} /></p> : (
           <p className="mx-auto max-w-[min(17rem,var(--c)*1.8)] text-[min(1rem,3.7vw)] leading-snug text-balance">
-            {dados === "falhou" ? "Não deu para abrir suas carteiras. Confira a internet." : dados === null ? <><Link to="/conta" className="font-semibold underline underline-offset-4">Entre na sua conta</Link> e registre o que você investe para ver o total aqui.</> : pronto && !total && (!dados.carteiras.length ? "Sua colmeia ainda está vazia. Crie uma carteira para começar." : contas.length ? "Registre uma compra na sua carteira para ver o total aqui." : "A carteira virtual não entra nesta soma.")}
+            {dados === "falhou" ? "Não deu para abrir suas carteiras. Confira a internet." : dados === null ? <><Link to="/conta" className="font-semibold underline underline-offset-4">Entre na sua conta</Link> e registre o que você investe para ver o total aqui.</> : pronto && !total && (!dados.carteiras.length ? "Sua colmeia ainda está vazia. Crie uma carteira para começar." : contas.length ? "Registre o primeiro investimento para ver o total aqui." : "A carteira virtual não entra nesta soma.")}
           </p>
         )}
+        {reais.length > 0 && <Button size="lg" variant="filled" tint="var(--color-noite)" className="mt-3 text-branco! max-[24rem]:px-3! max-[22rem]:[&_svg]:hidden" icon={<Icone nome="mais" />} onClick={() => setRegistra(true)}>Registrar investimento</Button>}
       </Flor>
       <h2 className="sr-only">Por onde começar</h2>
       <Lados itens={AREAS} />
     </div>
     {pronto && <Resumo {...dados} />}
+    {pronto && registra && <Registro carteiras={[...reais, ...dados.carteiras.filter((k) => k.simulada)]} ativos={dados.ativos} fecha={() => setRegistra(false)} />}
   </>;
 }
