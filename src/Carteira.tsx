@@ -115,7 +115,7 @@ function Dentro({ carteira, ativos }: { carteira: Dados; ativos: Record<string, 
         <DeQuinze itens={itens} className="divide-y divide-linha">
           {({ codigo, ativo, quantidade, custo: pago, valor, lucro: ganho }) => (
             <li key={codigo} className="ativo">
-              <div className="min-w-0"><h3 className="leading-tight font-bold"><Link to={ehTitulo(codigo) ? `${doAtivo(codigo)}?carteira=${id}` : doAtivo(codigo)}>{curto(codigo, ativos)}</Link></h3><p className="truncate text-[0.9375rem] leading-snug text-suave">{TIPOS[ativo.tipo]}{nomeDe(ativo) === codigo && ` · ${ativo.nome}`}</p></div>
+              <div className="min-w-0"><h3 className="leading-tight font-bold"><Link to={ehTitulo(codigo) ? `${doAtivo(codigo)}?carteira=${id}` : doAtivo(codigo)}>{curto(codigo, ativos)}</Link></h3><p className="line-clamp-2 text-[0.9375rem] leading-snug text-suave">{TIPOS[ativo.tipo]}{nomeDe(ativo) === codigo && ` · ${ativo.nome}`}</p></div>
               {ehTitulo(codigo) ? <dl className="detalhes"><div><dt>Aplicado</dt><dd><Dinheiro valor={pago} /></dd></div><div><dt>Vencimento</dt><dd>{diaBr(ativo.vencimento!)}</dd></div></dl> : <dl className="detalhes">
                 <div><dt>Quantidade</dt><dd><Quantos n={quantidade} /></dd></div>
                 <div><dt>Preço médio</dt><dd><Dinheiro cada valor={pago / quantidade} /></dd></div>

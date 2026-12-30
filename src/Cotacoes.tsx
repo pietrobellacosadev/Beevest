@@ -56,7 +56,7 @@ export function Cotacoes() {
                   {lista.slice(0, quantos).map((a) => (
                     <tr key={a.codigo}>
                       <td><Estrela codigo={a.codigo} meus={meus} /></td>
-                      <th scope="row"><Link to={doAtivo(a.codigo)} className="block"><span className={a.tipo === "tesouro" ? "block" : "block truncate"}>{a.tipo === "tesouro" ? a.nome.replace("Tesouro ", "") : a.codigo}</span><small className={a.tipo === "tesouro" ? "block" : "block truncate"}>{a.tipo === "tesouro" ? taxaDe(a.nome, a.taxa) : a.nome}</small></Link></th>
+                      <th scope="row"><Link to={doAtivo(a.codigo)} className="block"><span className={a.tipo === "tesouro" ? "block" : "block truncate"}>{a.tipo === "tesouro" ? a.nome.replace("Tesouro ", "") : a.codigo}</span><small className={a.tipo === "tesouro" ? "block" : "line-clamp-2 leading-tight"}>{a.tipo === "tesouro" ? taxaDe(a.nome, a.taxa) : a.nome}</small></Link></th>
                       <td>{preco(a.valor)}{a.dia === null && <small className="block text-suave">em {diaBr(a.data).slice(0, a.data.slice(0, 4) === hoje().slice(0, 4) ? 5 : 10)}</small>}<small className="block lg:hidden"><Muda v={a[prazo]} /></small></td>
                       {PRAZOS.map(([p]) => <td key={p} className="muda"><Muda v={a[p]} /></td>)}
                       <td className="giro">{a.volume ? <ContaCurta valor={a.volume} /> : "–"}</td>

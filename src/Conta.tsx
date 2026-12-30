@@ -67,7 +67,7 @@ function Dentro({ nome, email, foto, google, criadaEm }: Dados) {
         <div className="-mx-[12%] leading-snug wrap-anywhere">
           {erro ? <p role="alert" className="mx-auto max-w-[calc(var(--c)*1.9)] text-[min(1rem,var(--c)*0.13)] font-semibold">{erro}</p> : <>
             {nome && <p className={`mx-auto max-w-[calc(var(--c)*2)] leading-tight font-bold tracking-tight ${nome.length > 20 ? "text-[min(1.25rem,var(--c)*0.14)]" : "text-[min(1.75rem,var(--c)*0.21)]"}`}>{nome}</p>}
-            <p className="mx-auto max-w-[calc(var(--c)*1.9)] text-[min(1.0625rem,var(--c)*0.115)]">{email}</p>
+            <p className="mx-auto max-w-[calc(var(--c)*1.7)] text-[min(1.0625rem,var(--c)*0.105)]">{email}</p>
           </>}
         </div>
       </Flor>

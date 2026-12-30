@@ -51,7 +51,7 @@ export function Oportunidades() {
             {usados.length === 0 && <p className="mt-1 leading-snug text-suave">Preencha um filtro para a lista diminuir. A ordem é da mais negociada para a menos.</p>}
             {lista.length ? <DeQuinze key={chave} itens={lista} className="mt-2 divide-y divide-linha">{(x) => (
               <li key={x.a.codigo} className="py-3">
-                <div className="flex justify-between gap-3 leading-snug"><Link to={doAtivo(x.a.codigo)} className="min-w-0"><b className="text-lg">{x.a.codigo}</b> <span className="block truncate text-[0.9375rem] text-suave">{x.a.nome}</span></Link><span className="shrink-0 text-right"><b className="tabular-nums">{preco(x.a.valor)}</b>{!!x.a.volume && <small className="block text-suave">gira <ContaCurta valor={x.a.volume} /></small>}</span></div>
+                <div className="flex justify-between gap-3 leading-snug"><Link to={doAtivo(x.a.codigo)} className="min-w-0"><b className="text-lg">{x.a.codigo}</b> <span className="block line-clamp-2 text-[0.9375rem] text-suave">{x.a.nome}</span></Link><span className="shrink-0 text-right"><b className="tabular-nums">{preco(x.a.valor)}</b>{!!x.a.volume && <small className="block text-suave">gira <ContaCurta valor={x.a.volume} /></small>}</span></div>
                 <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-0.5 text-[0.9375rem]">{linha(x).map(([c, v]) => <div key={c} className="flex gap-1.5"><dt className="text-suave">{NOME(c)}</dt><dd className={`tabular-nums ${usados.some((u) => u.campo === c) ? "font-bold" : ""}`}>{v}</dd></div>)}</dl>
               </li>
             )}</DeQuinze> : <p className="py-6 leading-snug">Ninguém passa em todos estes filtros. Afrouxe um deles.</p>}

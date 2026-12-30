@@ -135,7 +135,7 @@ function Tesouro({ lista, varias, abre }: { lista: (Avaliado & { carteira: Carte
       <DeQuinze itens={lista} className="divide-y divide-linha">
         {({ codigo, ativo, carteira, quantidade, custo, valor, lucro }) => (
           <li key={`${carteira.id} ${codigo}`} className="ativo">
-            <div className="min-w-0"><h3 className="leading-tight font-bold wrap-anywhere"><Link to={doAtivo(codigo)}>{ativo.nome}</Link></h3>{varias && <p className="truncate text-[0.9375rem] leading-snug text-suave">{carteira.nome}</p>}</div>
+            <div className="min-w-0"><h3 className="leading-tight font-bold wrap-anywhere"><Link to={doAtivo(codigo)}>{ativo.nome}</Link></h3>{varias && <p className="line-clamp-2 text-[0.9375rem] leading-snug text-suave">{carteira.nome}</p>}</div>
             <dl className="detalhes">
               <div><dt>Quantidade</dt><dd><Quantos n={quantidade} /></dd></div>
               <div><dt>Aplicado</dt><dd><Dinheiro valor={custo} /></dd></div>

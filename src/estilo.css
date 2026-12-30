@@ -159,7 +159,7 @@
   .mes [aria-current] b { @apply bg-ambar text-noite; }
   .mes [aria-pressed="true"] { @apply border-ambar bg-ambar/15; }
   .mes small { @apply line-clamp-2 text-[0.8125rem] leading-tight wrap-break-word; }
-  .mes small:is(.provento, .copom, .vencimento) { @apply rounded-md px-1.5 py-0.5; }
+  .mes small:is(.provento, .copom, .vencimento) { @apply rounded-md px-1.75 py-0.5; }
   .mes small.provento { @apply bg-ambar font-semibold text-noite; }
   .mes small.copom { @apply border border-destaque; }
   .mes small.vencimento { @apply bg-linha; }
@@ -219,7 +219,7 @@
   .cotacoes thead .muda { width: 6rem; }
   .cotacoes thead .giro { width: 7.5rem; }
   @media (width < 64rem) { .cotacoes :is(.giro, .muda) { display: none; } }
-  @media (width < 25rem) { .cotacoes :is(td, th) { @apply px-1; } .cotacoes thead th:first-child { width: 2.25rem; } .cotacoes thead th:nth-child(3) { width: 6.75rem; } }
+  @media (width < 25rem) { .cotacoes :is(td, th) { @apply px-1; } .cotacoes tbody th { @apply px-0; } .cotacoes small { @apply text-xs tracking-tight wrap-break-word; } .cotacoes thead th:first-child { width: 2.25rem; } .cotacoes thead th:nth-child(3) { width: 6.75rem; } }
   .estrela { @apply grid size-11 place-items-center rounded-full text-suave transition-colors; }
   .estrela[aria-pressed="true"] { @apply text-ambar; }
   .estrela[aria-pressed="true"] path { fill: currentColor; stroke: var(--color-destaque); }
@@ -272,7 +272,7 @@
 
   /* As áreas: o lugar de cada função vem de Area.tsx, um para o celular e o tablet e outro para a janela larga. */
   .favo.funcao { grid-column: var(--cx) / span var(--cn); grid-row-start: var(--cy); }
-  .funcao h3 { @apply w-full leading-tight font-bold text-balance; font-size: max(0.75rem, var(--c) * 0.115); }
+  .funcao h3 { @apply w-full leading-tight font-bold text-balance; font-size: max(0.6875rem, var(--c) * 0.11); }
   .favo.funcao > span { @apply px-[4%] min-[22rem]:px-[7%] lg:px-[8%]; gap: calc(var(--c) * 0.025); }
   .funcao svg:not(.forma) { width: calc(var(--c) * 0.27); }
   .funcao small { @apply mt-0.5 hidden leading-snug font-normal; font-size: calc(var(--c) * 0.075); }
@@ -282,6 +282,7 @@
   @media (width < 64rem) {
     /* O nome e quatro fileiras têm 4,62 favos de altura: em celular baixo, o favo encolhe para tudo caber entre a logo e as abas. */
     .baixa { --c: max(6.1rem, min(30.5vw, 10.5rem, (100svh - 12.25rem) / 4.62)); --topo: calc(5.25rem + max(0px, 100svh - 12.25rem - var(--c) * 4.62) * 0.4); }
+    .funcao h3 { max-width: 7.5em; } /* cabe a maior palavra; o nome maior que isso quebra, em vez de encostar nos lados */
     .funcao.par-c > span { @apply flex-row text-left; gap: calc(var(--c) * 0.1); }
     .funcao.par-c h3 { @apply w-auto max-w-[64%]; font-size: max(0.8125rem, var(--c) * 0.14); }
   }
