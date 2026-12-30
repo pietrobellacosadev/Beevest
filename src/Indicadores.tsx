@@ -61,7 +61,7 @@ export function Indicadores() {
 
 const MES = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
 const Item = ({ nome, ajuda, a, mes, mostra }: { nome: string; ajuda?: string; a?: Cotacao; mes?: boolean; mostra: (v: number) => React.ReactNode }) => a && (
-  <div><dt className="max-w-[60%]"><b>{nome}</b><small className="block text-[0.875rem] text-suave">{ajuda ?? ""} {mes ? `Dado de ${MES.format(new Date(a.data))}.` : `Em ${diaBr(a.data)}.`}</small></dt><dd className="text-right">{mostra(a.valor)}</dd></div>
+  <div><dt className="font-bold">{nome}</dt><dd className="text-right">{mostra(a.valor)}</dd><dd className="w-full text-[0.875rem] font-normal text-suave">{ajuda} {mes ? `Dado de ${MES.format(new Date(a.data))}.` : `Em ${diaBr(a.data)}.`}</dd></div>
 );
 
 function Historico({ qual, serie }: { qual: Linha; serie: [string, number][] }) {
