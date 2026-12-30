@@ -121,12 +121,13 @@ carteiras.delete("/carteiras/:id/movimentacoes/:mov", async (c) => {
 
 /** `fim` e `recebido` andam juntos: os dois vazios é um título que ainda rende. */
 async function titulo(c: C): Promise<Omit<Titulo, "id">> {
-  const { nome, tipo, indice, taxa, valor, inicio, vencimento, diaria, isento, fim, recebido } = await corpo(c);
+  const { nome, tipo, indice, taxa, valor, inicio, vencimento, diaria, isento, fim, recebido, meta } = await corpo(c);
   if (typeof nome !== "string" || !nome.trim() || nome.trim().length > 60) throw falha(400, "Dê um nome de até 60 letras para o título, como o do banco.");
   if (typeof tipo !== "string" || !Object.hasOwn(TITULOS, tipo)) throw falha(400, "Escolha o tipo do título.");
   if (typeof indice !== "string" || !Object.hasOwn(RENDE, indice)) throw falha(400, "Escolha como o título rende.");
   if (!dataCerta(inicio) || inicio < "1994-07-01" || inicio > hoje()) throw falha(400, "Escolha uma data de aplicação entre julho de 1994 e hoje.");
   if (!dataCerta(vencimento) || vencimento <= inicio || vencimento > "2100") throw falha(400, "O vencimento precisa ser depois da aplicação.");
+  if (meta != null && !(await c.env.DB.prepare("SELECT 1 FROM meta WHERE id = ? AND usuario_id = ?").bind(Number(meta), c.get("dono")).first())) throw falha(404, "Este cofrinho já não existe. Atualize a página.");
   const resgatou = fim != null;
   if (resgatou && (!dataCerta(fim) || fim < inicio || fim > hoje())) throw falha(400, "Escolha uma data de resgate entre a aplicação e hoje.");
   if (indice !== "pre") {
@@ -137,10 +138,10 @@ async function titulo(c: C): Promise<Omit<Titulo, "id">> {
   return {
     nome: nome.trim().replace(/\s+/g, " "), tipo: tipo as Titulo["tipo"], indice: indice as Titulo["indice"], inicio, vencimento,
     taxa: n(taxa, "a taxa", 0, 1000), valor: n(valor, "o valor aplicado", 0.01), diaria: diaria === true, isento: isento === true,
-    fim: resgatou ? (fim as string) : null, recebido: resgatou ? n(recebido, "o valor recebido", 0) : null,
+    fim: resgatou ? (fim as string) : null, recebido: resgatou ? n(recebido, "o valor recebido", 0) : null, meta: meta == null ? null : Number(meta),
   };
 }
-const COLUNAS = ["nome", "tipo", "indice", "taxa", "valor", "inicio", "vencimento", "diaria", "isento", "fim", "recebido"] as const;
+const COLUNAS = ["nome", "tipo", "indice", "taxa", "valor", "inicio", "vencimento", "diaria", "isento", "fim", "recebido", "meta"] as const;
 const valores = (t: Omit<Titulo, "id">) => COLUNAS.map((k) => (typeof t[k] === "boolean" ? Number(t[k]) : t[k]));
 const SUMIDO = "Este título não existe mais. Atualize a página.";
 
