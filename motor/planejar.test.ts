@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { score } from "./score.ts";
-import { acima, aoMes, aportePara, cresce, mesesAte, quandoChega, semImposto } from "./simula.ts";
+import { acima, aoAno, aoMes, aportePara, cresce, guardando, mesesAte, quandoChega, semImposto } from "./simula.ts";
 
 const perto = (a: number, b: number, folga = 0.005) => assert.ok(Math.abs(a - b) < folga, `${a} ≠ ${b}`);
 
@@ -47,4 +47,19 @@ test("a nota da carteira", () => {
   assert.equal(score([{ codigo: "BITH11", tipo: "etf", valor: 1000, giro: 1e9 }], 0)!.nota, 25, "um ETF de bitcoin é como bitcoin");
   assert.equal(score([{ codigo: "RF 1", tipo: "rendafixa", valor: 1000, sai: false }], 0)!.rapido, 0);
   assert.equal(score([], 0), undefined);
+});
+
+test("o cofrinho rende pela renda fixa dele, com o imposto de cada depósito pela idade", () => {
+  perto(aoAno({ indice: "cdi", taxa: 100 }, 13.65)!, 13.65);
+  assert.ok(aoAno({ indice: "cdi", taxa: 110 }, 13.65)! > 13.65 * 1.1, "o percentual é sobre o CDI de cada dia");
+  perto(aoAno({ indice: "cdimais", taxa: 2 }, 10)!, 12.2); perto(aoAno({ indice: "ipca", taxa: 6 }, 10, 5)!, 11.3);
+  assert.deepEqual([aoAno({ indice: "pre", taxa: 12 }), aoAno({ indice: "ipca", taxa: 6 }, 10), aoAno({ indice: "cdi", taxa: 100 })], [12, undefined, undefined]);
+  // Conferido por fora: 300 por mês a 12% ao ano. Os depósitos têm de 0 a 334 dias no fim, e pagam 22,5% ou 20%.
+  const mensal = { mensal: 300, tipo: "cdb" } as const, um = guardando([], mensal, 12, 12, "2026-12-29");
+  assert.equal(um.aplicado, 3600); perto(um.total, 3793.95); perto(um.liquido, 3754.08);
+  // O que já está lá paga pelo tempo todo que ficou: 1.000 viraram 1.120, e em mais um ano, 1.254,40, com 15% de imposto.
+  const ja = guardando([{ tipo: "cdb", inicio: "2025-12-29", isento: false, valor: 1000, bruto: 1120 }], { ...mensal, mensal: 0 }, 12, 12, "2026-12-28");
+  assert.equal(ja.aplicado, 1000); perto(ja.total, 1254.4); perto(ja.liquido, 1254.4 - 254.4 * 0.15);
+  const lci = guardando([], { ...mensal, tipo: "lci" }, 12, 12, "2026-12-29");
+  perto(lci.liquido, lci.total - (lci.total - 3600) * 0.05); // emitida a partir de 2027, a LCI paga 5%
 });

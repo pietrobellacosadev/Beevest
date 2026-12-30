@@ -1,4 +1,5 @@
-import { regressiva } from "./rendafixa.ts";
+import { somaMeses } from "./evolucao.ts";
+import { imposto, regressiva, type Titulo } from "./rendafixa.ts";
 
 /** `taxa` e `inflacao` em % ao ano. O aporte entra no fim de cada mês. Com `inflacao`, tudo sai no dinheiro de hoje, e o aporte sobe junto com os preços. */
 export type Plano = { inicial: number; aporte: number; taxa: number; inflacao?: number };
@@ -25,6 +26,20 @@ export function semImposto({ inicial, aporte, taxa, inflacao = 0 }: Plano, meses
   let total = fica(inicial, 0);
   for (let m = 1; m <= meses; m++) total += fica(aporte, m);
   return total;
+}
+
+/** Quanto se guarda por mês e a renda fixa em que o dinheiro fica. */
+export type Cofrinho = { mensal: number } & Pick<Titulo, "tipo" | "indice" | "taxa">;
+/** Quanto a renda fixa rende em % ao ano, com o CDI e a inflação de hoje, também em % ao ano. Nada, se faltar o índice dela. */
+export function aoAno({ indice, taxa }: Pick<Titulo, "indice" | "taxa">, cdi?: number, inflacao?: number) {
+  const junta = (indice?: number) => (indice === undefined ? undefined : ((1 + indice / 100) * (1 + taxa / 100) - 1) * 100);
+  if (indice === "cdi") return cdi === undefined ? undefined : ((1 + (((1 + cdi / 100) ** (1 / 252) - 1) * taxa) / 100) ** 252 - 1) * 100;
+  return indice === "pre" ? taxa : junta(indice === "ipca" ? inflacao : cdi);
+}
+/** Um cofrinho daqui a `meses`: o que já está nele e um depósito no fim de cada mês, com o imposto de cada um pela idade que terá. `taxa` em % ao ano. */
+export function guardando(depositos: (Pick<Titulo, "tipo" | "inicio" | "isento" | "valor"> & { bruto: number })[], { mensal, tipo }: Pick<Cofrinho, "mensal" | "tipo">, taxa: number, meses: number, dia: string) {
+  const fim = somaMeses(dia, meses), todos = [...depositos.map((d) => ({ ...d, falta: meses })), ...Array.from({ length: mensal ? meses : 0 }, (_, i) => ({ tipo, inicio: somaMeses(dia, i + 1), isento: false, valor: mensal, bruto: mensal, falta: meses - i - 1 }))];
+  return todos.reduce((s, d) => { const total = d.bruto * fator(taxa, d.falta); return { aplicado: s.aplicado + d.valor, total: s.total + total, liquido: s.liquido + imposto(d, total, fim).liquido }; }, { aplicado: 0, total: 0, liquido: 0 });
 }
 
 const SECULO = 1200;

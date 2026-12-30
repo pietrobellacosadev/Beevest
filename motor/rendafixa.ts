@@ -6,7 +6,7 @@ export const TITULOS = { cdb: "CDB ou RDB", lci: "LCI", lca: "LCA", lig: "LIG", 
 export const RENDE = { cdi: "% do CDI", cdimais: "CDI + taxa", pre: "Prefixado", ipca: "IPCA + taxa" } as const;
 export type TipoDeTitulo = keyof typeof TITULOS;
 /** O que cada campo quer dizer está em db/migrations/0007_renda_fixa.sql. */
-export type Titulo = { id: number; nome: string; tipo: TipoDeTitulo; indice: keyof typeof RENDE; taxa: number; valor: number; inicio: string; vencimento: string; diaria: boolean; isento: boolean; fim: string | null; recebido: number | null };
+export type Titulo = { id: number; nome: string; tipo: TipoDeTitulo; indice: keyof typeof RENDE; taxa: number; valor: number; inicio: string; vencimento: string; diaria: boolean; isento: boolean; fim: string | null; recebido: number | null; /** O cofrinho de que ele é um depósito. */ meta: number | null };
 
 /** Nas contas da carteira, um título é um ativo com uma unidade só, comprada na aplicação e vendida no resgate. */
 export const codigoDe = (id: number) => `RF ${id}`;

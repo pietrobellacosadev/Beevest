@@ -6,7 +6,7 @@ import { evolucao } from "./evolucao.ts";
 import { codigoDe, curva, imposto, movsDe, noVencimento, type Titulo } from "./rendafixa.ts";
 
 const perto = (a: number, b: number, erro = 0.005) => assert.ok(Math.abs(a - b) < erro, `${a} não é ${b}`);
-const T: Titulo = { id: 7, nome: "CDB", tipo: "cdb", indice: "cdi", taxa: 100, valor: 1000, inicio: "2025-03-14", vencimento: "2027-03-15", diaria: false, isento: false, fim: null, recebido: null };
+const T: Titulo = { id: 7, nome: "CDB", tipo: "cdb", indice: "cdi", taxa: 100, valor: 1000, inicio: "2025-03-14", vencimento: "2027-03-15", diaria: false, isento: false, fim: null, recebido: null, meta: null };
 
 test("feriados e dias úteis", () => {
   assert.deepEqual([2024, 2025, 2026, 2027].map(pascoa), ["2024-03-31", "2025-04-20", "2026-04-05", "2027-03-28"]);
