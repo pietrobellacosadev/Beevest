@@ -58,7 +58,7 @@ São cinco áreas no menu. Cada uma é uma colmeia, e cada favo abre uma funçã
 
 ### Início
 
-O patrimônio e o resultado no centro da colmeia. Embaixo, quando já há investimentos, a evolução dos últimos 12 meses, como o dinheiro está dividido e o que mais mexeu no último pregão.
+O patrimônio e o resultado no centro da colmeia, com o botão para registrar um investimento: bolsa e cripto, Tesouro Direto ou renda fixa. Embaixo, o que mais mexeu no último pregão.
 
 ### Carteira
 
@@ -66,9 +66,9 @@ O patrimônio e o resultado no centro da colmeia. Embaixo, quando já há invest
 |---|---|
 | **Minhas carteiras** | Quantas carteiras você quiser, por corretora ou objetivo, com o total de cada uma |
 | **Movimentações** | Compras, vendas, aportes, resgates e desdobramentos. O preço médio, o custo e o lucro saem sozinhos |
-| **Renda fixa** | CDB, LCI, LCA, CRI, CRA e debêntures, com o valor de hoje, o imposto e o vencimento |
+| **Renda fixa** | Tesouro Direto, CDB, LCI, LCA, CRI, CRA e debêntures, com o valor de hoje, o imposto e o vencimento. No Tesouro, basta dizer quanto aplicou |
 | **Carteira virtual** | Para testar ideias com preços reais, sem entrar no patrimônio |
-| **Rentabilidade** | O desempenho contra o CDI, o IPCA e o Ibovespa, sem o efeito dos aportes, e o resultado de cada ativo |
+| **Resultados** | Como o dinheiro está dividido, o desempenho contra o CDI, o IPCA e o Ibovespa, sem o efeito dos aportes, e o resultado de cada ativo |
 | **Histórico patrimonial** | Quanto a carteira valia e quanto foi colocado, dia a dia e mês a mês |
 | **Dividendos** | O que já caiu, o que está anunciado e quem mais paga |
 | **Replay financeiro** | A carteira como ela estava em qualquer dia, com um botão para ver o filme inteiro |
@@ -145,7 +145,7 @@ No site publicado ela já está ligada. No seu computador, precisa de uma chave 
 - **Claro e escuro**, conforme o aparelho ou a sua escolha.
 - **Aplicativo**: instala no celular e no computador pelo próprio navegador.
 
-<p align="center"><img src="docs/telas/celular.png" width="860" alt="No celular: Início, Carteira, Mercado e BeeAI em colmeia, sem rolar, e a tela de Metas"></p>
+<p align="center"><img src="docs/telas/celular.png" width="860" alt="No celular: Início, Carteira, Mercado e BeeAI em colmeia, sem rolar, e o registro de um Tesouro Direto"></p>
 
 ## Linguagens e tecnologias
 
