@@ -2,7 +2,7 @@
 <h1 align="center">Beevest</h1>
 <p align="center"><b>Inteligência financeira e gestão de investimentos.</b><br>O sistema calcula. A abelha explica. Você decide.</p>
 <p align="center">
-  <a href="https://beevest.pages.dev"><b>Abrir o site</b></a> · <a href="#vídeo">Vídeo</a> · <a href="#rodar-no-computador">Como rodar</a> · <a href="docs/CONFIGURAR.md">Como publicar</a>
+  <a href="https://beevest.pages.dev"><b>Abrir o site</b></a> · <a href="#rodar-no-computador">Como rodar</a> · <a href="docs/CONFIGURAR.md">Como publicar</a>
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/TypeScript_7-3178C6?logo=typescript&logoColor=white" alt="TypeScript 7">
@@ -23,7 +23,7 @@ Veja também [como cada número é calculado](docs/CALCULOS.md).
 
 ## Vídeo
 
-Três minutos e meio com as telas funcionando, no computador e no celular, em uma carteira de exemplo com preços reais. Também dá para [baixar o arquivo](docs/beevest.mp4).
+Telas funcionando, no computador e no celular, em uma carteira de exemplo com preços reais.
 
 https://github.com/user-attachments/assets/d8bcdfb4-4e2e-45a2-8cf4-0e2a371e818c
 
