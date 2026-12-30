@@ -172,6 +172,7 @@ test("se a resposta se perde depois de gravar, avisa e já mostra o que foi salv
   await page.route("**/movimentacoes", async (rota) => { await rota.fetch(); await rota.abort(); });
   await opcao(page, "Opções de PETR4", "Comprar mais");
   await janela(page).getByLabel("Quantidade").fill("50");
+  await expect(janela(page).getByLabel("Preço de cada")).toHaveValue("40,00"); // sem o preço, que chega depois, o formulário não é enviado
   await janela(page).getByRole("button", { name: "Salvar" }).click();
   await expect(janela(page).getByRole("alert")).toContainText("veja se a mudança já aparece");
   await expect(investimentos(page)).toContainText(/Quantidade\s*150/);
