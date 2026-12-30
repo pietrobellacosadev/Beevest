@@ -99,14 +99,14 @@ O patrimônio e o resultado no centro da colmeia. Embaixo, quando já há invest
 
 | Tela | O que ela faz |
 |---|---|
-| **Metas** | Quanto juntar e até quando, com o que já tem, o que falta e quanto guardar por mês |
+| **Metas** | Quanto juntar e até quando, com o que já tem, o que falta e quanto guardar por mês. No cofrinho, a meta fica numa renda fixa (% do CDI, CDI +, prefixado ou IPCA +): mostra quanto vira se você guardar todo mês, com e sem o imposto, e cada depósito entra na carteira |
 | **Simulador de investimentos** | Aonde os aportes chegam com juros compostos, imposto e inflação, e quanto falta para uma meta |
 | **Renda passiva** | Quanto juntar para receber o valor que você quer por mês e em quanto tempo chega lá |
 | **Calendário financeiro** | Dividendos, JCP, vencimentos e reuniões do Copom no mesmo mês |
 
 | Metas | Simulador de investimentos | Calendário financeiro |
 |---|---|---|
-| ![Metas com o quanto já foi juntado e o que falta](docs/telas/metas.png) | ![Simulador com o crescimento do patrimônio](docs/telas/simulador.png) | ![Calendário com dividendos, JCP e reuniões do Copom](docs/telas/calendario.png) |
+| ![Metas com o quanto já foi juntado, o que falta e um cofrinho em renda fixa](docs/telas/metas.png) | ![Simulador com o crescimento do patrimônio](docs/telas/simulador.png) | ![Calendário com dividendos, JCP e reuniões do Copom](docs/telas/calendario.png) |
 
 ### BeeAI
 
