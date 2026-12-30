@@ -9,6 +9,7 @@ import { ComCarteiras } from "./Carteiras.tsx";
 import { type Cores, dica, Grafico, noTempo, quadro, Tabela } from "./Grafico.tsx";
 import { TelaVazia } from "./Inicio.tsx";
 import { Espera, Fichas, Pagina, Painel } from "./Pagina.tsx";
+import { CLASSES } from "./Resumo.tsx";
 import { DeQuinze, Dinheiro, Icone, porcento, Resultado, useReais } from "./ui.tsx";
 
 export const PERIODOS = [["1", "1 mês"], ["6", "6 meses"], ["12", "1 ano"], ["60", "5 anos"], ["0", "Tudo"]] as const;
@@ -46,10 +47,15 @@ function Dentro(dados: Dados) {
     <Pagina titulo="Resultados" area="/carteira" topo={<div className="mt-4 flex flex-wrap items-center gap-3">{seletor}<Fichas nome="Período" valor={periodo} opcoes={PERIODOS} aoMudar={setPeriodo} /></div>}>
       {!pontos?.length || !historico ? <section className="painel xl:col-span-3">{pontos ? <p>Esta carteira ainda não tem movimentações.</p> : <Espera erro={erro} refaz={refaz} />}</section> : <>
         <FaltaRegistrar escolhidas={escolhidas} historico={historico} />
-        <Rentabilidade {...corta(pontos, +periodo)} series={historico.series} />
-        <Origem carteiras={escolhidas} dados={dados} proventos={recebimentos(contas, historico.proventos, hoje())} />
-        <Patrimonio pontos={corta(pontos, +periodo).pontos} />
-        <PorAtivo carteiras={escolhidas} dados={dados} proventos={recebimentos(contas, historico.proventos, hoje())} />
+        <div className="coluna xl:col-span-2">
+          <Rentabilidade {...corta(pontos, +periodo)} series={historico.series} />
+          <Patrimonio pontos={corta(pontos, +periodo).pontos} />
+          <PorAtivo carteiras={escolhidas} dados={dados} proventos={recebimentos(contas, historico.proventos, hoje())} />
+        </div>
+        <div className="coluna">
+          <Divisao carteiras={escolhidas} ativos={dados.ativos} />
+          <Origem carteiras={escolhidas} dados={dados} proventos={recebimentos(contas, historico.proventos, hoje())} />
+        </div>
         <MesAMes pontos={pontos} />
       </>}
     </Pagina>
@@ -72,7 +78,7 @@ function Rentabilidade({ pontos, base, series }: { pontos: Ponto[]; base: number
   }), [pontos, linhas]);
   const fins = linhas.map((l) => [l.nome, porcento(l.valores.at(-1)! - 1)]);
   return (
-    <Painel titulo="Rentabilidade" className="xl:col-span-2">
+    <Painel titulo="Rentabilidade">
       <ul className="legenda mt-3">
         {linhas.map((l) => {
           const v = l.valores.at(-1)! - 1;
@@ -100,11 +106,30 @@ function Patrimonio({ pontos }: { pontos: Ponto[] }) {
     ],
   }), [pontos, reais]);
   return (
-    <Painel titulo="Histórico patrimonial" className="xl:col-span-2">
+    <Painel titulo="Histórico patrimonial">
       <ul className="legenda mt-3"><li className="principal"><Traco qual="carteira" />Patrimônio<b><Dinheiro valor={fim.valor} /></b></li><li><svg viewBox="0 0 24 4" aria-hidden className="w-6 shrink-0 text-suave"><path d="M1 2h22" stroke="currentColor" strokeWidth={2} strokeDasharray="8 5" /></svg>Dinheiro aplicado<b><Dinheiro valor={fim.aplicado} /></b></li></ul>
       <Grafico opcao={opcao} className="mt-2 h-72" resumo={`Patrimônio de ${reais(pontos[0].valor)} em ${diaBr(pontos[0].data)} a ${reais(fim.valor)} em ${diaBr(fim.data)}.`}
         tabela={{ colunas: ["Data", "Patrimônio", "Aplicado"], linhas: amostra(pontos).map((i) => [diaBr(pontos[i].data), reais(pontos[i].valor), reais(pontos[i].aplicado)]) }} />
       <p className="mt-2 text-[0.9375rem] leading-snug text-suave">O dinheiro aplicado é o que veio de fora menos o que você resgatou.</p>
+    </Painel>
+  );
+}
+
+function Divisao({ carteiras, ativos }: { carteiras: Carteira[]; ativos: Dados["ativos"] }) {
+  const contas = carteiras.map((k) => avalia(k.movimentacoes, ativos)), total = contas.reduce((s, k) => s + k.total, 0);
+  const classes = [...Map.groupBy([...contas.flatMap((k) => k.itens).map((i) => ({ tipo: i.ativo.tipo, valor: i.valor })), { tipo: "caixa", valor: contas.reduce((s, k) => s + k.caixa, 0) }], (i) => i.tipo)]
+    .map(([tipo, lista]) => ({ tipo, valor: lista.reduce((s, i) => s + i.valor, 0) })).filter((c) => c.valor > 0.005).sort((a, b) => b.valor - a.valor);
+  return (
+    <Painel titulo="Como está dividido">
+      {!classes.length && <p className="mt-2 text-suave">Nada na carteira agora.</p>}
+      <ul className="mt-3 grid gap-3">
+        {classes.map((c) => (
+          <li key={c.tipo}>
+            <div className="flex flex-wrap justify-between gap-x-3 leading-snug"><span className="min-w-0 flex-1 basis-28 font-semibold">{CLASSES[c.tipo]}</span><span className="ml-auto shrink-0"><Dinheiro curto valor={c.valor} /> <b className="inline-block w-12 text-right tabular-nums">{Math.round((c.valor / total) * 100)}%</b></span></div>
+            <div aria-hidden className="mt-1 h-2 rounded-full bg-linha"><div className="h-full rounded-full bg-ambar" style={{ width: `${(c.valor / total) * 100}%` }} /></div>
+          </li>
+        ))}
+      </ul>
     </Painel>
   );
 }
@@ -128,8 +153,8 @@ function Origem(partes: Partes) {
   return (
     <Painel titulo="De onde veio o resultado">
       <dl className="linhas mt-3">
-        <div><dt>Investimentos que você tem</dt><dd><Resultado lucro={soma("aberto")} /></dd></div>
-        <div><dt>Investimentos já vendidos</dt><dd><Resultado lucro={soma("vendas")} /></dd></div>
+        <div><dt>Ainda na carteira</dt><dd><Resultado lucro={soma("aberto")} /></dd></div>
+        <div><dt>Já vendidos</dt><dd><Resultado lucro={soma("vendas")} /></dd></div>
         <div><dt>Proventos recebidos</dt><dd><Resultado lucro={soma("proventos")} /></dd></div>
         <div className="total"><dt>Resultado</dt><dd><Resultado lucro={soma("total")} /></dd></div>
       </dl>
@@ -143,10 +168,10 @@ function PorAtivo(partes: Partes) {
   return (
     <Painel titulo="Por investimento">
       {!lista.length && <p className="mt-2 text-suave">Nenhum investimento ainda.</p>}
-      <DeQuinze itens={lista}>
+      <DeQuinze itens={lista} className="sm:grid sm:grid-cols-2 sm:gap-x-8">
         {(g) => (
           <li key={g.codigo} className="py-2">
-            <div className="flex justify-between gap-3 leading-snug"><span className="min-w-0 truncate font-semibold">{nomeDe(partes.dados.ativos[g.codigo])}</span><Resultado lucro={g.total} /></div>
+            <div className="flex justify-between gap-3 leading-snug"><span className="min-w-0 font-semibold wrap-break-word">{nomeDe(partes.dados.ativos[g.codigo])}</span><Resultado lucro={g.total} /></div>
             <div aria-hidden className="mt-1 h-1.5 rounded-full bg-linha"><div className={`h-full rounded-full ${g.total < 0 ? "bg-perda" : "bg-ganho"}`} style={{ width: `${(Math.abs(g.total) / maior) * 100}%` }} /></div>
           </li>
         )}
