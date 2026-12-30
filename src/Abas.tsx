@@ -6,11 +6,13 @@ import { NavLink, useLocation } from "react-router";
 import { AREAS } from "./areas.ts";
 import { Icone } from "./ui.tsx";
 
-export const ABAS = [{ para: "/", nome: "Início", icone: "inicio" as const }, ...AREAS];
+const INICIO = { para: "/", nome: "Início", icone: "inicio" as const }, ABAS = [INICIO, ...AREAS], EMBAIXO = [...AREAS.slice(0, 2), INICIO, ...AREAS.slice(2)];
+/** No celular, o Início fica no meio, onde o polegar alcança. */
+export const abasDe = (embaixo?: boolean) => (embaixo ? EMBAIXO : ABAS);
 
 /** A navegação. Por cima dos links há uma cópia deles em âmbar, recortada em volta do escolhido: o recorte desliza e vai colorindo o que está embaixo. */
 export function Abas({ embaixo, className }: { embaixo?: boolean; className: string }) {
-  const { pathname } = useLocation();
+  const { pathname } = useLocation(), abas = abasDe(embaixo);
   const parado = useReducedMotion();
   const barra = useRef<HTMLElement>(null);
   const [recorte, setRecorte] = useState<{ forma: string; desliza: boolean }>();
@@ -33,10 +35,10 @@ export function Abas({ embaixo, className }: { embaixo?: boolean; className: str
   return (
     <nav ref={barra} aria-label="Principal" className={`flex ${embaixo ? "rounded-full p-1" : "gap-1"} ${className}`}>
       {embaixo && <Glass aria-hidden className="abas absolute! inset-0 -z-10 rounded-full!" />}
-      {ABAS.map((a) => <NavLink key={a.para} to={a.para} end={a.para === "/"} className={`${aba} rounded-full transition-colors hover:text-tinta ${embaixo ? "text-tinta" : "text-suave"}`}>{dentro(a)}</NavLink>)}
+      {abas.map((a) => <NavLink key={a.para} to={a.para} end={a.para === "/"} className={`${aba} rounded-full transition-colors hover:text-tinta ${embaixo ? "text-tinta" : "text-suave"}`}>{dentro(a)}</NavLink>)}
       {/* Só entra na tela já recortada: sem o recorte, cobriria a barra inteira. */}
       {recorte && <m.div aria-hidden initial={false} animate={{ clipPath: recorte.forma, opacity: /^\/(conta|privacidade)/.test(pathname) ? 0 : 1 }} transition={{ duration: parado || !recorte.desliza ? 0 : 0.7, ease: [0.45, 0, 0.1, 1] }} className={`escolhida pointer-events-none absolute inset-0 flex ${embaixo ? "p-1" : "gap-1"}`}>
-        {ABAS.map((a) => <span key={a.para} className={aba}>{dentro(a)}</span>)}
+        {abas.map((a) => <span key={a.para} className={aba}>{dentro(a)}</span>)}
       </m.div>}
     </nav>
   );

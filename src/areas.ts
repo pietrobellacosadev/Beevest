@@ -3,6 +3,9 @@ import type { NomeDoIcone } from "./ui.tsx";
 /** A página de um ativo. Os títulos do Tesouro têm barras no código, que ficam como estão: ao recarregar, a Cloudflare trocaria %2F por elas. */
 export const doAtivo = (codigo: string) => codigo.startsWith("RF ") ? "/carteira/renda-fixa" : `/mercado/ativo/${encodeURIComponent(codigo).replaceAll("%2F", "/")}`;
 
+/** O nome de cada página de dentro das áreas. */
+export const TITULOS: Record<string, string> = { "/conta": "Minha conta", "/privacidade": "Privacidade", "/carteira/resultados": "Resultados", "/carteira/replay": "Replay", "/carteira/renda-fixa": "Renda fixa", "/carteira/dividendos": "Dividendos", "/carteira/score": "Score da carteira", "/planejar/calendario": "Calendário financeiro", "/planejar/metas": "Metas", "/beeai/conversa": "Conversa com a BeeAI", "/beeai/acoes": "Análise de ações", "/beeai/fiis": "Análise de FIIs", "/beeai/aprender": "Educação financeira", "/beeai/hoje": "Resumo diário", "/beeai/semana": "Relatório semanal", "/beeai/documentos": "Leitura de documentos", "/beeai/oportunidades": "Radar de oportunidades", "/beeai/riscos": "Radar de riscos", "/beeai/noticias": "Notícias da carteira", "/planejar/simulador": "Simulador de investimentos", "/planejar/renda-passiva": "Renda passiva", "/mercado/cotacoes": "Cotações", "/mercado/mapa": "Mapa de calor", "/mercado/indicadores": "Indicadores econômicos", "/mercado/ativo": "Análise de ativos", "/mercado/comparar": "Comparador", "/mercado/noticias": "Notícias", "/mercado/alertas": "Alertas de preço" };
+
 /** Sem `para`, a função ainda não abriu. */
 export type Funcao = [nome: string, icone: NomeDoIcone, linha: string, para?: string];
 export type Area = { para: string; nome: string; icone: NomeDoIcone; frase: string; grupos: [titulo: string, funcoes: Funcao[]][] };
@@ -14,7 +17,7 @@ export const AREAS: Area[] = [
       ["Seus investimentos", [
         ["Minhas carteiras", "carteira", "Por corretora ou objetivo."],
         ["Movimentações", "trocas", "Compras, vendas e aportes."],
-        ["Renda fixa", "cadeado", "Taxas, rendimentos e vencimentos.", "/carteira/renda-fixa"],
+        ["Renda fixa", "cadeado", "CDB, LCI, debêntures e Tesouro.", "/carteira/renda-fixa"],
         ["Carteira virtual", "frasco", "Teste ideias sem dinheiro real."],
       ]],
       ["Seus resultados", [

@@ -40,19 +40,19 @@ const MES = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", t
 const maiuscula = (t: string) => t[0].toUpperCase() + t.slice(1);
 export function Calendario() {
   const [endereco, setEndereco] = useSearchParams(), pedido = endereco.get("mes") ?? "", dia = hoje(), mes = /^20\d\d-(0[1-9]|1[0-2])$/.test(pedido) ? pedido : dia.slice(0, 7);
-  const [tipo, setTipo] = useState<(typeof TIPOS)[number][0]>("tudo"), [escolhido, setEscolhido] = useState(""), [quantos, setQuantos] = useState(POR_VEZ);
+  const tipo = TIPOS.find(([t]) => t === endereco.get("tipo"))?.[0] ?? "tudo", [escolhido, setEscolhido] = useState(""), [quantos, setQuantos] = useState(POR_VEZ);
   const primeiro = `${mes}-01`, comeca = soma(primeiro, -new Date(primeiro).getUTCDay()), depois = somaMeses(primeiro, 1), dias: string[] = [];
   for (let d = comeca; d < depois || new Date(d).getUTCDay(); d = soma(d, 1)) dias.push(d);
   const { eventos, abrindo, erro, refaz } = useEventos([...new Set([+mes.slice(0, 4), +dias.at(-1)!.slice(0, 4), +dias[0].slice(0, 4)])]);
-  const porDia = Map.groupBy(eventos.filter((e) => tipo === "tudo" || e.tipo === tipo), (e) => e.data), vai = (meses: number) => { setEscolhido(""); setQuantos(POR_VEZ); setEndereco({ mes: somaMeses(primeiro, meses).slice(0, 7) }, { replace: true }); };
+  const porDia = Map.groupBy(eventos.filter((e) => tipo === "tudo" || e.tipo === tipo), (e) => e.data), vai = (meses: number) => { setEscolhido(""); setQuantos(POR_VEZ); setEndereco({ mes: somaMeses(primeiro, meses).slice(0, 7), tipo }, { replace: true }); };
   const mostra = (escolhido ? [escolhido] : dias.filter((d) => d.startsWith(mes) && (mes !== dia.slice(0, 7) || d >= dia))).flatMap((d) => porDia.get(d) ?? []);
   return (
-    <Pagina titulo="Calendário financeiro" area="/planejar" topo={<Fichas className="mt-4" nome="O que mostrar" valor={tipo} opcoes={TIPOS} aoMudar={setTipo} />}>
+    <Pagina titulo="Calendário financeiro" area="/planejar" topo={<Fichas className="mt-4" nome="O que mostrar" valor={tipo} opcoes={TIPOS} aoMudar={(t) => setEndereco({ mes, tipo: t }, { replace: true })} />}>
       <section className="painel xl:col-span-2">
         <div className="flex items-center justify-between gap-2">
-          <Button size="lg" aria-label="Mês anterior" icon={<Icone nome="volta" />} onClick={() => vai(-1)} />
-          <h2 aria-live="polite" className="text-center">{maiuscula(MES.format(new Date(primeiro)))}</h2>
-          <Button size="lg" aria-label="Próximo mês" icon={<Icone nome="volta" className="size-5 rotate-180" />} onClick={() => vai(1)} />
+          <Button size="lg" className="shrink-0" aria-label="Mês anterior" icon={<Icone nome="volta" />} onClick={() => vai(-1)} />
+          <h2 aria-live="polite" className="text-center max-sm:text-lg!">{maiuscula(MES.format(new Date(primeiro)))}</h2>
+          <Button size="lg" className="shrink-0" aria-label="Próximo mês" icon={<Icone nome="volta" className="size-5 rotate-180" />} onClick={() => vai(1)} />
         </div>
         <div aria-hidden className="mt-4 grid grid-cols-7 text-center text-[0.9375rem] font-semibold text-suave">{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d) => <span key={d}>{d}</span>)}</div>
         <ol className="mes">
@@ -70,7 +70,7 @@ export function Calendario() {
           })}
         </ol>
         <ul className="legenda mt-4">{TIPOS.slice(1).map(([t, nome]) => <li key={t}><i aria-hidden className={`ponto ${t}`} />{nome}</li>)}</ul>
-        {mes !== dia.slice(0, 7) && <button type="button" className="mt-2 min-h-11 self-start font-semibold text-destaque underline underline-offset-4" onClick={() => { setEscolhido(""); setEndereco({}, { replace: true }); }}>Voltar para hoje</button>}
+        {mes !== dia.slice(0, 7) && <button type="button" className="mt-2 min-h-11 self-start font-semibold text-destaque underline underline-offset-4" onClick={() => { setEscolhido(""); setEndereco({ tipo }, { replace: true }); }}>Voltar para hoje</button>}
       </section>
       <Painel titulo={escolhido ? maiuscula(DIA.format(new Date(escolhido))) : mes === dia.slice(0, 7) ? "Daqui até o fim do mês" : "Neste mês"} lado={escolhido && <button type="button" className="min-h-11 font-semibold text-destaque underline underline-offset-4" onClick={() => setEscolhido("")}>Ver o mês</button>}>
         {(erro || abrindo) && <Espera erro={erro} refaz={refaz} />}

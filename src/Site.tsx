@@ -1,16 +1,16 @@
 import { Button, Dialog, Glass, Menu } from "glisse";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
-import { useEffect, useState } from "react";
-import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router";
-import { ABAS, Abas } from "./Abas.tsx";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router";
+import { Abas, abasDe } from "./Abas.tsx";
 import { Alertas, Sino } from "./Alertas.tsx";
 import { Analise } from "./Analise.tsx";
 import { AnaliseIA } from "./AnaliseIA.tsx";
 import { comoInstalar, instalar, jaInstalado, useConvite } from "./aplicativo.ts";
 import { Area } from "./Area.tsx";
 import { Aprender } from "./Aprender.tsx";
-import { AREAS } from "./areas.ts";
+import { AREAS, TITULOS } from "./areas.ts";
 import { Ativo } from "./Ativo.tsx";
 import { Flutuante, PaginaDaConversa } from "./BeeAI.tsx";
 import { Calendario } from "./Calendario.tsx";
@@ -41,6 +41,7 @@ import { Score } from "./Score.tsx";
 import { SeusDados } from "./SeusDados.tsx";
 import { Simulador } from "./Simulador.tsx";
 import { Icone } from "./ui.tsx";
+import { anota, poeNoLugar } from "./volta.tsx";
 
 /** A tela antiga sai para um lado e a nova entra pelo outro, na ordem das abas. */
 const TELA = {
@@ -48,12 +49,11 @@ const TELA = {
   fica: { opacity: 1, x: 0 },
   sai: (lado: number) => ({ opacity: 0, x: lado * -32, transition: { duration: 0.22, ease: "easeIn" as const } }),
 };
-const ordem = (tela: string) => { const i = ABAS.findIndex((a) => a.para === tela); const area = ABAS.findIndex((a) => a.para !== "/" && tela.startsWith(`${a.para}/`)); return i >= 0 ? i : area > 0 ? area + 0.5 : ABAS.length; }; // cada página fica logo depois da aba da área dela, e a conta, no fim
-
-const TITULOS: Record<string, string> = { "/conta": "Minha conta", "/privacidade": "Privacidade", "/carteira/resultados": "Resultados", "/carteira/replay": "Replay", "/carteira/renda-fixa": "Renda fixa", "/carteira/dividendos": "Dividendos", "/carteira/score": "Score da carteira", "/planejar/calendario": "Calendário financeiro", "/planejar/metas": "Metas", "/beeai/conversa": "Conversa com a BeeAI", "/beeai/acoes": "Análise de ações", "/beeai/fiis": "Análise de FIIs", "/beeai/aprender": "Educação financeira", "/beeai/hoje": "Resumo diário", "/beeai/semana": "Relatório semanal", "/beeai/documentos": "Leitura de documentos", "/beeai/oportunidades": "Radar de oportunidades", "/beeai/riscos": "Radar de riscos", "/beeai/noticias": "Notícias da carteira", "/planejar/simulador": "Simulador de investimentos", "/planejar/renda-passiva": "Renda passiva", "/mercado/cotacoes": "Cotações", "/mercado/mapa": "Mapa de calor", "/mercado/indicadores": "Indicadores econômicos", "/mercado/ativo": "Análise de ativos", "/mercado/comparar": "Comparador", "/mercado/noticias": "Notícias", "/mercado/alertas": "Alertas de preço" };
+const ordem = (tela: string) => { const abas = abasDe(matchMedia("(width < 48rem)").matches), i = abas.findIndex((a) => a.para === tela), area = abas.findIndex((a) => a.para !== "/" && tela.startsWith(`${a.para}/`)); return i >= 0 ? i : area >= 0 ? area + 0.5 : abas.length; }; // cada página fica logo depois da aba da área dela, e a conta, no fim
 
 export function Site() {
   const endereco = useLocation(), { pathname } = endereco;
+  anota(endereco, useNavigationType());
   const [atual, setAtual] = useState({ pathname, lado: 0 });
   if (atual.pathname !== pathname) setAtual({ pathname, lado: Math.sign(ordem(pathname) - ordem(atual.pathname)) });
   useEffect(() => {
@@ -72,8 +72,9 @@ export function Site() {
         </div>
       </header>
       <Abas embaixo className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 md:hidden" />
-      <AnimatePresence mode="wait" initial={false} custom={atual.lado} onExitComplete={() => scrollTo(0, 0)}>
+      <AnimatePresence mode="wait" initial={false} custom={atual.lado}>
         <m.main key={pathname} className="isolate" custom={atual.lado} variants={TELA} initial="entra" animate="fica" exit="sai">
+          <NoLugar />
           {/* Com o endereço dela, a tela que sai não muda enquanto some. */}
           <Routes location={endereco}>
             <Route index element={<Inicio />} />
@@ -119,6 +120,8 @@ export function Site() {
     </div>
   );
 }
+
+const NoLugar = () => { useLayoutEffect(poeNoLugar, []); return null; };
 
 /** As páginas que precisam de dados pedem para entrar antes. */
 function SoComConta() {

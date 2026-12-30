@@ -11,6 +11,7 @@ import { TelaVazia } from "./Inicio.tsx";
 import { Espera } from "./Pagina.tsx";
 import { semNada, useEscolha } from "./Resultados.tsx";
 import { CAMPO, Dinheiro, Icone, porcento, Resultado, tamanho } from "./ui.tsx";
+import { Volta } from "./volta.tsx";
 import { CampoData } from "./campos.tsx";
 
 export const Replay = () => <ComCarteiras fora={<Navigate to="/carteira" replace />}>{(dados) => <Dentro {...dados} />}</ComCarteiras>;
@@ -54,7 +55,7 @@ function Dentro(dados: Dados) {
           const ativo = dados.ativos[codigo], tem = valor > 0.005, rende = custo > 0 ? valor / custo - 1 : 0;
           return (
             <Favo key={codigo} className={`casa quieto ${tem ? (n % 3 === 1 ? "bronze" : "") : "apagado"}`} style={lugar(n)}>
-              <span className="line-clamp-2 text-[max(0.75rem,var(--c)*0.1)] leading-tight font-bold wrap-anywhere">{nomeDe(ativo).replace("Tesouro ", "")}</span>
+              <span className="line-clamp-2 px-[6%] text-[max(0.75rem,var(--c)*0.1)] leading-tight font-bold wrap-anywhere">{nomeDe(ativo).replace("Tesouro ", "")}</span>
               {tem ? <span className="text-[max(0.8125rem,var(--c)*0.09)] leading-snug font-normal"><Dinheiro curto valor={valor} />{custo > 0 && <span className="block">{rende > 0.0005 ? "▲ " : rende < -0.0005 ? "▼ " : ""}{porcento(rende)}</span>}</span> : <span className="sr-only">fora da carteira nesse dia</span>}
             </Favo>
           );
@@ -68,7 +69,7 @@ function Dentro(dados: Dados) {
         </div>
       </div>
       <div className="col-span-full flex w-[calc(100vw-2rem)] max-w-4xl flex-wrap items-center justify-between gap-3 justify-self-center pt-4">
-        <Link to="/carteira" className="inline-flex min-h-11 items-center gap-1 font-semibold"><Icone nome="volta" />Carteiras</Link>
+        <Volta area="/carteira" nome="Carteiras" />
         {seletor}
       </div>
     </div>
