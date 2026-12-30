@@ -80,10 +80,12 @@ function Colmeia({ carteiras, ativos }: Dados) {
   return (
     <div className="malha colmeia inicio baixa">
       <Flor baixa="cinco">
+        {/* No celular, o conteúdo sobe para a parte larga da flor. */}
         <h1 className="text-[min(1.125rem,var(--c)*0.19)]! leading-tight! font-semibold! tracking-normal!">Suas carteiras</h1>
         <p className={`leading-tight font-bold tracking-tight my-1 ${tamanho(soma("total"))}`}><Dinheiro valor={soma("total")} /></p>
         {soma("custo") > 0 && <p className="text-[min(1rem,3.7vw)]"><Resultado className="placa" lucro={soma("lucro")} custo={soma("custo")} /></p>}
         {!reais.length && <p className="mx-auto max-w-[calc(var(--c)*1.8)] text-[min(1rem,3.7vw)] leading-snug text-balance">A carteira virtual não entra nesta soma.</p>}
+        <span aria-hidden className="block h-[calc(var(--c)*0.3)] lg:hidden" />
       </Flor>
       <h2 className="sr-only">Carteiras</h2>
       <ul className="contents">

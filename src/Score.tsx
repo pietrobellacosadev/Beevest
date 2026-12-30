@@ -59,7 +59,7 @@ function Dentro(dados: Dados) {
 }
 
 const Criterio = ({ titulo, nota, peso, children }: { titulo: string; nota: Nota["notas"][keyof Nota["notas"]]; peso: number; children: ReactNode }) => (
-  <Painel titulo={titulo} lado={<span className="text-suave">{peso}% da nota</span>}>
+  <Painel className="h-full" titulo={titulo} lado={<span className="text-suave">{peso}% da nota</span>}>
     <p className="mt-2 text-4xl leading-none font-bold tabular-nums">{nota}<span className="sr-only"> de 100</span></p>
     <div aria-hidden className="mt-3 h-2 rounded-full bg-linha"><div className="h-full rounded-full bg-ambar" style={{ width: `${nota}%` }} /></div>
     <div className="mt-3 grid gap-2 leading-snug">{children}</div>
@@ -67,7 +67,7 @@ const Criterio = ({ titulo, nota, peso, children }: { titulo: string; nota: Nota
 );
 const Barra = ({ nome, valor, peso }: { nome: ReactNode; valor: number; peso: number }) => (
   <li className="py-2">
-    <div className="flex flex-wrap justify-between gap-x-3 leading-snug"><span className="min-w-0 truncate font-semibold">{nome}</span><span className="ml-auto shrink-0"><Dinheiro curto valor={valor} /> <b className="inline-block w-12 text-right tabular-nums">{cento(peso)}</b></span></div>
+    <div className="flex flex-wrap justify-between gap-x-3 leading-snug"><span className="min-w-0 flex-1 basis-28 font-semibold wrap-break-word">{nome}</span><span className="ml-auto shrink-0"><Dinheiro curto valor={valor} /> <b className="inline-block w-12 text-right tabular-nums">{cento(peso)}</b></span></div>
     <div aria-hidden className="mt-1 h-2 rounded-full bg-linha"><div className="h-full rounded-full bg-ambar" style={{ width: `${peso * 100}%` }} /></div>
   </li>
 );

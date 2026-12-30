@@ -98,7 +98,7 @@
   .fala.minha { @apply justify-self-end rounded-3xl rounded-br-md bg-noite px-4 py-2.5 text-branco; }
   :root[data-theme="dark"] .fala.minha { @apply bg-ambar text-noite; }
   .conversa { height: max(26rem, 100dvh - 17rem); }
-  @media (width < 48rem) { .conversa { height: max(24rem, 100dvh - 20rem); } }
+  @media (width < 48rem) { .conversa:has(ol > li) { height: max(24rem, 100dvh - 20rem); } .conversa:not(:has(ol > li)) { height: auto; } } /* sem falas, as sugestões aparecem inteiras */
   .flutuante { @apply absolute right-0 bottom-20 flex w-[25rem] origin-bottom-right flex-col overflow-hidden rounded-3xl border border-linha bg-cartao p-5 shadow-2xl; height: min(38rem, 100dvh - 12rem); }
 
   /* As páginas de dentro: painéis em colunas. */
@@ -137,8 +137,9 @@
   }
   .detalhes { @apply flex flex-wrap justify-between gap-x-4 gap-y-1 text-[0.9375rem] leading-snug; }
   .detalhes dt { @apply text-suave; }
+  @media (width < 25rem) { .detalhes { @apply gap-x-1 text-sm; } }
   @container (width >= 46rem) {
-    .ativo { grid-template: "nome mais valor menu" / minmax(0, 1fr) auto minmax(11rem, auto) auto; }
+    .ativo { grid-template: "nome mais valor menu" / minmax(0, 1fr) auto minmax(11rem, auto) minmax(2.5rem, auto); }
     .detalhes > div { @apply min-w-22 text-right; }
     .detalhes { @apply flex-nowrap; }
   }
@@ -157,7 +158,7 @@
   .mes b { @apply grid size-7 place-items-center rounded-full leading-none font-semibold tabular-nums; }
   .mes [aria-current] b { @apply bg-ambar text-noite; }
   .mes [aria-pressed="true"] { @apply border-ambar bg-ambar/15; }
-  .mes small { @apply block truncate text-[0.8125rem] leading-snug; }
+  .mes small { @apply line-clamp-2 text-[0.8125rem] leading-tight wrap-break-word; }
   .mes small:is(.provento, .copom, .vencimento) { @apply rounded-md px-1.5 py-0.5; }
   .mes small.provento { @apply bg-ambar font-semibold text-noite; }
   .mes small.copom { @apply border border-destaque; }
@@ -170,6 +171,11 @@
   .legenda { @apply flex flex-wrap gap-x-6 gap-y-1 text-[0.9375rem]; }
   .legenda li { @apply flex items-center gap-2; }
   .legenda .principal { @apply text-lg font-semibold; }
+  /* O que rola some na ponta enquanto houver mais para ver. Sem suporte no navegador, só não some. */
+  @supports (animation-timeline: scroll()) {
+    .desliza { mask-image: linear-gradient(to left, transparent, #000 var(--resta)); animation: chega linear; animation-timeline: scroll(self inline); }
+    .janela .lg-modal-body { mask-image: linear-gradient(to top, transparent, #000 var(--resta)); animation: chega linear; animation-timeline: scroll(self block); }
+  }
   .tabela { @apply w-full border-collapse text-right text-[0.9375rem] leading-snug tabular-nums; }
   .tabela :is(th, td) { @apply border-b border-linha px-2.5 py-2 whitespace-nowrap; }
   .tabela thead th { @apply sticky top-0 z-10 bg-cartao font-semibold text-suave; }
@@ -213,6 +219,7 @@
   .cotacoes thead .muda { width: 6rem; }
   .cotacoes thead .giro { width: 7.5rem; }
   @media (width < 64rem) { .cotacoes :is(.giro, .muda) { display: none; } }
+  @media (width < 25rem) { .cotacoes :is(td, th) { @apply px-1; } .cotacoes thead th:first-child { width: 2.25rem; } .cotacoes thead th:nth-child(3) { width: 6.75rem; } }
   .estrela { @apply grid size-11 place-items-center rounded-full text-suave transition-colors; }
   .estrela[aria-pressed="true"] { @apply text-ambar; }
   .estrela[aria-pressed="true"] path { fill: currentColor; stroke: var(--color-destaque); }
@@ -225,10 +232,10 @@
   .calor b { font-size: max(0.75rem, min(0.9375rem, var(--c) * 0.16)); }
   .regua { @apply h-2 w-40 rounded-full; background: linear-gradient(90deg, color-mix(in srgb, var(--color-perda) 62%, var(--color-cartao)), var(--color-linha), color-mix(in srgb, var(--color-ganho) 62%, var(--color-cartao))); }
   /* A visão geral, embaixo da colmeia do início. */
-  .painel-geral { @apply mx-auto mt-4 grid max-w-7xl gap-4 px-4 md:grid-cols-2 md:px-8 lg:mt-8; }
+  .painel-geral { @apply mx-auto mt-4 grid max-w-2xl gap-4 px-4 lg:mt-8; }
   .painel-geral > * { @apply min-w-0; }
   /* O replay: os controles acompanham a rolagem, acima das abas do celular. */
-  .controle { @apply sticky bottom-24 z-10 col-span-full mt-[calc(var(--c)*0.4)] w-[calc(100vw-2rem)] max-w-2xl justify-self-center md:bottom-6 lg:max-w-4xl; }
+  .controle { @apply sticky bottom-24 z-10 col-span-full mt-[calc(var(--c)*0.4)] w-[calc(100vw-2rem)] max-w-2xl justify-self-center md:bottom-6 lg:max-w-3xl xl:max-w-4xl; }
   .controle .painel { @apply flex-row items-center gap-3 p-3 sm:px-4; }
   .quieto { animation: none; }
   .quieto .forma path { transition: none; }
@@ -239,17 +246,19 @@
   .janela .lg-sheet-title { font-size: 1.125rem !important; line-height: 1.25 !important; }
   .janela :is(.lg-button, .lg-combobox-field, .lg-combobox-card) { font-size: 1rem !important; }
   .janela form > .lg-button, .janela form > div > .lg-button { min-height: 3rem; }
-  .janela .lg-combobox { max-width: none !important; }
+  :is(.janela, form) .lg-combobox { max-width: none !important; }
+  .janela .lg-modal-bar { min-height: 3.75rem !important; padding: 0.375rem 0.875rem 0 0.625rem !important; }
+  .janela .lg-modal-body { padding-top: 4.25rem !important; }
   .janela .lg-combobox-option { min-height: 2.75rem !important; }
+  input { text-overflow: ellipsis; }
   /* A escolha do tipo no formulário. */
   .fichas { @apply flex flex-wrap gap-2; }
-  /* No celular, numa linha só, que desliza de borda a borda do painel e some nas pontas. */
   @media (width < 40rem) {
-    .painel .fichas { @apply relative -mx-5 min-w-0 flex-nowrap overflow-x-auto px-5; flex: none; width: calc(100% + 2.5rem); scrollbar-width: none; scroll-padding-inline: 1.25rem; mask-image: linear-gradient(to right, transparent, #000 1.25rem calc(100% - 1.25rem), transparent); }
     .fichas { gap: 0.375rem; }
-    .fichas .ficha { @apply px-2.5; flex: none; outline-offset: -3px; }
+    .fichas .ficha { @apply px-3; flex: none; outline-offset: -3px; }
   }
   .ficha { @apply inline-flex min-h-11 cursor-pointer items-center rounded-full border border-linha px-3 font-semibold sm:px-4 transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-tinta; }
+  .ficha.tijolo { @apply flex-col justify-center gap-1 rounded-2xl px-2 py-2.5 text-center text-[0.9375rem] leading-tight text-balance; }
   .ficha:has(:checked) { @apply border-transparent bg-noite text-ambar; }
   :root[data-theme="dark"] .ficha:has(:checked) { @apply bg-ambar text-noite; }
 
@@ -263,10 +272,10 @@
 
   /* As áreas: o lugar de cada função vem de Area.tsx, um para o celular e o tablet e outro para a janela larga. */
   .favo.funcao { grid-column: var(--cx) / span var(--cn); grid-row-start: var(--cy); }
-  .funcao h3 { @apply w-full leading-tight font-bold text-balance; font-size: max(0.75rem, var(--c) * 0.122); }
-  .favo.funcao > span { @apply px-[4%]; gap: calc(var(--c) * 0.05); }
+  .funcao h3 { @apply w-full leading-tight font-bold text-balance; font-size: max(0.75rem, var(--c) * 0.115); }
+  .favo.funcao > span { @apply px-[4%] min-[22rem]:px-[7%] lg:px-[8%]; gap: calc(var(--c) * 0.025); }
   .funcao svg:not(.forma) { width: calc(var(--c) * 0.27); }
-  .funcao small { @apply mt-1 hidden leading-snug font-normal; font-size: calc(var(--c) * 0.075); }
+  .funcao small { @apply mt-0.5 hidden leading-snug font-normal; font-size: calc(var(--c) * 0.075); }
   .baixa h1 { font-size: max(1.375rem, var(--c) * 0.21); line-height: 1.1; }
   .baixa .frase { @apply mx-auto mt-0.5 leading-tight text-balance; max-width: calc(var(--c) * 1.95); font-size: max(0.8125rem, var(--c) * 0.108); }
   .baixa .aviso { @apply leading-tight font-semibold; font-size: max(0.875rem, var(--c) * 0.115); }
@@ -279,7 +288,7 @@
   @media (width >= 64rem) {
     .favo.funcao { grid-column: var(--x) / span var(--n); grid-row-start: var(--y); }
     .funcao h3 { font-size: calc(var(--c) * 0.095); }
-    .favo.funcao > span { gap: 0.5rem; }
+    .favo.funcao > span { gap: calc(var(--c) * 0.03); }
     .funcao svg:not(.forma) { width: calc(var(--c) * 0.18); }
     .funcao.par > span { @apply flex-row gap-4 text-left; }
     .funcao.par h3 { @apply w-auto max-w-[60%]; font-size: calc(var(--c) * 0.115); }
@@ -337,6 +346,8 @@
   .pousada { position: absolute !important; bottom: calc(100% - var(--c) * 0.275); left: calc(50% - var(--c) * 0.585); width: calc(var(--c) * 1.15); color: var(--color-tinta); }
 }
 .demora { animation: sobe 0.4s 0.4s backwards; }
+@property --resta { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes chega { from, 90% { --resta: 3rem; } to { --resta: 0px; } }
 @keyframes sobe { from { opacity: 0; transform: translateY(1rem); } }
 @keyframes enche { from { transform: scaleY(0); } }
 @keyframes mel { 0%, 70%, 100% { fill: color-mix(in srgb, var(--color-ambar) 18%, transparent); transform: none; } 30% { fill: var(--color-ambar); transform: translateY(-12%); } }

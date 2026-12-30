@@ -66,15 +66,15 @@ export function Simulador() {
             <div><p aria-hidden className="mb-1 font-semibold">Quanto rende</p><Fichas nome="Quanto rende" valor={qual} opcoes={TAXAS.filter(([t]) => t === "outra" || base[t] !== undefined)} aoMudar={setQual} /></div>
             {qual === "outra" ? <Campo nome="% ao ano" valor={outra} ao={setOutra}>{ate(outra, 1e9) > 100 && PASSOU}</Campo> : <p className="text-[0.9375rem] leading-snug text-suave">{taxa(juros!)} ao ano, a taxa de agora.</p>}
           </div>
-          {base.inflacao !== undefined && <label className="flex min-h-11 items-center gap-3 leading-snug"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} />Descontar a inflação, de {taxa(base.inflacao)} ao ano</label>}
+          {base.inflacao !== undefined && <label className="flex min-h-11 items-center gap-3 leading-snug sm:col-span-full"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} />Descontar a inflação, de {taxa(base.inflacao)} ao ano</label>}
         </div>
       </Painel>
       <Painel titulo="Como o dinheiro cresce" className="xl:col-span-2">
         {meses > 0 ? <Crescimento pontos={pontos} /> : <p className="py-6 text-suave">Diga por quantos anos.</p>}
         <p className="mt-auto pt-3 text-[0.9375rem] leading-snug text-suave">{real ? "Valores no dinheiro de hoje, com o aporte subindo junto com a inflação. " : ""}É uma conta de juros compostos com a mesma taxa o tempo todo. Na vida real, os juros mudam.</p>
       </Painel>
-      <Painel titulo="Uma meta" className="xl:col-span-3">
-        <div className="mt-3 grid items-start gap-x-8 gap-y-4 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+      <Painel titulo="Uma meta" className="md:col-span-full">
+        <div className="mt-3 grid items-start gap-x-8 gap-y-4 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
           <Campo dinheiro nome="Quero juntar" valor={meta} ao={setMeta} dica="100.000" />
           {alvo > 0 && <dl className="linhas" aria-live="polite">
             <div><dt>Com este plano, você chega</dt><dd>{chega === undefined ? "em mais de 100 anos" : chega === 0 ? "já chegou" : `em ${tempo(chega)}`}</dd></div>

@@ -64,9 +64,9 @@ export function RendaPassiva() {
         {pagam.length > 0 && <>
           <h3 className="mt-5 font-bold">Quanto cada papel seu precisaria, sozinho, para pagar <Dinheiro valor={renda} /> por mês</h3>
           <DeQuinze itens={pagam} className="divide-y divide-linha">{(p) => (
-            <li key={p.codigo} className="flex flex-wrap items-center justify-between gap-x-4 py-2 leading-snug">
-              <div className="min-w-0"><Link to={doAtivo(p.codigo)} className="font-semibold">{p.nome}</Link><p className="text-[0.9375rem] text-suave">pagou {preco(p.pago)} por {p.unidade}, {taxa(p.dy * 100, 1)} do preço</p></div>
-              <p className="ml-auto text-right"><b><Quantos n={Math.ceil((renda * 12) / p.pago)} /></b> {p.unidade === "ação" ? "ações" : "cotas"}<span className="block text-[0.9375rem] text-suave">você tem <Quantos n={p.tem} /></span></p>
+            <li key={p.codigo} className="flex items-center justify-between gap-x-4 py-2 leading-snug">
+              <div className="min-w-0 flex-1"><Link to={doAtivo(p.codigo)} className="font-semibold">{p.nome}</Link><p className="text-[0.9375rem] text-suave">pagou {preco(p.pago)} por {p.unidade}, {taxa(p.dy * 100, 1)} do preço</p></div>
+              <p className="shrink-0 text-right"><b><Quantos n={Math.ceil((renda * 12) / p.pago)} /></b> {p.unidade === "ação" ? "ações" : "cotas"}<span className="block text-[0.9375rem] text-suave">você tem <Quantos n={p.tem} /></span></p>
             </li>
           )}</DeQuinze>
         </>}

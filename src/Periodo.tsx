@@ -42,12 +42,12 @@ function Dentro({ qual, ...dados }: { qual: keyof typeof TITULO } & Dados) {
         {r.recebidos.length ? <DeQuinze itens={r.recebidos} className="divide-y divide-linha">{(p, i) => <li key={i} className="flex justify-between gap-3 py-2 leading-snug"><b>{nome(p.codigo)}</b><Dinheiro valor={p.total} /></li>}</DeQuinze> : <p className="mt-2 text-suave">Nada caiu na conta.</p>}
         {virao.length > 0 && <p className="mt-auto pt-3 leading-snug">Ainda vão cair <b><Dinheiro valor={virao.reduce((s, p) => s + p.total, 0)} /></b> já anunciados. <Link to="/carteira/dividendos" className="font-semibold text-destaque underline underline-offset-4">Ver datas</Link></p>}
       </Painel>
+      <Painel titulo="Notícias dos seus ativos">{!noticias ? <Espera erro={semNoticias} refaz={refazNoticias} /> : noticias.length ? <ListaDeNoticias itens={noticias} /> : <p className="mt-2 text-suave">Nenhuma manchete deste período cita os seus ativos.</p>}</Painel>
       </div>
       <Painel titulo="O que mais mexeu">
-        {r.porPapel.length ? <DeQuinze itens={r.porPapel} className="divide-y divide-linha">{(p) => <li key={p.codigo} className="flex justify-between gap-3 py-2 leading-snug"><Link to={doAtivo(p.codigo)} className="min-w-0 truncate font-semibold">{nome(p.codigo)}</Link><span className="shrink-0"><span className="text-suave">{porcento(p.muda, 2)}</span> <Resultado lucro={p.lucro} /></span></li>}</DeQuinze> : <p className="mt-2 text-suave">Nenhum preço novo.</p>}
+        {r.porPapel.length ? <DeQuinze itens={r.porPapel} className="divide-y divide-linha">{(p) => <li key={p.codigo} className="flex justify-between gap-3 py-2 leading-snug"><Link to={doAtivo(p.codigo)} className="min-w-0 font-semibold wrap-break-word">{nome(p.codigo)}</Link><span className="shrink-0"><span className="text-suave">{porcento(p.muda, 2)}</span> <Resultado lucro={p.lucro} /></span></li>}</DeQuinze> : <p className="mt-2 text-suave">Nenhum preço novo.</p>}
         <p className="mt-auto pt-3 text-[0.9375rem] leading-snug text-suave">Só os preços, sem os proventos.{!semana && r.de < soma(r.ate, -1) && r.porPapel.some((p) => dados.ativos[p.codigo]?.tipo === "cripto") && " As criptomoedas contam também os dias sem pregão."}</p>
       </Painel>
-      <Painel titulo="Notícias dos seus ativos" className="xl:col-span-3">{!noticias ? <Espera erro={semNoticias} refaz={refazNoticias} /> : noticias.length ? <ListaDeNoticias itens={noticias} /> : <p className="mt-2 text-suave">Nenhuma manchete deste período cita os seus ativos.</p>}</Painel>
     </Pagina>
   );
 }

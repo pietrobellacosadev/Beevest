@@ -101,7 +101,7 @@ export const Resultado = ({ lucro, custo = 0, className = "" }: { lucro: number;
   );
 };
 /** O total de cada tela, menor conforme fica comprido: R$ 1.234.567,89 também cabe na flor. */
-export const tamanho = (valor: number) => (Math.abs(valor) < 1e4 ? "text-[min(3rem,var(--c)*0.42,12vw)] lg:text-6xl" : Math.abs(valor) < 1e6 ? "text-[min(2.5rem,var(--c)*0.31,10vw)] lg:text-5xl" : "text-[min(2rem,var(--c)*0.24,8.6vw)] lg:text-4xl");
+export const tamanho = (valor: number) => (Math.abs(valor) < 1e4 ? "text-[min(3rem,var(--c)*0.42,12vw)] lg:text-[min(3.75rem,var(--c)*0.42)]" : Math.abs(valor) < 1e6 ? "text-[min(2.5rem,var(--c)*0.31,10vw)] lg:text-[min(3rem,var(--c)*0.33)]" : "text-[min(2rem,var(--c)*0.24,8.6vw)] lg:text-[min(2.25rem,var(--c)*0.25)]");
 
 /** As listas compridas aparecem de 15 em 15. */
 export const POR_VEZ = 15;

@@ -26,21 +26,21 @@ export function Indicadores() {
   const focus = dados.filter((d) => d.tipo === "expectativa" && d.codigo.slice(-4) >= hoje().slice(0, 4)), anos = [...new Set(focus.map((d) => d.codigo.slice(-4)))].sort().slice(0, 4); // o banco guarda as de anos que já passaram
   return (
     <Pagina titulo="Indicadores econômicos" area="/mercado">
-      <Painel titulo="Juros">
+      <Painel className="h-full" titulo="Juros">
         <dl className="linhas mt-2">
           <Item nome="Selic" ajuda="A meta do Banco Central, que serve de base para os outros juros." a={de.get("SELIC")} mostra={(v) => `${taxa(v)} ao ano`} />
           <Item nome="CDI" ajuda="A taxa entre os bancos, que a maioria da renda fixa acompanha." a={de.get("CDI")} mostra={(v) => `${taxa(((1 + v / 100) ** 252 - 1) * 100)} ao ano`} />
           <Item nome="Poupança" ajuda="O que rende no mês um depósito feito na data deste dado." a={de.get("POUPANCA")} mostra={(v) => `${taxa(v)} no mês`} />
         </dl>
       </Painel>
-      <Painel titulo="Inflação">
+      <Painel className="h-full" titulo="Inflação">
         <dl className="linhas mt-2">
           {([["IPCA", "A inflação oficial, medida pelo IBGE."], ["IGPM", "Usado em muitos contratos de aluguel, medido pela FGV."]] as const).map(([c, ajuda]) => (
             <Item key={c} nome={c === "IGPM" ? "IGP-M" : c} ajuda={ajuda} a={de.get(c)} mes mostra={(v) => <>{taxa(v)} no mês{em12[c].length > 0 && <span className="block">{taxa(em12[c].at(-1)![1])} em 12 meses</span>}</>} />
           ))}
         </dl>
       </Painel>
-      <Painel titulo="Câmbio e bolsa">
+      <Painel className="h-full" titulo="Câmbio e bolsa">
         <dl className="linhas mt-2">
           {(["USD", "EUR", "IBOV", "IFIX"] as const).map((c) => <Item key={c} nome={LINHAS.find(([l]) => l === c)![1]} a={de.get(c)} mostra={(v) => <>{escreve(c, v)} <Muda v={de.get(c)!.dia} /></>} />)}
         </dl>

@@ -40,7 +40,7 @@ export function Oportunidades() {
       <Painel titulo="Seus filtros" className="xl:self-start" lado={usados.length > 0 && <button type="button" onClick={() => setBusca({ tipo }, { replace: true })} className="min-h-11 font-semibold underline underline-offset-4">Limpar</button>}>
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-1">
           {campos.map(({ campo, lado, exemplo }) => (
-            <label key={campo} className="grid gap-1 font-semibold"><span>{NOME(campo)} <span className="font-normal text-suave">{lado === "ate" ? "até" : "a partir de"}{unidade(campo) && `, em ${unidade(campo)}`}</span></span>
+            <label key={campo} className="grid content-between gap-1 font-semibold"><span>{NOME(campo)} <span className="inline-block font-normal text-suave">{lado === "ate" ? "até" : "a partir de"}{unidade(campo) && `, em ${unidade(campo)}`}</span></span>
               <CampoNumero placeholder={`Ex.: ${exemplo}`} valor={busca.get(campo) ?? ""} ao={(t) => muda(campo, t)} aria-invalid={!!busca.get(campo)?.trim() && le(busca.get(campo)) === undefined || undefined} className={CAMPO} /></label>
           ))}
         </div>

@@ -41,7 +41,7 @@ export function Metas() {
               );
             }}</DeQuinze>
             <p className="mt-auto pt-4 text-[0.9375rem] leading-snug text-suave">As contas usam o CDI e a inflação de hoje até o fim do prazo; na vida real, eles mudam. Fora do cofrinho, não descontam imposto. Duas metas na mesma carteira contam o mesmo dinheiro.</p>
-          </> : <p className="py-6 leading-snug text-suave">Nenhuma meta ainda. Pode ser uma viagem, a reserva de emergência ou a entrada da casa.</p>}
+          </> : <p className="mt-2 leading-snug text-pretty text-suave">Nenhuma meta ainda. Pode ser uma viagem, a reserva de emergência ou a entrada da casa.</p>}
         </Painel>
       </>}
       {guarda?.cofrinho && <Guardar meta={guarda} cofrinho={guarda.cofrinho} carteiras={base.reais} fecha={() => setGuarda(undefined)} />}

@@ -159,13 +159,13 @@ export function Conversa({ foca }: { foca?: boolean }) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={fim} role="log" aria-label="Conversa" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]">
         {!c.falas.length && !c.ocupado && (
-          <div className="grid min-h-full content-center justify-items-center gap-4 py-4 text-center">
-            <Rosto className="size-14 md:size-20" />
+          <div className="grid min-h-full content-center justify-items-center gap-4 py-4 text-center max-md:gap-3 max-md:py-0">
+            <Rosto className="size-12 md:size-20" />
             <p className="max-w-sm leading-snug text-balance">{tem.ligada ? "Oi! Eu leio os números da sua carteira e do mercado e explico para você. O que quer saber?" : "A BeeAI ainda não foi ligada neste site. As outras telas funcionam sem ela."}</p>
-            {tem.ligada && <ul className="flex w-full flex-wrap justify-center gap-2">{IDEIAS.map((i) => <li key={i}><button type="button" className="ficha" disabled={espera} onClick={() => { if (foca) campo.current?.focus(); void envia(i); }}>{i}</button></li>)}</ul>}
+            {tem.ligada && <ul className="flex w-full flex-wrap justify-center gap-2">{IDEIAS.map((i) => <li key={i} className="max-md:nth-3:hidden"><button type="button" className="ficha" disabled={espera} onClick={() => { if (foca) campo.current?.focus(); void envia(i); }}>{i}</button></li>)}</ul>}
           </div>
         )}
-        <ol className="grid gap-4 py-2">
+        <ol className="grid gap-4 py-2 empty:hidden">
           {c.falas.map((f, i) => <li key={i} className={f.minha ? "fala minha" : "fala"}><span className="sr-only">{f.minha ? "Você: " : "BeeAI: "}</span>{f.minha ? <p className="whitespace-pre-wrap">{esconde(f.texto)}</p> : <><Rosto className="size-8" /><div className="min-w-0"><Texto>{f.texto}</Texto></div></>}</li>)}
           {c.ocupado && <li className="fala"><Pensa key={c.falas.length} frases={c.falas.length ? undefined : ["Abrindo a conversa…"]} /></li>}
         </ol>

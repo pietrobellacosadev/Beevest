@@ -17,9 +17,11 @@ export function Analise() {
   return (
     <Pagina titulo="Análise de ativos" area="/mercado" frase="Preço, indicadores, resultado da empresa e proventos de cada investimento.">
       <section className="painel xl:col-span-3"><EscolheAtivo nome="Qual ativo você quer ver?" aoMudar={(a) => a && irPara(doAtivo(a.codigo))} /></section>
-      <Lista titulo="Nas suas carteiras" ativos={seus.dados} />
-      <Lista titulo="Seus favoritos" ativos={estrelas.dados} />
-      <Lista titulo="Ações mais negociadas" ativos={giro.dados} />
+      <div className="grid items-start gap-4 md:col-span-full md:auto-cols-fr md:grid-flow-col">
+        <Lista titulo="Nas suas carteiras" ativos={seus.dados} />
+        <Lista titulo="Seus favoritos" ativos={estrelas.dados} />
+        <Lista titulo="Ações mais negociadas" ativos={giro.dados} />
+      </div>
     </Pagina>
   );
 }
@@ -28,7 +30,7 @@ function Lista({ titulo, ativos }: { titulo: string; ativos?: Cotacao[] }) {
   const [quantos, setQuantos] = useState(POR_VEZ);
   return !!ativos?.length && <Painel titulo={titulo}>
     <ul className="mt-2 divide-y divide-linha">
-      {ativos.slice(0, quantos).map((a) => <li key={a.codigo}><Link to={doAtivo(a.codigo)} className="flex min-h-11 items-center justify-between gap-3 py-2 leading-snug"><b className="min-w-0 truncate">{nomeDe(a)}</b><span className="shrink-0 tabular-nums">{preco(a.valor)} <span className="inline-block min-w-18 text-right"><Muda v={a.dia} /></span></span></Link></li>)}
+      {ativos.slice(0, quantos).map((a) => <li key={a.codigo}><Link to={doAtivo(a.codigo)} className="flex min-h-11 items-center justify-between gap-3 py-2 leading-snug"><b className="min-w-0 wrap-break-word">{nomeDe(a)}</b><span className="shrink-0 tabular-nums">{preco(a.valor)} <span className="inline-block min-w-18 text-right"><Muda v={a.dia} /></span></span></Link></li>)}
     </ul>
     <MostraMais vistos={quantos} total={ativos.length} ao={setQuantos} />
   </Painel>;
