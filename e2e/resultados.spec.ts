@@ -13,7 +13,7 @@ test("os resultados contam preços, vendas e proventos, e comparam com os índic
   await expect(page.getByRole("heading", { level: 1, name: "Resultados" })).toBeVisible();
   await expect(page).toHaveTitle("Resultados · Beevest");
   const origem = painel(page, "De onde veio o resultado");
-  await expect(origem).toContainText(/que você tem▲ lucro de R\$\s1\.000,00/);
+  await expect(origem).toContainText(/Ainda na carteira▲ lucro de R\$\s1\.000,00/);
   await expect(origem, "só o JCP: o de antes da compra não é dela, e o de 2099 ainda não caiu").toContainText(/Proventos recebidos▲ lucro de R\$\s100,00/);
   await expect(origem).toContainText(/Resultado▲ lucro de R\$\s1\.100,00/);
   await page.getByText("Tudo", { exact: true }).click();
@@ -86,18 +86,20 @@ test("o replay mostra a carteira em outra data", async ({ page }) => {
   await expect(flor).toContainText(/R\$\s5\.600,00/);
 });
 
-test("o início mostra a evolução, a divisão e o que mexeu no dia", async ({ page }) => {
+test("o início mostra o que mexeu no dia, e a divisão e os gráficos ficam em Resultados", async ({ page }) => {
   await comConta(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Últimos 12 meses" })).toHaveCount(0);
   await cria(page, "Corretora", [{}, { codigo: "HGLG11", quantidade: 10, valor: 150 }, { tipo: "aporte", codigo: null, data: "2026-12-01", quantidade: 1, valor: 400 }]);
   await page.reload();
-  await expect(painel(page, "Últimos 12 meses").getByRole("img")).toHaveAccessibleName(/a R\$\s6\.000,00/);
-  await expect(painel(page, "Como está dividido").getByRole("listitem")).toHaveText([/Ações.*67%/, /FIIs.*27%/, /Em dinheiro.*7%/]);
   await expect(painel(page, "O que mais mexeu")).toContainText(/Pregão de 28\/12/);
   await expect(painel(page, "O que mais mexeu").getByRole("listitem").filter({ hasText: "HGLG11" })).toContainText(/\+1,27% ▲ lucro de R\$\s20,00/);
-  await page.getByRole("link", { name: "Ver resultados" }).click();
+  await expect(page.getByRole("heading", { name: "Como está dividido" })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("img")).toHaveCount(0);
+  await page.getByRole("link", { name: "Ver os resultados" }).click();
   await expect(page).toHaveURL("/carteira/resultados");
+  await expect(painel(page, "Histórico patrimonial").getByRole("img")).toHaveAccessibleName(/a R\$\s6\.000,00/);
+  await expect(painel(page, "Rentabilidade").getByRole("img")).toBeVisible();
+  await expect(painel(page, "Como está dividido").getByRole("listitem")).toHaveText([/Ações.*67%/, /FIIs.*27%/, /Em dinheiro.*7%/]);
 });
 
 test("avisa do desdobramento que falta e já deixa o registro preenchido", async ({ page }) => {
@@ -168,7 +170,7 @@ test("resultados, replay e a visão geral cabem em qualquer janela", async ({ pa
     await page.setViewportSize({ width, height });
     for (const onde of ["/carteira/resultados", "/carteira/replay", "/"]) {
       await page.goto(onde);
-      await expect(onde === "/carteira/replay" ? page.getByRole("slider", { name: "Dia" }) : page.locator("canvas").first()).toBeVisible();
+      await expect(onde === "/carteira/replay" ? page.getByRole("slider", { name: "Dia" }) : onde === "/" ? painel(page, "O que mais mexeu") : page.locator("canvas").first()).toBeVisible();
       expect([await sobra(page), await foraDosFavos(page)], `${onde} em ${width}x${height}`).toEqual([[], []]);
     }
   }

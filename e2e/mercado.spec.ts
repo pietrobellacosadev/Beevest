@@ -16,7 +16,7 @@ test("as cotações se filtram por tipo, nome e variação", async ({ page }) =>
   await page.getByRole("searchbox").or(page.getByLabel("Filtrar pelo nome ou código")).first().fill("nada disso");
   await expect(page.getByRole("main")).toContainText("Nada encontrado com “nada disso”.");
   await page.getByText("FIIs", { exact: true }).click();
-  await expect(page).toHaveURL("/mercado/cotacoes?tipo=fii");
+  await expect(page).toHaveURL("/mercado/cotacoes?nome=nada+disso&tipo=fii");
   await page.getByRole("searchbox").or(page.getByLabel("Filtrar pelo nome ou código")).first().fill("");
   await expect(linhas).toHaveText([/^HGLG11/]);
   await page.getByText("Tesouro", { exact: true }).click();

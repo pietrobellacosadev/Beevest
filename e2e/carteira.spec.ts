@@ -29,7 +29,7 @@ test("da primeira carteira à compra, com a busca pelo nome e o preço do dia j�
   await expect(page.getByRole("heading", { level: 1, name: "Longo prazo" })).toBeVisible();
   await expect(page).toHaveTitle("Longo prazo · Beevest");
 
-  await page.getByRole("button", { name: "Registrar compra" }).click();
+  await page.getByRole("button", { name: "Registrar investimento" }).click();
   const form = janela(page);
   await form.getByRole("combobox", { name: "Ativo", exact: true }).fill("petrobrás");
   await expect(page.getByRole("option")).toHaveText([/^PETR4/, /^PETR3/]); // a mais negociada vem antes
@@ -70,7 +70,7 @@ test("da primeira carteira à compra, com a busca pelo nome e o preço do dia j�
 test("só com o teclado: Enter escolhe o que está escrito, e o preço acompanha", async ({ page }) => {
   await comConta(page);
   await page.goto(`/carteira/${await cria(page, "Corretora")}`);
-  const abrir = page.getByRole("button", { name: "Registrar compra" }), form = janela(page), ativo = form.getByRole("combobox", { name: "Ativo", exact: true }), preco = form.getByLabel("Preço de cada");
+  const abrir = page.getByRole("button", { name: "Registrar investimento" }), form = janela(page), ativo = form.getByRole("combobox", { name: "Ativo", exact: true }), preco = form.getByLabel("Preço de cada");
   await abrir.focus();
   await page.keyboard.press("Enter");
   await ativo.pressSequentially("petr4");
@@ -328,7 +328,7 @@ test("as telas cabem em qualquer janela, com nomes compridos, muitas carteiras e
       if (onde === "/carteira") break;
       await page.setViewportSize({ width, height });
       await page.goto(onde);
-      await expect(page.getByRole("button", { name: "Registrar compra" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Registrar investimento" })).toBeVisible();
       expect(await foraDosFavos(page), `vazia, ${width}x${height}`).toEqual([]);
     }
   }
@@ -353,7 +353,7 @@ test("os campos são os do site: os pontos entram sozinhos, a data abre no calen
   await comConta(page);
   const id = await cria(page, "Campos");
   await page.goto(`/carteira/${id}`);
-  await page.getByRole("button", { name: "Registrar compra" }).click();
+  await page.getByRole("button", { name: "Registrar investimento" }).click();
   const form = janela(page);
   await form.getByText("Aporte", { exact: true }).click();
   await form.getByRole("button", { name: "Salvar" }).click();

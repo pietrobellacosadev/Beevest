@@ -64,7 +64,7 @@ test("título vencido pede o registro do resgate, e a exclusão o tira da cartei
   await page.getByRole("button", { name: "Opções de LCI da casa" }).click();
   await page.getByRole("menuitem", { name: "Excluir" }).click();
   await page.getByRole("button", { name: "Excluir", exact: true }).click();
-  await expect(page.getByRole("main")).toContainText("diga a taxa e o vencimento");
+  await expect(page.getByRole("main")).toContainText("Registre CDB, LCI, debênture ou Tesouro Direto");
 });
 
 test("o título da carteira virtual abre na renda fixa dela, e o modo privacidade não o mostra", async ({ page }) => {
@@ -149,4 +149,41 @@ test("renda fixa, dividendos e calendário cabem em qualquer janela", async ({ p
       expect([await sobra(page), await foraDosFavos(page)], `${onde} em ${width}x${height}`).toEqual([[], []]);
     }
   }
+});
+
+test("do início dá para registrar Tesouro Direto dizendo só quanto aplicou, e renda fixa na mesma janela", async ({ page }) => {
+  await comConta(page);
+  await cria(page, "Ideias", [{}], true);
+  await cria(page, "Minha", [{}]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Registrar investimento" }).click();
+  const j = janela(page);
+  await expect(j.getByRole("combobox", { name: "Carteira" })).toHaveText("Minha");
+  await j.getByText("Tesouro Direto", { exact: true }).click();
+  await j.getByRole("combobox", { name: "Título" }).fill("selic");
+  await page.getByRole("option", { name: "Tesouro Selic 2029" }).click();
+  await j.getByLabel("Valor aplicado").fill("1.690");
+  await expect(j.getByLabel("Quantidade")).toHaveValue("0,1"); // 1.690 de um título de 17.000
+  await expect(j).toContainText(/em 28\/12\/2026, um título inteiro valia R\$\s17\.000,00/);
+  for (const [width, height] of JANELAS) { await page.setViewportSize({ width, height }); await expect.poll(() => sobra(page), `${width}x${height}`).toEqual([]); }
+  await j.getByRole("button", { name: "Salvar" }).click();
+  await expect(j).toBeHidden();
+
+  await page.getByRole("button", { name: "Registrar investimento" }).click();
+  await j.getByText("Renda fixa", { exact: true }).click();
+  await j.getByLabel("Nome").fill("LCI da casa");
+  await j.getByLabel("% do CDI", { exact: true }).last().fill("90");
+  await j.getByLabel("Valor aplicado").fill("500");
+  await j.getByLabel("Vence em").fill("15/01/2028");
+  await j.getByRole("button", { name: "Salvar" }).click();
+  await expect(j).toBeHidden();
+
+  await page.goto("/carteira/renda-fixa");
+  await expect(page.locator(".painel-mel")).toContainText(/R\$\s2\.200,00/); // o que se pagou foi 1.690, e não o preço cheio
+  await expect(painel(page, "Tesouro Direto")).toContainText(/Tesouro Selic 2029.*Quantidade\s*0,1.*Aplicado\s*R\$\s1\.690,00.*01\/03\/2029.*R\$\s1\.700,00/);
+  await expect(painel(page, "Seus títulos")).toContainText("LCI da casa");
+  await page.getByRole("button", { name: "Opções de Tesouro Selic 2029" }).click();
+  await page.getByRole("menuitem", { name: "Vender" }).click();
+  await j.getByRole("button", { name: "Vender tudo" }).click();
+  await expect(j.getByLabel("Quantidade")).toHaveValue("0,1");
 });

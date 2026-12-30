@@ -45,14 +45,14 @@ test("no celular, a colmeia de cada área cabe inteira acima das abas, sem rolar
   }
 });
 
-test("no celular, os filtros ficam numa linha e o escolhido aparece", async ({ page }) => {
+test("no celular, os filtros aparecem todos, sem cortar nenhum na borda", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await comConta(page);
   await page.goto("/mercado/mapa?tipo=cripto");
   const linha = page.locator(".painel-mel .fichas"), escolhida = linha.locator(".ficha:has(:checked)");
   await expect(escolhida).toHaveText("Cripto");
-  await expect(escolhida).toBeInViewport({ ratio: 1 });
-  expect((await linha.boundingBox())!.height).toBeLessThan(50);
+  for (const ficha of await linha.locator(".ficha").all()) await expect(ficha).toBeInViewport({ ratio: 1 });
+  expect((await linha.boundingBox())!.height).toBeLessThan(110); // duas linhas, no máximo
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
@@ -188,4 +188,61 @@ for (const para of ["/", "/carteira", "/mercado", "/planejar", "/beeai", "/conta
     expect(fora, `${width}x${height}`).toEqual([]);
     expect(await page.locator(".favo .forma").filter({ visible: true }).evaluateAll((es) => { const l = (es as SVGSVGElement[]).map((e) => (100 * e.clientWidth) / e.viewBox.baseVal.width); return Math.max(...l) - Math.min(...l); }), `favos do mesmo tamanho em ${width}x${height}`).toBeLessThan(2);
   }
+});
+
+test("voltar leva para a página de onde a pessoa veio, como ela a deixou", async ({ page }) => {
+  await comConta(page);
+  await page.goto("/mercado");
+  await page.getByRole("main").getByRole("link", { name: "Mapa de calor" }).filter({ visible: true }).click();
+  await page.getByText("FIIs", { exact: true }).click();
+  await page.getByText("12 meses", { exact: true }).click();
+  await expect(page).toHaveURL("/mercado/mapa?tipo=fii&prazo=ano");
+  const volta = (nome: string) => page.locator("main .painel-mel").getByRole("link", { name: nome, exact: true });
+  await page.getByText("Ações", { exact: true }).click();
+  await page.getByText("Dia", { exact: true }).click();
+  await page.locator(".calor").getByRole("link", { name: /BBAS3/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "BBAS3" })).toBeVisible();
+  // Trocar de página e voltar duas vezes não prende ninguém num vaivém.
+  await page.getByRole("link", { name: "Comparar" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Comparador" })).toBeVisible();
+  await page.reload(); // o caminho sobrevive a recarregar
+  await volta("BBAS3").click();
+  await expect(page.getByRole("heading", { level: 1, name: "BBAS3" })).toBeVisible();
+  await volta("Mapa de calor").dblclick(); // o toque duplo volta uma vez só
+  await expect(page).toHaveURL("/mercado/mapa?tipo=acao&prazo=dia");
+  await expect(page.locator(".calor li")).toHaveText(["BBAS3+4,2%"]);
+  await volta("Mercado").click();
+  await expect(page).toHaveURL("/mercado");
+  // Quem chega por um link de fora volta para a área.
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/mercado/ativo/PETR4");
+  await volta("Mercado").click();
+  await expect(page).toHaveURL("/mercado");
+});
+
+test("quem volta encontra a página na altura em que a deixou, e quem chega, no topo", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  await comConta(page);
+  await page.goto("/mercado/cotacoes?ordem=nome");
+  const link = page.locator(".cotacoes").getByRole("link", { name: /PETR4/ });
+  await link.scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollBy(0, 120));
+  const y = await page.evaluate(() => scrollY);
+  expect(y).toBeGreaterThan(100);
+  await link.evaluate((a: HTMLElement) => a.click()); // sem o Playwright rolar a página antes
+  await expect(page.getByRole("heading", { level: 1, name: "PETR4" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Cotações" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
+  await expect(page.getByRole("combobox", { name: "Ordem" })).toHaveText("Ordem alfabética");
+});
+
+test("no celular, o Início fica no centro da barra", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  const barra = page.getByRole("navigation", { name: "Principal" }).filter({ visible: true });
+  await expect(barra.getByRole("link")).toHaveText(["Carteira", "Mercado", "Início", "Planejar", "BeeAI"]);
+  const inicio = (await barra.getByRole("link", { name: "Início" }).boundingBox())!;
+  expect(Math.abs(inicio.x + inicio.width / 2 - 195)).toBeLessThan(1.5);
 });
