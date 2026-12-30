@@ -105,3 +105,19 @@ export function numero(texto: string) {
   if (/^0\.\d+$/.test(t) || (inteiro === undefined && /^\d+\.\d+$/.test(t))) return Number(t);
   return inteiro || resto ? Number(`${inteiro.replaceAll(".", "") || 0}.${resto || 0}`) : undefined;
 }
+
+/** Põe os pontos de milhar no que se digita; o que não é número fica como está, para o aviso mostrar. `colado`: veio tudo de uma vez, e um ponto ali pode ser o decimal de outro lugar. */
+export function pontua(texto: string, colado = false) {
+  let t = texto;
+  if (colado) {
+    t = t.trim().replace(/^R\$\s*/, "").replace(/^([1-9]\d{0,2})\.(\d{3}0+)$/, "$1$2"); // um zero a mais no fim de 1.000
+    if (/^-?\d+\.\d+$/.test(t) && !/^-?[1-9]\d{0,2}\.\d{3}$/.test(t)) t = t.replace(".", ",");
+  }
+  const [, sinal, inteiro, resto = ""] = /^(-?)([\d.]*)(,\d*)?$/.exec(t) ?? [];
+  return inteiro === undefined ? texto : sinal + inteiro.replaceAll(".", "").replace(/\B(?=(\d{3})+$)/g, ".") + resto;
+}
+/** "1.234,5" → "1.234,50". Com duas casas ou mais, como nas criptomoedas, não mexe. */
+export function centavos(texto: string) {
+  const [, inteiro, casas = ""] = /^(-?[\d.]+)(?:,(\d*))?$/.exec(texto) ?? [];
+  return inteiro === undefined || casas.length >= 2 ? texto : `${inteiro},${casas.padEnd(2, "0")}`;
+}

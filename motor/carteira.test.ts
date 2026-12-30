@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { avalia, type Movimentacao, numero, resume, type Tipo } from "./carteira.ts";
+import { avalia, centavos, type Movimentacao, numero, pontua, resume, type Tipo } from "./carteira.ts";
 
 let id = 0;
 const m = (data: string, tipo: Tipo, quantidade: number, valor: number, codigo: string | null = "PETR4", taxas = 0): Movimentacao => ({ id: ++id, data, tipo, codigo, quantidade, valor, taxas });
@@ -76,4 +76,10 @@ test("avalia pelo último preço, do maior para o menor", () => {
 test("lê números escritos no Brasil", () => {
   for (const [texto, n] of [["1.234,56", 1234.56], ["1234,5", 1234.5], ["1.500", 1500], ["10.5", 10.5], ["0.001", 0.001], ["0,00012345", 0.00012345], ["R$ 38,20", 38.2], ["100", 100], [",5", 0.5], ["12,", 12]] as const) assert.equal(numero(texto), n, texto);
   for (const texto of ["", ",", "abc", "1,2,3", "1.2.3", "-5", "1e5", "1.23,4"]) assert.equal(numero(texto), undefined, texto);
+});
+
+test("os pontos de milhar entram sozinhos e a vírgula continua sendo o decimal", () => {
+  assert.deepEqual(["1000", "1234567,8", "-2500", "1.00", ",5", "12%", "dez mil"].map((t) => pontua(t)), ["1.000", "1.234.567,8", "-2.500", "100", ",5", "12%", "dez mil"]);
+  assert.deepEqual(["1.0000", "13.6475", "0.5", "1.500", "R$ 2000", "29,50", "4.000,01"].map((t) => pontua(t, true)), ["10.000", "13,6475", "0,5", "1.500", "2.000", "29,50", "4.000,01"]);
+  assert.deepEqual(["", "40", "1.234,5", "0,00012345", "abc"].map(centavos), ["", "40,00", "1.234,50", "0,00012345", "abc"]);
 });
