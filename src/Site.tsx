@@ -25,6 +25,7 @@ import { Indicadores } from "./Indicadores.tsx";
 import { Inicio, TelaVazia } from "./Inicio.tsx";
 import { Logo } from "./Logo.tsx";
 import { Mapa } from "./Mapa.tsx";
+import { Metas } from "./Metas.tsx";
 import { Noticias, NoticiasDaCarteira } from "./Noticias.tsx";
 import { Espera } from "./Pagina.tsx";
 import { Documentos } from "./Documentos.tsx";
@@ -49,7 +50,7 @@ const TELA = {
 };
 const ordem = (tela: string) => { const i = ABAS.findIndex((a) => a.para === tela); const area = ABAS.findIndex((a) => a.para !== "/" && tela.startsWith(`${a.para}/`)); return i >= 0 ? i : area > 0 ? area + 0.5 : ABAS.length; }; // cada página fica logo depois da aba da área dela, e a conta, no fim
 
-const TITULOS: Record<string, string> = { "/conta": "Minha conta", "/privacidade": "Privacidade", "/carteira/resultados": "Resultados", "/carteira/replay": "Replay", "/carteira/renda-fixa": "Renda fixa", "/carteira/dividendos": "Dividendos", "/carteira/score": "Score da carteira", "/planejar/calendario": "Calendário financeiro", "/beeai/conversa": "Conversa com a BeeAI", "/beeai/acoes": "Análise de ações", "/beeai/fiis": "Análise de FIIs", "/beeai/aprender": "Educação financeira", "/beeai/hoje": "Resumo diário", "/beeai/semana": "Relatório semanal", "/beeai/documentos": "Leitura de documentos", "/beeai/oportunidades": "Radar de oportunidades", "/beeai/riscos": "Radar de riscos", "/beeai/noticias": "Notícias da carteira", "/planejar/simulador": "Simulador de investimentos", "/planejar/renda-passiva": "Renda passiva", "/mercado/cotacoes": "Cotações", "/mercado/mapa": "Mapa de calor", "/mercado/indicadores": "Indicadores econômicos", "/mercado/ativo": "Análise de ativos", "/mercado/comparar": "Comparador", "/mercado/noticias": "Notícias", "/mercado/alertas": "Alertas de preço" };
+const TITULOS: Record<string, string> = { "/conta": "Minha conta", "/privacidade": "Privacidade", "/carteira/resultados": "Resultados", "/carteira/replay": "Replay", "/carteira/renda-fixa": "Renda fixa", "/carteira/dividendos": "Dividendos", "/carteira/score": "Score da carteira", "/planejar/calendario": "Calendário financeiro", "/planejar/metas": "Metas", "/beeai/conversa": "Conversa com a BeeAI", "/beeai/acoes": "Análise de ações", "/beeai/fiis": "Análise de FIIs", "/beeai/aprender": "Educação financeira", "/beeai/hoje": "Resumo diário", "/beeai/semana": "Relatório semanal", "/beeai/documentos": "Leitura de documentos", "/beeai/oportunidades": "Radar de oportunidades", "/beeai/riscos": "Radar de riscos", "/beeai/noticias": "Notícias da carteira", "/planejar/simulador": "Simulador de investimentos", "/planejar/renda-passiva": "Renda passiva", "/mercado/cotacoes": "Cotações", "/mercado/mapa": "Mapa de calor", "/mercado/indicadores": "Indicadores econômicos", "/mercado/ativo": "Análise de ativos", "/mercado/comparar": "Comparador", "/mercado/noticias": "Notícias", "/mercado/alertas": "Alertas de preço" };
 
 export function Site() {
   const endereco = useLocation(), { pathname } = endereco;
@@ -102,6 +103,7 @@ export function Site() {
               <Route path="/beeai/noticias" element={<NoticiasDaCarteira />} />
               <Route path="/beeai/acoes" element={<AnaliseIA tipo="acao" />} />
               <Route path="/beeai/fiis" element={<AnaliseIA key="fii" tipo="fii" />} />
+              <Route path="/planejar/metas" element={<Metas />} />
               <Route path="/planejar/simulador" element={<Simulador />} />
               <Route path="/planejar/renda-passiva" element={<RendaPassiva />} />
               <Route path="/planejar/calendario" element={<Calendario />} />

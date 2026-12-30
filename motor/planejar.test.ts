@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { score } from "./score.ts";
-import { acima, aoMes, aportePara, cresce, quandoChega, semImposto } from "./simula.ts";
+import { acima, aoMes, aportePara, cresce, mesesAte, quandoChega, semImposto } from "./simula.ts";
 
 const perto = (a: number, b: number, folga = 0.005) => assert.ok(Math.abs(a - b) < folga, `${a} ≠ ${b}`);
 
@@ -18,6 +18,12 @@ test("juros compostos com aportes no fim do mês", () => {
   assert.equal(aportePara(plano, 10, 12), 0, "já passou da meta");
   // Tirando só o que rende no mês, o patrimônio fica igual.
   perto(aoMes(plano.taxa), 1); perto(cresce({ inicial: 100_000, aporte: -1000, taxa: plano.taxa }, 120)[120].total, 100_000, 0.01);
+});
+
+test("os meses até o prazo de uma meta", () => {
+  assert.equal(mesesAte("2026-12-29", "2028-06"), 18);
+  assert.equal(mesesAte("2026-12-01", "2026-12"), 1, "no próprio mês ainda dá para guardar");
+  assert.equal(mesesAte("2026-12-01", "2026-11"), -1);
 });
 
 test("no dinheiro de hoje, só conta o que passa da inflação", () => {

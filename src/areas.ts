@@ -47,6 +47,7 @@ export const AREAS: Area[] = [
     para: "/planejar", nome: "Planejar", icone: "planejar", frase: "Veja aonde seus aportes podem chegar.",
     grupos: [
       ["Para os seus planos", [
+        ["Metas", "bandeira", "Quanto juntar, até quando e quanto falta.", "/planejar/metas"],
         ["Simulador de investimentos", "calculadora", "O crescimento do patrimônio com juros compostos.", "/planejar/simulador"],
         ["Renda passiva", "broto", "Quanto seus investimentos podem render por mês.", "/planejar/renda-passiva"],
         ["Calendário financeiro", "calendario", "Dividendos, JCP, vencimentos e Copom.", "/planejar/calendario"],

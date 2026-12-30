@@ -9,6 +9,7 @@ import { beeai } from "./beeai.ts";
 import { carteiras } from "./carteiras.ts";
 import { enviaCodigo } from "./email.ts";
 import { favoritos } from "./favoritos.ts";
+import { metas } from "./metas.ts";
 import { mercado } from "./mercado.ts";
 
 const DIA = 86_400;
@@ -231,6 +232,7 @@ app.route("/api", carteiras);
 app.route("/api/mercado", mercado);
 app.route("/api/favoritos", favoritos);
 app.route("/api/alertas", alertas);
+app.route("/api/metas", metas);
 app.route("/api/beeai", beeai);
 
 export default { fetch: app.fetch, scheduled: (_: unknown, env: Env) => avisa(env) };

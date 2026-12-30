@@ -74,3 +74,63 @@ test("os simuladores e o score cabem em qualquer janela", async ({ page }) => {
     }
   }
 });
+
+test("metas: quanto falta, quanto guardar por mês, editar e excluir", async ({ page }) => {
+  await comConta(page);
+  const id = await cria(page, "Viagens", [{}]); // 100 PETR4 a 40
+  await cria(page, "Treino", [{ quantidade: 1000 }], true); // a simulada não entra
+  await page.goto("/planejar");
+  await page.getByRole("link", { name: /Metas/ }).click();
+  await expect(painel(page, "Suas metas")).toContainText("Nenhuma meta ainda");
+  await page.getByLabel("Nome").fill("Viagem");
+  await page.getByLabel("Quero juntar").fill("dez mil");
+  await page.getByRole("button", { name: "Criar meta" }).click();
+  await expect(page.getByRole("alert")).toContainText("Confira o valor");
+  await page.getByLabel("Quero juntar").fill("10.000");
+  await page.getByLabel("Mês").selectOption("junho");
+  await page.getByLabel("Ano").selectOption("2027");
+  await expect(page.getByLabel("Conta o que está em").getByRole("option")).toHaveText(["Todas as carteiras", "Viagens"]);
+  await page.getByLabel("Conta o que está em").selectOption("Viagens");
+  await page.getByRole("button", { name: "Criar meta" }).click();
+  const meta = painel(page, "Suas metas").getByRole("listitem");
+  await expect(meta).toContainText(/40%: R\$\s4\.000,00 de R\$\s10\.000,00Viagens, até junho de 2027/);
+  await expect(meta).toContainText(/Faltam R\$\s6\.000,00 em 6 meses\. Guarde R\$\s1\.000,00 por mês ou, se render 100% do CDI, R\$\s\d{3},\d\d\./);
+  await expect(page.getByLabel("Nome")).toHaveValue("");
+  await expect(page.getByRole("status").filter({ hasText: "Pronto: a meta “Viagem” já está na lista." })).toBeVisible();
+
+  const opcao = async (nome: string) => { await page.getByRole("button", { name: "Opções de meta Viagem" }).click(); await page.getByRole("menuitem", { name: nome }).click(); };
+  await opcao("Editar");
+  await expect(page.getByRole("heading", { name: "Editar a meta" })).toBeFocused();
+  await expect(page.getByLabel("Quero juntar")).toHaveValue("10000");
+  await page.getByLabel("Quero juntar").fill("4.000");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(meta).toContainText("Você chegou lá!");
+  await expect(page.getByRole("heading", { name: "Nova meta" })).toBeVisible();
+
+  // Sem a carteira, a meta continua, contando todas.
+  expect((await page.request.delete(`/api/carteiras/${id}`, { data: {} })).ok()).toBe(true);
+  await page.reload();
+  await expect(meta).toContainText(/0%: R\$\s0,00 de R\$\s4\.000,00Todas as carteiras/);
+  for (const [width, height] of JANELAS) { await page.setViewportSize({ width, height }); expect(await sobra(page), `${width}x${height}`).toEqual([]); }
+  await opcao("Excluir");
+  await expect(painel(page, "Suas metas")).toContainText("Nenhuma meta ainda");
+});
+
+test("metas: cada pessoa só mexe nas suas, e o servidor confere tudo", async ({ page, browser }) => {
+  await comConta(page);
+  const minha = await cria(page, "Minha"), treino = await cria(page, "Treino", [], true), boa = { nome: "Casa", valor: 1000, prazo: "2030-01", carteira: null };
+  const manda = async (muda: object) => (await page.request.post("/api/metas", { data: { ...boa, ...muda } })).status();
+  for (const muda of [{ nome: " " }, { nome: "a".repeat(61) }, { valor: 0 }, { valor: "10" }, { prazo: "2030-13" }, { prazo: "sempre" }]) expect(await manda(muda), JSON.stringify(muda)).toBe(400);
+  expect(await manda({ carteira: treino })).toBe(404);
+  expect(await manda({ carteira: minha })).toBe(204);
+  const [{ id }] = await (await page.request.get("/api/metas")).json();
+  const outra = await (await browser.newContext()).newPage();
+  await comConta(outra);
+  expect(await (await outra.request.get("/api/metas")).json()).toEqual([]);
+  expect((await outra.request.post("/api/metas", { data: { ...boa, carteira: minha } })).status()).toBe(404);
+  expect((await outra.request.put(`/api/metas/${id}`, { data: boa })).status()).toBe(404);
+  expect((await outra.request.delete(`/api/metas/${id}`, { data: {} })).status()).toBe(404);
+  await outra.context().close();
+  expect((await page.request.put(`/api/metas/${id}`, { data: { ...boa, nome: "Sítio" } })).status()).toBe(204);
+  expect(await (await page.request.get("/api/metas")).json()).toEqual([{ ...boa, id, nome: "Sítio" }]);
+});

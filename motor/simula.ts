@@ -33,6 +33,8 @@ export function quandoChega(plano: Plano, meta: number) {
   const m = cresce(plano, SECULO).findIndex((p) => p.total >= meta - 0.005);
   return m < 0 ? undefined : m;
 }
+/** Quantos meses faltam de `dia` até o mês do `prazo` (2028-12). No próprio mês, ainda dá para um aporte; depois dele, é negativo ou zero. */
+export const mesesAte = (dia: string, prazo: string) => { const n = (d: string) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)), m = n(prazo) - n(dia); return m === 0 ? 1 : m; };
 /** O aporte por mês que leva a `meta` em `meses`. */
 export function aportePara({ inicial, taxa, inflacao = 0 }: Omit<Plano, "aporte">, meta: number, meses: number) {
   const real = acima(taxa, inflacao), mes = fator(real, 1) - 1, falta = meta - inicial * fator(real, meses);

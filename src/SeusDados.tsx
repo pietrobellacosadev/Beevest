@@ -4,7 +4,7 @@ import { Pagina, Painel } from "./Pagina.tsx";
 const PARTES: [string, string[]][] = [
   ["O que fica guardado", [
     "Da sua conta: nome, e-mail e a foto, se houver. A senha é embaralhada, e ninguém consegue lê-la.",
-    "O que você registra: carteiras, movimentações, títulos, ativos favoritos e alertas.",
+    "O que você registra: carteiras, movimentações, títulos, metas, ativos favoritos e alertas.",
     "As últimas conversas com a BeeAI e as explicações que ela escreveu.",
     "Um cookie que mantém você conectado por 30 dias. Não há cookie de propaganda nem de rastreamento.",
   ]],
@@ -19,7 +19,7 @@ const PARTES: [string, string[]][] = [
     "Esses serviços podem guardar os dados fora do Brasil. Nada é vendido nem usado em anúncios.",
   ]],
   ["Você decide", [
-    "Dá para corrigir ou excluir cada carteira, movimentação, alerta e conversa na própria tela.",
+    "Dá para corrigir ou excluir cada carteira, movimentação, meta, alerta e conversa na própria tela.",
     "“Excluir a conta”, em Minha conta, apaga tudo na hora. As cópias de segurança automáticas da Cloudflare somem em até 30 dias.",
     "Quem administra o Beevest tem acesso técnico ao banco de dados e só o usa para manter o site funcionando.",
   ]],
