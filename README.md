@@ -24,6 +24,8 @@ https://github.com/user-attachments/assets/721f684a-fdb1-4f95-afc5-a8d3bc7e37d7
 - [Rodar no computador](#rodar-no-computador)
 - [Arquitetura](#arquitetura)
 - [Testes](#testes)
+- [GitHub Actions](#github-actions): como funciona e como fazer um
+- [A IA na Cloudflare](#a-ia-na-cloudflare): como criar e usar
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Limites conhecidos](#limites-conhecidos)
 
@@ -79,6 +81,7 @@ O que não dá para calcular não aparece na tela. A única estimativa do sistem
 
 | Tela | O que ela faz |
 |---|---|
+| **Metas** | Quanto juntar e até quando, com o que já tem, o que falta e quanto guardar por mês |
 | **Simulador de investimentos** | Aonde os aportes chegam com juros compostos, imposto e inflação, e quanto falta para uma meta |
 | **Renda passiva** | Quanto juntar para receber o valor que você quer por mês e em quanto tempo chega lá |
 | **Calendário financeiro** | Dividendos, JCP, vencimentos e reuniões do Copom no mesmo mês |
@@ -124,7 +127,7 @@ No site publicado ela já está ligada. No seu computador, precisa de uma chave 
 - **Claro e escuro**, conforme o aparelho ou a sua escolha.
 - **Aplicativo**: instala no celular e no computador pelo próprio navegador.
 
-<p align="center"><img src="docs/telas/celular.png" width="260" alt="Início do Beevest no celular"></p>
+<p align="center"><img src="docs/telas/celular.png" width="860" alt="No celular: Início, Carteira, Mercado e BeeAI em colmeia, sem rolar, e a tela de Metas"></p>
 
 ## Rodar no computador
 
@@ -174,7 +177,7 @@ fontes públicas ──► coleta/ ──► banco D1 ──► worker/ ──�
 
 **Tecnologias:** TypeScript, React, Tailwind CSS, Motion, [Glisse](https://glisse.kelvinzhang.ca), ECharts, Vite, Hono, Cloudflare Workers, D1 e Playwright.
 
-A coleta roda sozinha pelo GitHub Actions: cotações à noite, tudo de manhã e notícias de hora em hora. Se uma fonte falhar, as outras seguem. Veja [cada fonte e o que ela traz](docs/CONFIGURAR.md#dados-do-mercado).
+Depois de [ligada](#ligar-a-coleta), a coleta roda sozinha pelo GitHub Actions: cotações à noite, tudo de manhã e notícias de hora em hora. Se uma fonte falhar, as outras seguem. Veja [cada fonte e o que ela traz](docs/CONFIGURAR.md#dados-do-mercado).
 
 ## Testes
 
@@ -183,6 +186,122 @@ A coleta roda sozinha pelo GitHub Actions: cotações à noite, tudo de manhã e
 - **Tamanhos**: as telas são abertas em várias larguras e alturas, para nenhum texto sair da caixa.
 
 Os testes têm um banco só deles e rodam em todo pull request. A `main` só recebe o que passou.
+
+## GitHub Actions
+
+O GitHub Actions é um computador do GitHub que segue uma receita sozinho quando algo acontece no repositório. Cada receita é um arquivo `.yml` em `.github/workflows/`. Em repositório público, é de graça.
+
+O Beevest tem duas:
+
+| Receita | Quando roda | O que faz |
+|---|---|---|
+| [`testes.yml`](.github/workflows/testes.yml) | Em todo pull request e quando a `main` muda | Instala, testa as contas e abre as telas no Chrome. Se algo falha, guarda o relatório por sete dias |
+| [`coleta.yml`](.github/workflows/coleta.yml) | De hora em hora, de manhã e à noite, ou por um botão | Busca os dados do mercado e grava no banco do site |
+
+### Como ler uma receita
+
+```yaml
+name: Testes              # o nome que aparece na aba Actions
+on:                       # quando rodar
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read          # só pode ler o código
+jobs:
+  e2e:
+    runs-on: ubuntu-latest           # um computador novo, com Linux
+    steps:                           # os passos, em ordem: se um falha, para ali
+      - uses: actions/checkout@v4    # "uses" é um passo pronto: este baixa o código
+      - uses: actions/setup-node@v4  # este instala o Node
+        with:
+          node-version: 24
+      - run: npm ci                  # "run" é um comando, como no terminal
+      - run: npm run teste
+```
+
+### Como fazer uma
+
+1. Crie um arquivo em `.github/workflows/`, como `ola.yml`, com `name`, `on` e `jobs`, como acima.
+2. Escolha quando ela roda. `workflow_dispatch:` dá um botão **Run workflow** na aba **Actions**. Para rodar com hora marcada:
+
+   ```yaml
+   on:
+     workflow_dispatch:
+     schedule:
+       - cron: "0 11 * * *"   # minuto, hora, dia, mês e dia da semana, no horário UTC, três horas à frente de Brasília: aqui, 8h
+   ```
+3. Envie para o GitHub e abra a aba **Actions**. Cada passo mostra o que escreveu: verde passou, vermelho falhou. O botão e a hora marcada só valem depois que o arquivo chega à `main`.
+
+**Chaves nunca vão no arquivo.** Elas ficam em **Settings > Secrets and variables > Actions**, e a receita só cita o nome: `${{ secrets.CLOUDFLARE_API_TOKEN }}`. O que não é segredo pode ir em **Variables**, como `${{ vars.CLOUDFLARE_ACCOUNT_ID }}`.
+
+### Ligar a coleta
+
+Até este passo, os preços do site publicado não se atualizam sozinhos.
+
+1. Na página de [tokens da Cloudflare](https://dash.cloudflare.com/?to=/:account/settings/profile/api-tokens), crie um token do zero com uma permissão só, a da conta para **D1 > Edit**.
+2. No repositório, em **Settings > Secrets and variables > Actions**, crie o segredo `CLOUDFLARE_API_TOKEN` com o token e, depois, a variável `CLOUDFLARE_ACCOUNT_ID` com o Account ID, que aparece na página **Workers & Pages** da Cloudflare.
+3. Em **Actions > Coleta > Run workflow**, rode uma vez à mão. Num banco novo, ou parado há mais de dez dias, preencha o ano de onde começar, como 2017: vazio, ela busca só os últimos dez dias.
+
+## A IA na Cloudflare
+
+A BeeAI usa o [Workers AI](https://developers.cloudflare.com/workers-ai/), os modelos que a própria Cloudflare roda. Não há servidor para montar nem modelo para treinar: criar a IA é escolher um modelo, ligá-lo ao Worker e escrever as instruções dela.
+
+**1. Crie um projeto**, se ainda não tiver um, e entre na sua conta da Cloudflare:
+
+```sh
+npm create cloudflare@latest minha-ia
+cd minha-ia
+npx wrangler login
+```
+
+**2. Ligue a IA**, no `wrangler.jsonc`. Essa linha basta, sem chave:
+
+```jsonc
+"ai": { "binding": "AI" }
+```
+
+**3. Use no Worker**, em `src/index.ts`. O `system` diz quem ela é e o que não pode fazer; o `user` é a pergunta:
+
+```ts
+export default {
+  async fetch(request, env) {
+    const pergunta = new URL(request.url).searchParams.get("pergunta") ?? "O que é o CDI?";
+    const resposta = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+      messages: [
+        { role: "system", content: "Você explica finanças em português simples e nunca recomenda investimentos." },
+        { role: "user", content: pergunta },
+      ],
+      max_completion_tokens: 800,
+      chat_template_kwargs: { enable_thinking: false }, // sem isto, o rascunho dela gasta o limite da resposta
+    });
+    return new Response(resposta.choices[0].message.content);
+  },
+};
+```
+
+**4. Teste e publique.** Rode `npx wrangler dev` e abra `http://localhost:8787/?pergunta=O que é CDB?` no navegador. O código roda no seu computador, mas a IA é a da Cloudflare e gasta da mesma cota:
+
+```sh
+npx wrangler dev
+npx wrangler deploy
+```
+
+Para trocar de modelo, troque o nome dentro de `env.AI.run`. A lista está no [catálogo](https://developers.cloudflare.com/workers-ai/models/), e dá para conversar com cada um antes em [playground.ai.cloudflare.com](https://playground.ai.cloudflare.com).
+
+**Quanto custa.** O plano gratuito dá 10 mil neurônios por dia, a unidade que mede o uso, e eles voltam às 21h de Brasília. Quando acabam, a IA responde com erro até lá; não há cobrança sem um plano pago. Por isso quem abre uma IA na internet precisa de login e de um limite por pessoa.
+
+### Como o Beevest faz
+
+| Passo | Onde |
+|---|---|
+| Junta os números já calculados que a pergunta precisa, sem nome nem e-mail | `src/fatos.ts` |
+| Confere a entrada e o limite de 30 perguntas por dia | `worker/beeai.ts` |
+| Diz quem ela é e o que não pode fazer | `worker/beeai.ts` |
+| Chama o modelo e, nos PDFs, `env.AI.toMarkdown`, que tira o texto do arquivo | `worker/beeai.ts` |
+| Tira número inventado e recomendação antes de mostrar | `motor/guarda.ts` |
+
+Os testes usam uma IA de mentira (`e2e/fora-falso.ts`), para não gastar a cota nem depender da internet.
 
 ## Segurança e privacidade
 
@@ -200,7 +319,7 @@ Os detalhes estão em [O que fica guardado](docs/CONFIGURAR.md#o-que-fica-guarda
 - Os proventos de BDRs, ETFs e outros fundos que a B3 não lista não aparecem.
 - As movimentações são registradas à mão ou pela leitura da nota. Não há ligação automática com corretoras.
 - As regras de imposto são as de dezembro de 2026.
-- A BeeAI foi testada com respostas de exemplo, ainda não com o modelo da Cloudflare, e a leitura de documentos ainda não foi testada com notas de corretoras reais. Confira cada operação antes de gravar.
+- A leitura de documentos ainda não foi testada com notas de corretoras reais. Confira cada operação antes de gravar.
 - As datas do Copom precisam ser incluídas a cada ano em `motor/calendario.ts`.
 
 ---

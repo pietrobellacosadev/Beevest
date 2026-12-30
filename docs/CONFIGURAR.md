@@ -17,7 +17,7 @@ No site publicado, ela já vem ligada ao Worker, sem chave. Os passos abaixo sã
 Ela usa o modelo Gemma 4 26B, do Google, que roda na Cloudflare. O plano gratuito dá 10 mil neurônios por dia, que voltam às 21h de Brasília.
 
 1. Entre em [dash.cloudflare.com](https://dash.cloudflare.com) e copie o **Account ID** para `IA_CONTA`.
-2. Em **My Profile > API Tokens**, crie um token com as permissões **Workers AI - Read** e **Workers AI - Edit** e cole em `IA_SEGREDO`.
+2. Na página de [tokens](https://dash.cloudflare.com/?to=/:account/settings/profile/api-tokens), crie um token com as permissões **Workers AI - Read** e **Workers AI - Edit** e cole em `IA_SEGREDO`.
 3. Reinicie o `npm run dev` e abra **BeeAI > Conversa**.
 
 Cada pessoa pode fazer 30 perguntas por dia, contando explicações e documentos. O limite é `POR_DIA`, em `worker/beeai.ts`.
@@ -108,4 +108,4 @@ Antes de abrir para quem não usa o Google, faltam um domínio confirmado no Res
 
 Nome, e-mail, data de criação, o hash de cada acesso, que vale por 30 dias, e, de quem entra pelo Google, o número da conta de lá e o endereço da foto. A senha é embaralhada no aparelho, com PBKDF2, e de novo no servidor: ela mesma nunca é enviada nem guardada. A foto que a pessoa escolhe em **Minha conta** é cortada e reduzida no aparelho dela antes de ser guardada, e vale no lugar da do Google. Um código que não foi usado fica no banco, com o e-mail e o que foi preenchido no cadastro, até alguém pedir outro código depois de passada uma hora. Excluir a conta apaga tudo.
 
-As conversas com a BeeAI ficam guardadas até a pessoa apagar, no máximo 50, e as explicações prontas, por uma semana. PDFs não são guardados.
+As carteiras, as movimentações, os títulos, as metas, os favoritos e os alertas ficam guardados até a pessoa apagar. As conversas com a BeeAI ficam até a pessoa apagar, no máximo 50, e as explicações prontas, por uma semana. PDFs não são guardados.

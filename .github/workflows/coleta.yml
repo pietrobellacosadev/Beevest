@@ -1,6 +1,6 @@
 name: Coleta
 on:
-  schedule: # horário de Londres; em Brasília, três horas a menos
+  schedule: # horário UTC; em Brasília, três horas a menos
     - cron: "37 1 * * 2-6" # 22h37: a B3 publica o dia por volta das 21h
     - cron: "23 11 * * *" # 8h23: tudo, porque o Tesouro e a CVM publicam de madrugada
     - cron: "11 * * * *" # de hora em hora: as notícias, que saem depressa da lista dos jornais
