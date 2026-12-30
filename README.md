@@ -13,14 +13,14 @@ O Beevest reúne em um lugar só o que hoje fica espalhado entre corretoras, pla
 
 ## Vídeo
 
-Três minutos com as telas funcionando, em uma carteira de exemplo com preços reais. Também dá para [baixar o arquivo](docs/beevest.mp4).
+Três minutos e meio com as telas funcionando, no computador e no celular, em uma carteira de exemplo com preços reais. Também dá para [baixar o arquivo](docs/beevest.mp4).
 
-https://github.com/user-attachments/assets/721f684a-fdb1-4f95-afc5-a8d3bc7e37d7
+https://github.com/user-attachments/assets/d8bcdfb4-4e2e-45a2-8cf4-0e2a371e818c
 
 ## Sumário
 
 - [Como funciona](#como-funciona)
-- [As telas](#as-telas): [Carteira](#carteira) · [Mercado](#mercado) · [Planejar](#planejar) · [BeeAI](#beeai) · [Conta e aparência](#conta-e-aparência)
+- [As telas](#as-telas): [Início](#início) · [Carteira](#carteira) · [Mercado](#mercado) · [Planejar](#planejar) · [BeeAI](#beeai) · [Conta e aparência](#conta-e-aparência)
 - [Rodar no computador](#rodar-no-computador)
 - [Arquitetura](#arquitetura)
 - [Testes](#testes)
@@ -42,6 +42,12 @@ Três partes, cada uma com um papel que não se mistura com o das outras:
 O que não dá para calcular não aparece na tela. A única estimativa do sistema é o valor de um título no vencimento, e a tela diz isso.
 
 ## As telas
+
+São cinco áreas no menu. Cada uma é uma colmeia, e cada favo abre uma função.
+
+### Início
+
+O patrimônio e o resultado no centro da colmeia. Embaixo, quando já há investimentos, a evolução dos últimos 12 meses, como o dinheiro está dividido e o que mais mexeu no último pregão.
 
 ### Carteira
 
@@ -65,7 +71,8 @@ O que não dá para calcular não aparece na tela. A única estimativa do sistem
 
 | Tela | O que ela faz |
 |---|---|
-| **Cotações** | Ações, FIIs, ETFs, BDRs, criptomoedas e Tesouro, com busca, ordem e favoritos |
+| **Cotações** | Ações, FIIs, ETFs, BDRs, criptomoedas e Tesouro, com busca e ordem por negócios, alta, queda ou nome |
+| **Favoritos** | Só os ativos em que você tocou na estrela |
 | **Mapa de calor** | O que mais subiu e caiu, do mais ao menos negociado, no dia, na semana, no mês e em 12 meses |
 | **Indicadores econômicos** | Selic, CDI, IPCA, IGP-M, dólar e euro, com o que o mercado espera no Focus |
 | **Análise de ativos** | Preço ajustado, P/L, P/VP, dividend yield, ROE, margem, balanços e proventos |
@@ -86,9 +93,9 @@ O que não dá para calcular não aparece na tela. A única estimativa do sistem
 | **Renda passiva** | Quanto juntar para receber o valor que você quer por mês e em quanto tempo chega lá |
 | **Calendário financeiro** | Dividendos, JCP, vencimentos e reuniões do Copom no mesmo mês |
 
-| Simulador de investimentos | Calendário financeiro |
-|---|---|
-| ![Simulador com o crescimento do patrimônio](docs/telas/simulador.png) | ![Calendário com dividendos, JCP e reuniões do Copom](docs/telas/calendario.png) |
+| Metas | Simulador de investimentos | Calendário financeiro |
+|---|---|---|
+| ![Metas com o quanto já foi juntado e o que falta](docs/telas/metas.png) | ![Simulador com o crescimento do patrimônio](docs/telas/simulador.png) | ![Calendário com dividendos, JCP e reuniões do Copom](docs/telas/calendario.png) |
 
 ### BeeAI
 
