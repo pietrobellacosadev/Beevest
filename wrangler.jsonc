@@ -4,19 +4,30 @@
   "compatibility_date": "2026-12-01",
   "main": "./worker/index.ts",
   "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
-  // O database_id verdadeiro vem do `wrangler d1 create beevest`, na hora de publicar.
+  // O banco deste computador. O do site publicado está em env.producao.
   "d1_databases": [{ "binding": "DB", "database_name": "beevest", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "db/migrations" }],
   // Códigos por e-mail: no máximo 5 pedidos por minuto de cada endereço de internet.
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "1", "simple": { "limit": 5, "period": 60 } }],
-  // Depois de publicar, inclua aqui "SITE": "https://…", o endereço do site: é o link dos e-mails de alerta.
   // Quem assina o e-mail. O endereço de teste do Resend só entrega para o dono da conta de lá; para os outros, precisa de um domínio confirmado.
   "vars": { "REMETENTE": "Beevest <onboarding@resend.dev>" },
-  // De hora em hora, no minuto 50: confere os alertas de preço e manda os e-mails (worker/alertas.ts).
-  "triggers": { "crons": ["50 * * * *"] },
   // Guarda os erros, sem registrar cada visita: o registro da Cloudflare teria o endereço de internet da pessoa.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
-  // GOOGLE_CLIENTE, GOOGLE_SEGREDO, RESEND_SEGREDO, IA_CONTA e IA_SEGREDO ficam no .dev.vars deste computador e, no site publicado, em `wrangler secret put`. Nunca aqui.
+  // As chaves ficam no .dev.vars deste computador e, no site publicado, nos segredos do Worker. Nunca aqui.
   "env": {
+    // O site publicado (npm run publica). Quem visita chega pelo Cloudflare Pages, em pages/, que repassa o /api para cá.
+    "producao": {
+      "name": "beevest",
+      "workers_dev": false,
+      "preview_urls": false,
+      "d1_databases": [{ "binding": "DB", "database_name": "beevest", "database_id": "7e831dcb-9c37-4c59-984b-baa85ba32b8f", "migrations_dir": "db/migrations" }],
+      // O namespace_id é da conta inteira: outro projeto com o mesmo número dividiria a contagem.
+      "ratelimits": [{ "name": "LIMITE", "namespace_id": "5177", "simple": { "limit": 5, "period": 60 } }],
+      "ai": { "binding": "AI" },
+      // SITE é o endereço nos links dos e-mails.
+      "vars": { "REMETENTE": "Beevest <onboarding@resend.dev>", "SITE": "https://beevest.pages.dev" },
+      // De hora em hora, no minuto 50: confere os alertas de preço e manda os e-mails (worker/alertas.ts).
+      "triggers": { "crons": ["50 * * * *"] }
+    },
     // Os testes têm um banco só deles e um Google, um Resend e uma IA de mentira (.dev.vars.e2e).
     "e2e": {
       "d1_databases": [{ "binding": "DB", "database_name": "beevest-e2e", "database_id": "00000000-0000-0000-0000-0000000000e2", "migrations_dir": "db/migrations" }],

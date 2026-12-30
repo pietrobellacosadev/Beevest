@@ -9,6 +9,7 @@
     "dev": "npm run banco && vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "publica": "node pages/publica.ts",
     "banco": "wrangler d1 migrations apply DB --local --config wrangler.jsonc",
     "coleta": "npm run banco && node coleta/index.ts",
     "teste": "node --test \"{coleta,motor}/*.test.ts\"",

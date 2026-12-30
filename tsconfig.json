@@ -11,5 +11,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "worker", "e2e", "coleta", "motor", "*.ts"]
+  "include": ["src", "worker", "e2e", "coleta", "motor", "pages", "*.ts"]
 }

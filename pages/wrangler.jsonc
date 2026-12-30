@@ -1,0 +1,8 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // O endereço beevest.pages.dev: entrega as telas e repassa o /api ao Worker. O Pages sozinho não tem agendamento nem limite de pedidos.
+  "name": "beevest",
+  "compatibility_date": "2026-12-01",
+  "pages_build_output_dir": "../dist/client",
+  "services": [{ "binding": "API", "service": "beevest" }]
+}
