@@ -5,12 +5,13 @@ import { pede, useConta } from "./conta.ts";
 export type Estado<T> = T | null | "abrindo" | "falhou";
 /** Dados da pessoa que ficam no servidor, em `url`: a tela guarda a última cópia e a relê a cada mudança. `monta` prepara o que chegou. */
 export function loja<T, V = T>(url: string, monta: (veio: V) => T = (veio) => veio as unknown as T) {
-  let estado: Estado<T> = "abrindo", dono = "";
+  let estado: Estado<T> = "abrindo", dono = "", pedidos = 0, mostrado = 0;
   const ouvintes = new Set<() => void>();
   const muda = (novo: Estado<T>) => ((estado = novo), ouvintes.forEach((f) => f()));
   const busca = async () => {
-    const de = dono, dados = monta(await (await pede(url)).json());
-    if (de === dono) muda(dados); // a pessoa pode ter saído e entrado em outra conta enquanto a resposta vinha
+    const de = dono, n = ++pedidos, dados = monta(await (await pede(url)).json());
+    // A pessoa pode ter trocado de conta enquanto a resposta vinha, e a de um pedido antigo pode chegar depois da nova.
+    if (de === dono && n > mostrado) { mostrado = n; muda(dados); }
   };
   const abre = () => {
     if (typeof estado !== "object") muda("abrindo");

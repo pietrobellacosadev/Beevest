@@ -24,7 +24,7 @@ async function daRede(pedido) {
   const caixa = await caches.open(CAIXA);
   try {
     const r = await fetch(pedido);
-    if (r.ok) await caixa.put("/", r.clone());
+    if (r.ok && r.headers.get("content-type")?.includes("text/html")) await caixa.put("/", r.clone()); // abrir uma imagem direto também é uma navegação
     return r;
   } catch (e) {
     return (await caixa.match("/", { ignoreVary: true })) ?? Promise.reject(e);

@@ -163,7 +163,7 @@ async function mandaCodigo(c: C, { email, nome, senha }: Pedido) {
 }
 
 app.post("/api/entrar", async (c) => {
-  const { codigo } = await c.req.json<{ codigo?: unknown }>().catch(() => ({ codigo: "" }));
+  const { codigo } = Object(await c.req.json().catch(() => null));
   const db = c.env.DB, pedido = getCookie(c, "pedido", "host") ?? "";
   // Cada chamada gasta uma das 5 tentativas, antes de conferir.
   const guardado = await db.prepare("UPDATE codigo SET tentativas = tentativas + 1 WHERE pedido = ? AND tentativas < 5 AND criado_em > ? RETURNING email, hash, nome, senha")
@@ -202,7 +202,7 @@ app.get("/api/conta", async (c) => {
 
 /** O navegador já manda a foto pequena (src/conta.ts). */
 app.put("/api/foto", async (c) => {
-  const { email, foto } = await c.req.json<{ email?: unknown; foto?: unknown }>().catch(() => ({ email: "", foto: "" }));
+  const { email, foto } = Object(await c.req.json().catch(() => null));
   if (typeof foto !== "string" || foto.length > 100_000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(foto)) throw falha(400, "Não deu para usar essa foto. Tente com outra.");
   const { meta } = await c.env.DB.prepare(`UPDATE usuario SET foto_propria = ? WHERE id = ${DONO}`).bind(foto, await sessao(c), String(email)).run();
   if (!meta.changes) throw falha(409, "A foto não mudou: esta conta não está mais aberta neste navegador. Atualize a página e entre de novo.");
@@ -217,7 +217,7 @@ app.post("/api/sair", async (c) => {
 
 /** Tudo o que é da pessoa aponta para `usuario` com ON DELETE CASCADE: apagar a linha dela apaga o resto, em todos os aparelhos. */
 app.delete("/api/conta", async (c) => {
-  const { email } = await c.req.json<{ email?: unknown }>().catch(() => ({ email: "" }));
+  const { email } = Object(await c.req.json().catch(() => null));
   const db = c.env.DB, quem = [await sessao(c), String(email)];
   const [, apagada] = await db.batch([
     db.prepare(`DELETE FROM codigo WHERE email = (SELECT email FROM usuario WHERE id = ${DONO})`).bind(...quem),

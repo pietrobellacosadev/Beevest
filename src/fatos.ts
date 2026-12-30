@@ -94,12 +94,12 @@ export async function buscaAtivos(codigos: string[]) {
 }
 
 /** Os ativos de que a pergunta fala, pelo código ou pelo nome da empresa, no máximo três. De cada empresa, o papel mais negociado. */
-export async function citados(pergunta: string, dela: Cotacao[] = []) {
+export async function citados(pergunta: string) {
   const codigos = [...new Set(pergunta.toUpperCase().match(/\b[A-Z](?=\d*[A-Z])[A-Z0-9]{3}\d{1,2}\b/g) ?? [])];
   // Quem pergunta escreve "petrobras": com a primeira letra maiúscula, o nome passa a valer, menos os que também são palavras comuns.
   const comNome = pergunta.replace(/(?<!\p{L})(?!d[aeo]s?(?!\p{L}))\p{Ll}/gu, (l) => l.toUpperCase()), palavra = /^(VALE|AZUL|RAIL|VIVT|NATU|TIMS|BRAV|PRIO)/, vale = (a: Cotacao) => cita(pergunta, a) || (!palavra.test(a.codigo) && a.tipo !== "cripto" && cita(comNome, a)) || (a.tipo === "cripto" && (cita(comNome, a) || (/^(BTC|ETH|XRP|BNB|DOGE|LTC|USDT|USDC)$/.test(a.codigo) && new RegExp(`\\b${a.codigo}\\b`, "i").test(pergunta))));
   if (codigos.length < 3 && /\p{L}{3}/u.test(pergunta)) {
-    const mercado = [...dela, ...(await Promise.all(["acao", "cripto"].map((t) => leJson<Cotacao[]>(`/api/mercado/cotacoes?tipo=${t}`)()))).flat()].sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0)), raizes = new Set(codigos.map((c) => c.slice(0, 4)));
+    const mercado = (await Promise.all(["acao", "cripto"].map((t) => leJson<Cotacao[]>(`/api/mercado/cotacoes?tipo=${t}`)()))).flat().sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0)), raizes = new Set(codigos.map((c) => c.slice(0, 4)));
     for (const a of mercado) { const raiz = a.tipo === "acao" ? a.codigo.slice(0, 4) : a.codigo; if (codigos.length < 3 && a.tipo !== "tesouro" && !raizes.has(raiz) && vale(a)) { raizes.add(raiz); codigos.push(a.codigo); } }
   }
   return codigos.slice(0, 3);

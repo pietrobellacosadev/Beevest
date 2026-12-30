@@ -328,6 +328,11 @@ test("outro site não consegue sair nem excluir em nome da pessoa", async ({ pag
     const r = await page.request.fetch(caminho, { method: metodo, headers: { origin: "https://outro-site.com" } });
     expect(r.status(), caminho).toBe(403);
   }
+  // "null" é um JSON válido: tem de ser recusado, e não derrubar o servidor.
+  for (const [metodo, caminho] of [["POST", "/api/entrar"], ["PUT", "/api/foto"], ["DELETE", "/api/conta"]]) {
+    const r = await page.request.fetch(caminho, { method: metodo, headers: { "content-type": "application/json" }, data: "null" });
+    expect(r.status(), caminho).toBeLessThan(500);
+  }
   await page.reload();
   await expect(page.getByRole("main")).toContainText(email);
 });
