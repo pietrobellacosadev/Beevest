@@ -7,7 +7,8 @@ import type { Carteira } from "./carteiras.ts";
 import { loja } from "./loja.ts";
 import { Espera, Pagina, Painel } from "./Pagina.tsx";
 import { tempo, useBase } from "./Simulador.tsx";
-import { CAMPO, DeQuinze, Dinheiro, Erro, escreve, Icone, useAcao } from "./ui.tsx";
+import { CAMPO, DeQuinze, Dinheiro, emReais, Erro, Icone, useAcao } from "./ui.tsx";
+import { CampoNumero, Lista } from "./campos.tsx";
 
 /** `prazo` é o mês, como 2028-12. Sem `carteira`, valem todas as de verdade. */
 type Meta = { id: number; nome: string; valor: number; prazo: string; carteira: number | null };
@@ -53,7 +54,7 @@ function Uma({ meta: { nome, valor, prazo }, de, tem, cdi, corrige, exclui }: { 
 }
 
 function Formulario({ meta, carteiras, depois, fecha }: { meta?: Meta; carteiras: Carteira[]; /** No celular, quem já tem metas vê primeiro as metas. */ depois: boolean; fecha: () => void }) {
-  const este = Number(hoje().slice(0, 4)), [nome, setNome] = useState(meta?.nome ?? ""), [valor, setValor] = useState(escreve(meta?.valor)), [mes, setMes] = useState(meta?.prazo.slice(5) ?? "12"), [ano, setAno] = useState(meta?.prazo.slice(0, 4) ?? String(este + 1)), [carteira, setCarteira] = useState(carteiras.some((k) => k.id === meta?.carteira) ? String(meta!.carteira) : ""), [salva, setSalva] = useState(""), titulo = useRef<HTMLHeadingElement>(null), { ocupado, erro, tenta } = useAcao();
+  const este = Number(hoje().slice(0, 4)), [nome, setNome] = useState(meta?.nome ?? ""), [valor, setValor] = useState(emReais(meta?.valor)), [mes, setMes] = useState(meta?.prazo.slice(5) ?? "12"), [ano, setAno] = useState(meta?.prazo.slice(0, 4) ?? String(este + 1)), [carteira, setCarteira] = useState(carteiras.some((k) => k.id === meta?.carteira) ? String(meta!.carteira) : ""), [salva, setSalva] = useState(""), titulo = useRef<HTMLHeadingElement>(null), { ocupado, erro, tenta } = useAcao();
   const anos = Array.from({ length: 51 }, (_, i) => String(este + i));
   if (!anos.includes(ano)) anos.unshift(ano); // a meta que venceu em outro ano
   // O foco vai para o título, e não para o campo, para o teclado do celular não cobrir o formulário.
@@ -73,12 +74,12 @@ function Formulario({ meta, carteiras, depois, fecha }: { meta?: Meta; carteiras
       <h2 ref={titulo} tabIndex={-1} className="outline-none">{meta ? "Editar a meta" : "Nova meta"}</h2>
       <form onSubmit={envia} className="mt-3 grid gap-4">
         <label className="grid gap-1 font-semibold">Nome<input required maxLength={60} autoComplete="off" pattern=".*\S.*" title="Escreva um nome" placeholder="Viagem, reserva, casa…" value={nome} onChange={(e) => setNome(e.target.value)} className={CAMPO} /></label>
-        <label className="grid gap-1 font-semibold">Quero juntar<input required inputMode="decimal" autoComplete="off" placeholder="50.000" value={valor} onChange={(e) => setValor(e.target.value)} className={`${CAMPO} ${meta ? "segredo" : ""}`} /></label>
+        <label className="grid gap-1 font-semibold">Quero juntar<CampoNumero required dinheiro placeholder="50.000" valor={valor} ao={setValor} className={`${CAMPO} ${meta ? "segredo" : ""}`} /></label>
         <fieldset className="grid grid-cols-[3fr_2fr] gap-2"><legend className="mb-1 font-semibold">Até quando</legend>
-          <select aria-label="Mês" value={mes} onChange={(e) => setMes(e.target.value)} className={CAMPO}>{MESES.map((m, i) => <option key={m} value={String(i + 1).padStart(2, "0")}>{m}</option>)}</select>
-          <select aria-label="Ano" value={ano} onChange={(e) => setAno(e.target.value)} className={CAMPO}>{anos.map((a) => <option key={a}>{a}</option>)}</select>
+          <Lista nome="Mês" valor={mes} ao={setMes} itens={MESES.map((label, i) => ({ value: String(i + 1).padStart(2, "0"), label }))} />
+          <Lista nome="Ano" valor={String(ano)} ao={setAno} itens={anos.map((a) => ({ value: String(a), label: String(a) }))} />
         </fieldset>
-        {carteiras.length > 0 && <label className="grid min-w-0 gap-1 font-semibold">Conta o que está em<select value={carteira} onChange={(e) => setCarteira(e.target.value)} className={CAMPO}><option value="">Todas as carteiras</option>{carteiras.map((k) => <option key={k.id} value={k.id}>{k.nome}</option>)}</select></label>}
+        {carteiras.length > 0 && <div className="grid min-w-0 gap-1 font-semibold"><span>Conta o que está em</span><Lista nome="Conta o que está em" valor={String(carteira)} ao={setCarteira} itens={[{ value: "", label: "Todas as carteiras" }, ...carteiras.map((k) => ({ value: String(k.id), label: k.nome }))]} /></div>}
         <Erro>{erro}</Erro>
         <p role="status" className={salva ? "leading-snug wrap-anywhere" : "sr-only"}>{salva}</p>
         <Button type="submit" variant="filled" size="lg" className="text-noite!" loading={ocupado}>{meta ? "Salvar" : "Criar meta"}</Button>

@@ -34,12 +34,12 @@ test("da primeira carteira à compra, com a busca pelo nome e o preço do dia j�
   await form.getByRole("combobox", { name: "Ativo", exact: true }).fill("petrobrás");
   await expect(page.getByRole("option")).toHaveText([/^PETR4/, /^PETR3/]); // a mais negociada vem antes
   await page.getByRole("option", { name: /PETR4/ }).click();
-  await expect(form.getByLabel("Preço de cada")).toHaveValue("40");
-  await form.getByLabel("Data").fill("2025-03-16"); // domingo: vale o fechamento de sexta
+  await expect(form.getByLabel("Preço de cada")).toHaveValue("40,00");
+  await form.getByLabel("Data").fill("16/03/2025"); // domingo: vale o fechamento de sexta
   await expect(form).toContainText("Fechamento de 14/03/2025");
-  await expect(form.getByLabel("Preço de cada")).toHaveValue("30");
+  await expect(form.getByLabel("Preço de cada")).toHaveValue("30,00");
   await form.getByLabel("Preço de cada").fill("29,50");
-  await form.getByLabel("Data").fill("2025-03-17");
+  await form.getByLabel("Data").fill("17/03/2025");
   await expect(form).toContainText("Fechamento de 17/03/2025");
   await expect(form.getByLabel("Preço de cada"), "o que a pessoa escreveu fica").toHaveValue("29,50");
   await form.getByLabel("Quantidade").fill("1.000");
@@ -77,7 +77,7 @@ test("só com o teclado: Enter escolhe o que está escrito, e o preço acompanha
   await expect(page.getByRole("option")).toHaveText([/^PETR4/]);
   await page.keyboard.press("Enter");
   await expect(ativo).toHaveValue("PETR4 · PETROBRAS PN");
-  await expect(preco).toHaveValue("40");
+  await expect(preco).toHaveValue("40,00");
   // Com um já escolhido, o outro.
   await ativo.selectText();
   await ativo.pressSequentially("itub4");
@@ -117,7 +117,7 @@ test("ao corrigir, trocar o tipo por engano e voltar devolve os números", async
   await form.getByText("Desdobramento", { exact: true }).click();
   await form.getByText("Compra", { exact: true }).click();
   await expect(form.getByLabel("Quantidade")).toHaveValue("70");
-  await expect(form.getByLabel("Preço de cada")).toHaveValue("29,5");
+  await expect(form.getByLabel("Preço de cada")).toHaveValue("29,50");
   await page.keyboard.press("Escape");
   await opcao(page, /^Opções de Aporte em/, "Corrigir");
   await form.getByText("Compra", { exact: true }).click();
@@ -129,14 +129,14 @@ test("trocar o tipo não leva o preço para a proporção do desdobramento nem p
   await abre(page, await cria(page, "Corretora", [{}]));
   await opcao(page, "Opções de PETR4", "Comprar mais");
   const form = janela(page);
-  await expect(form.getByLabel("Preço de cada")).toHaveValue("40");
+  await expect(form.getByLabel("Preço de cada")).toHaveValue("40,00");
   await form.getByText("Desdobramento", { exact: true }).click();
   await expect(form.getByLabel("De cada")).toHaveValue("");
   await form.getByText("Aporte", { exact: true }).click();
   await expect(form.getByLabel("Valor")).toHaveValue("");
   await form.getByLabel("Valor").fill("5000");
   await form.getByText("Venda", { exact: true }).click();
-  await expect(form.getByLabel("Preço de cada")).toHaveValue("40");
+  await expect(form.getByLabel("Preço de cada")).toHaveValue("40,00");
 });
 
 test("com outra conta aberta em outra aba, nada vai para a conta errada", async ({ page, context }) => {
@@ -225,7 +225,7 @@ test("corrige e exclui movimentações, sem deixar a carteira devendo", async ({
 
   await opcao(page, /Opções de Venda/, "Corrigir");
   await expect(janela(page).getByLabel("Quantidade")).toHaveValue("60");
-  await expect(janela(page).getByLabel("Preço de cada"), "não troca pelo do dia").toHaveValue("30");
+  await expect(janela(page).getByLabel("Preço de cada"), "não troca pelo do dia").toHaveValue("30,00");
   await janela(page).getByLabel("Quantidade").fill("10");
   await janela(page).getByRole("button", { name: "Salvar" }).click();
   await expect(investimentos(page)).toContainText(/Quantidade\s*90/);
@@ -239,7 +239,7 @@ test("a carteira virtual fica fora do patrimônio; renomear e excluir valem para
   await cria(page, "De verdade", [{}]);
   await page.goto("/carteira");
   await page.getByRole("button", { name: "Nova carteira" }).click();
-  await janela(page).getByRole("radio", { name: "Virtual" }).click();
+  await janela(page).getByText("Virtual", { exact: true }).click();
   await expect(janela(page)).toContainText("ela não entra no seu patrimônio");
   await janela(page).getByLabel("Nome").fill("E se?");
   await janela(page).getByRole("button", { name: "Criar carteira" }).click();
@@ -347,4 +347,39 @@ test("as telas cabem em qualquer janela, com nomes compridos, muitas carteiras e
     const sobra = await page.locator("main :is(h1, h2, h3, p, dl, dd, li)").evaluateAll((es) => es.filter((e) => e.scrollWidth > e.clientWidth + 1 && !e.classList.contains("sr-only") && !e.classList.contains("truncate")).map((e) => e.textContent));
     expect([await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), sobra], `carteira em ${width}px`).toEqual([0, []]);
   }
+});
+
+test("os campos são os do site: os pontos entram sozinhos, a data abre no calendário e o aviso fica embaixo", async ({ page }) => {
+  await comConta(page);
+  const id = await cria(page, "Campos");
+  await page.goto(`/carteira/${id}`);
+  await page.getByRole("button", { name: "Registrar compra" }).click();
+  const form = janela(page);
+  await form.getByText("Aporte", { exact: true }).click();
+  await form.getByRole("button", { name: "Salvar" }).click();
+  await expect(form.getByRole("alert").first()).toHaveText("Preencha este campo.");
+
+  const valor = form.getByLabel("Valor");
+  await valor.pressSequentially("1234567.8"); // o ponto digitado é a vírgula
+  await expect(valor).toHaveValue("1.234.567,8");
+  await valor.press("Home");
+  await valor.press("ArrowRight");
+  await valor.pressSequentially("9"); // no meio, o cursor fica onde estava
+  await valor.pressSequentially("9");
+  await expect(valor).toHaveValue("199.234.567,8");
+  await valor.press("Tab");
+  await expect(valor).toHaveValue("199.234.567,80");
+  await valor.fill("");
+  await page.keyboard.insertText("13.6475"); // colado de outro lugar, o ponto é o decimal
+  await expect(valor).toHaveValue("13,6475");
+
+  const data = form.getByLabel("Data");
+  await data.fill("31/02/2026");
+  await form.getByRole("button", { name: "Salvar" }).click();
+  await expect(form.getByRole("alert").filter({ hasText: "Escreva a data assim" })).toBeVisible();
+  await form.getByRole("button", { name: "Abrir o calendário" }).click();
+  await page.getByRole("button", { name: "Mês anterior" }).click();
+  await page.getByRole("button", { name: "15/11/2026" }).click();
+  await expect(data).toHaveValue("15/11/2026");
+  await expect(form.getByRole("alert")).toHaveCount(0); // o aviso some também quando é o calendário que preenche
 });

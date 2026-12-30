@@ -1,4 +1,5 @@
-import { SearchField, Select } from "glisse";
+import { SearchField } from "glisse";
+import { Lista } from "./campos.tsx";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { diaBr, hoje } from "../motor/carteira.ts";
@@ -35,7 +36,7 @@ export function Cotacoes() {
         <h2 className="sr-only">Lista de ativos</h2>
         <div className="flex flex-wrap items-center gap-3">
           <SearchField size="lg" aria-label="Filtrar pelo nome ou código" placeholder="Nome ou código" value={texto} onValueChange={(v) => { setTexto(v); setQuantos(POR_VEZ); }} className="w-full sm:w-64" />
-          <Select size="lg" aria-label="Ordem" value={ordem} onValueChange={setOrdem} items={ORDENS.map(([value, label]) => ({ value, label }))} />
+          <Lista nome="Ordem" valor={ordem} ao={setOrdem} itens={ORDENS.map(([value, label]) => ({ value, label }))} className="pilula" />
           <Fichas nome="Variação" valor={prazo} opcoes={PRAZOS} aoMudar={setPrazo} className="lg:ml-auto" />
         </div>
         {soMeus && Array.isArray(meus) && !meus.length ? <p className="py-8 leading-snug">Você ainda não tem favoritos. Toque na estrela de um ativo, em qualquer lista, para guardá-lo aqui.</p>

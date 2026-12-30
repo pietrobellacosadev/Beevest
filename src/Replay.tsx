@@ -11,6 +11,7 @@ import { TelaVazia } from "./Inicio.tsx";
 import { Espera } from "./Pagina.tsx";
 import { semNada, useEscolha } from "./Resultados.tsx";
 import { CAMPO, Dinheiro, Icone, porcento, Resultado, tamanho } from "./ui.tsx";
+import { CampoData } from "./campos.tsx";
 
 export const Replay = () => <ComCarteiras fora={<Navigate to="/carteira" replace />}>{(dados) => <Dentro {...dados} />}</ComCarteiras>;
 
@@ -19,7 +20,7 @@ const PASSO = 60, PASSOS = 250;
 
 function Dentro(dados: Dados) {
   const { escolhidas, seletor } = useEscolha(dados), { pontos, historico, contas, erro, refaz } = useEvolucao(escolhidas);
-  const [dia, setDia] = useState<string>(), [tocando, setTocando] = useState(false), [texto, setTexto] = useState<string>(); // `texto` é a data enquanto a pessoa digita
+  const [dia, setDia] = useState<string>(), [tocando, setTocando] = useState(false);
   const fim = Math.max(0, (pontos?.length ?? 1) - 1), i = dia && pontos ? Math.max(0, pontos.findLastIndex((p) => p.data <= dia)) : fim, parou = i >= fim;
   useEffect(() => {
     if (!tocando || !pontos) return;
@@ -63,7 +64,7 @@ function Dentro(dados: Dados) {
         <div className="painel">
           <Button size="lg" variant="filled" className="shrink-0 text-noite!" aria-label={tocando ? "Pausar" : "Tocar"} icon={<Icone nome={tocando ? "pausa" : "toca"} />} disabled={!fim} onClick={() => { if (!tocando && parou) setDia(pontos[0].data); setTocando(!tocando); }} />
           <Slider aria-label="Dia" aria-valuetext={diaBr(data)} className="min-w-0 flex-1" min={0} max={fim} value={i} onValueChange={(v) => { setTocando(false); setDia(pontos[v].data); }} />
-          <label><input type="date" aria-label="Ir para a data" min={pontos[0].data} max={pontos[fim].data} value={texto ?? data} onBlur={() => setTexto(undefined)} onChange={(e) => { const d = e.target.value; setTexto(d); setTocando(false); if (d >= pontos[0].data && d <= pontos[fim].data) setDia(d); }} className={`${CAMPO} w-auto! max-sm:px-2! max-sm:text-[0.9375rem]!`} /></label>
+          <CampoData semRotulo nome="Ir para a data" min={pontos[0].data} max={pontos[fim].data} valor={data} ao={(d) => { setTocando(false); if (d >= pontos[0].data && d <= pontos[fim].data) setDia(d); }} campo={`${CAMPO} w-42! max-sm:w-37! max-sm:pl-2!`} />
         </div>
       </div>
       <div className="col-span-full flex w-[calc(100vw-2rem)] max-w-4xl flex-wrap items-center justify-between gap-3 justify-self-center pt-4">

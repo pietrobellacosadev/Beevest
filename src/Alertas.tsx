@@ -9,6 +9,7 @@ import { loja } from "./loja.ts";
 import { EscolheAtivo } from "./Movimento.tsx";
 import { Espera, Fichas, Pagina, Painel } from "./Pagina.tsx";
 import { CAMPO, DeQuinze, Erro, Icone, porcento, preco, taxa, useAcao } from "./ui.tsx";
+import { CampoNumero } from "./campos.tsx";
 
 export type Alerta = { id: number; codigo: string; acima: number; valor: number; email: number; data: string | null; preco: number | null; salto: number; parado: number | null; visto: number; nome: string | null; tipo: string | null; agora: number | null; quando: string | null };
 export const alertas = loja<Alerta[]>("/api/alertas");
@@ -73,9 +74,9 @@ function Formulario({ inicial }: { inicial?: Ativo }) {
         <EscolheAtivo key={vez} ativo={ativo} aoMudar={setAtivo} />
         {ativo && <p className="-mt-2 text-[0.9375rem] leading-snug text-suave">Fechou em {preco(ativo.valor)} em {diaBr(ativo.data)}.</p>}
         <Fichas nome="Avisar quando o preço" valor={quando} opcoes={[["desce", "Cair até"], ["sobe", "Subir até"]]} aoMudar={setQuando} />
-        <label className="grid gap-1 font-semibold">Valor<input inputMode="decimal" autoComplete="off" required placeholder="0,00" value={texto} onChange={(e) => setTexto(e.target.value)} className={CAMPO} /></label>
+        <label className="grid gap-1 font-semibold">Valor<CampoNumero required dinheiro placeholder="0,00" valor={texto} ao={setTexto} className={CAMPO} /></label>
         {muda !== undefined && <p className="-mt-2 text-[0.9375rem] leading-snug text-suave">{porcento(muda)} em relação ao último fechamento.</p>}
-        <label className="flex min-h-11 items-center gap-3 leading-snug"><input type="checkbox" className="size-5 accent-ambar" checked={email} onChange={(e) => setEmail(e.target.checked)} />Avisar também por e-mail</label>
+        <label className="flex min-h-11 items-center gap-3 leading-snug"><input type="checkbox" checked={email} onChange={(e) => setEmail(e.target.checked)} />Avisar também por e-mail</label>
         <Erro>{erro}</Erro>
         <p role="status" className={salvo ? "leading-snug" : "sr-only"}>{salvo}</p>
         <Button type="submit" variant="filled" size="lg" className="text-noite!" loading={ocupado}>Criar alerta</Button>

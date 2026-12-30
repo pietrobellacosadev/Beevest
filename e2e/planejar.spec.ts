@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { comConta, cria, sobra } from "./entra.ts";
+import { comConta, cria, sobra, escolhe } from "./entra.ts";
 import { foraDosFavos, JANELAS } from "./favos.ts";
 
 const painel = (page: Page, nome: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: nome, exact: true }) });
@@ -37,7 +37,7 @@ test("renda passiva: quanto é preciso, e quantos de cada papel", async ({ page 
   await expect(topo(page)).toContainText(/R\$\s960\.000,00/);
   await expect(painel(page, "O que você já recebe")).toContainText(/PETR4.*24\.000 ações.*você tem 100/);
   await page.getByRole("button", { name: "Usar meu patrimônio" }).click();
-  await expect(page.getByLabel("Já tenho")).toHaveValue("4000");
+  await expect(page.getByLabel("Já tenho")).toHaveValue("4.000,00");
   await expect(topo(page)).toContainText(/R\$\s4,17/);
   await painel(page, "Seu plano").getByText("Outra taxa").click();
   await page.getByLabel("% ao ano").fill("10");
@@ -87,10 +87,11 @@ test("metas: quanto falta, quanto guardar por mês, editar e excluir", async ({ 
   await page.getByRole("button", { name: "Criar meta" }).click();
   await expect(page.getByRole("alert")).toContainText("Confira o valor");
   await page.getByLabel("Quero juntar").fill("10.000");
-  await page.getByLabel("Mês").selectOption("junho");
-  await page.getByLabel("Ano").selectOption("2027");
-  await expect(page.getByLabel("Conta o que está em").getByRole("option")).toHaveText(["Todas as carteiras", "Viagens"]);
-  await page.getByLabel("Conta o que está em").selectOption("Viagens");
+  await escolhe(page, "Mês", "junho");
+  await escolhe(page, "Ano", "2027");
+  await page.getByRole("combobox", { name: "Conta o que está em" }).click();
+  await expect(page.getByRole("option")).toHaveText(["Todas as carteiras", "Viagens"]);
+  await page.getByRole("option", { name: "Viagens" }).click();
   await page.getByRole("button", { name: "Criar meta" }).click();
   const meta = painel(page, "Suas metas").getByRole("listitem");
   await expect(meta).toContainText(/40%: R\$\s4\.000,00 de R\$\s10\.000,00Viagens, até junho de 2027/);
@@ -101,7 +102,7 @@ test("metas: quanto falta, quanto guardar por mês, editar e excluir", async ({ 
   const opcao = async (nome: string) => { await page.getByRole("button", { name: "Opções de meta Viagem" }).click(); await page.getByRole("menuitem", { name: nome }).click(); };
   await opcao("Editar");
   await expect(page.getByRole("heading", { name: "Editar a meta" })).toBeFocused();
-  await expect(page.getByLabel("Quero juntar")).toHaveValue("10000");
+  await expect(page.getByLabel("Quero juntar")).toHaveValue("10.000,00");
   await page.getByLabel("Quero juntar").fill("4.000");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(meta).toContainText("Você chegou lá!");

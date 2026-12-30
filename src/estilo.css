@@ -19,6 +19,8 @@
   --color-perda: #b3261e;
   --font-sans: "Figtree Variable", system-ui, sans-serif;
 }
+/* Atrás de uma janela a página escurece de verdade: com o padrão, o topo e as abas pareciam estar na frente dela. */
+:root { --lg-scrim: rgb(2 5 18 / 0.55); --lg-scrim-over: rgb(2 5 18 / 0.6); }
 :root { color-scheme: light; --ladrilho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 173.205' preserveAspectRatio='none'%3E%3Cpath d='M50 0 100 28.868V86.603L50 115.470 0 86.603V28.868zM50 115.470V173.205' fill='none' stroke='%236e552d' stroke-opacity='.4' stroke-width='.8'/%3E%3C/svg%3E"); --lg-fill: var(--color-ambar); --lg-ring: var(--color-tinta); }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -47,7 +49,10 @@
 @keyframes procura { 0%, 100% { transform: translateX(-10%); } 50% { transform: translateX(10%); } }
 
 @layer base {
-  html { scrollbar-width: thin; scrollbar-color: var(--color-bronze) transparent; }
+  /* No toque, a barra de rolagem do aparelho aparece só enquanto se rola; o clarão azul ao tocar não é do site. */
+  html { -webkit-tap-highlight-color: transparent; }
+  @media (pointer: fine) { html { scrollbar-width: thin; scrollbar-color: var(--color-bronze) transparent; } }
+  input:autofill { box-shadow: 0 0 0 100px var(--color-fundo) inset; -webkit-text-fill-color: var(--color-tinta); }
   body { @apply bg-fundo font-sans text-[1.0625rem] leading-relaxed text-tinta antialiased; }
   h1 { @apply text-4xl leading-tight font-bold tracking-tight sm:text-5xl; }
   h2 { @apply text-2xl leading-tight font-bold; }
@@ -125,7 +130,8 @@
   .ativo > :nth-child(2) { grid-area: mais; }
   .ativo > :nth-child(3) { grid-area: valor; }
   .ativo > :nth-child(4) { grid-area: menu; }
-  @container (width < 18rem) {
+  /* Num celular, o nome ao lado do valor sobrava tão estreito que quebrava no meio das palavras. */
+  @container (width < 24rem) {
     .ativo { grid-template: "nome menu" "valor valor" "mais mais" / minmax(0, 1fr) auto; }
     .ativo > :nth-child(3) { @apply flex flex-wrap items-baseline justify-between gap-x-3; }
   }
@@ -169,7 +175,31 @@
   .tabela thead th { @apply sticky top-0 z-10 bg-cartao font-semibold text-suave; }
   .tabela :is(th:first-child, tbody th) { @apply sticky left-0 bg-cartao pl-0 text-left font-semibold; }
   .tabela thead th:first-child { @apply z-20; }
-  .seletor { max-width: 100%; }
+  /* As caixinhas, as listas, o calendário e os avisos: os do site, e não os do aparelho. */
+  @media (forced-colors: none) {
+    input[type="checkbox"] { appearance: none; @apply size-5 shrink-0 cursor-pointer rounded-md border-2 border-bronze bg-fundo bg-center bg-no-repeat focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta; }
+    input[type="checkbox"]:checked { @apply border-ambar bg-ambar; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23040b25' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 10.5l4 4 7.5-9'/%3E%3C/svg%3E"); }
+  }
+  /* Menus, listas e perguntas quase opacos: pelo vidro de fábrica, o âmbar de trás sujava o texto. */
+  :is(.lg-menu-surface, .lg-dialog-card:not(.lg-modal-card)).lg-glass { --lg-glass: color-mix(in srgb, var(--color-cartao) 96%, transparent) !important; }
+  .lg-dialog-card:not(.lg-modal-card) { --lg-dialog-width: 22rem; font-size: 1rem !important; }
+  .lg-dialog-card:not(.lg-modal-card) :is(.lg-dialog-title, .lg-dialog-description) { font-size: 1rem !important; line-height: 1.375 !important; }
+  .lg-dialog-card .lg-dialog-title { font-size: 1.125rem !important; }
+  /* O campo de busca do Glisse, igual aos outros. */
+  .lg-input { --lg-glass: var(--color-fundo) !important; --lg-placeholder: var(--color-suave); height: 3rem !important; border-radius: 1rem !important; box-shadow: 0 0 0 1px var(--color-linha) !important; font-weight: 400; }
+  .lg-input input { font-size: 1rem !important; }
+  label { align-content: start; } /* com um aviso embaixo, o campo vizinho não desce */
+  .lista { @apply flex cursor-pointer items-center justify-between gap-2 text-left; }
+  .pilula { @apply min-h-11 max-w-full rounded-full border border-linha bg-cartao px-4 font-semibold text-tinta; }
+  .opcao { @apply flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl px-4 text-left font-semibold; }
+  .opcao:hover { background: color-mix(in srgb, var(--color-ambar) 16%, transparent); }
+  :is(.opcao[aria-selected="true"], .dia[aria-pressed="true"]) { @apply bg-noite text-ambar; }
+  :root[data-theme="dark"] :is(.opcao[aria-selected="true"], .dia[aria-pressed="true"]) { @apply bg-ambar text-noite; }
+  .passo { @apply grid size-10 shrink-0 place-items-center rounded-full border border-linha text-xl leading-none; }
+  .dia { @apply grid min-h-11 place-items-center rounded-xl border border-transparent font-semibold tabular-nums disabled:opacity-30; }
+  .dia[aria-current] { @apply border-ambar; }
+  input:valid ~ .aviso-campo { display: none; } /* preenchido pelo calendário ou pela página, sem ninguém digitar */
+  .aviso-campo { @apply block text-[0.9375rem] leading-snug font-normal text-perda; }
   /* A lista de cotações: no celular, só o preço e a variação escolhida. */
   .cotacoes { @apply w-full table-fixed text-right leading-snug tabular-nums; }
   .cotacoes :is(td, th) { @apply border-b border-linha px-2 py-2 font-normal; }
@@ -207,9 +237,8 @@
   /* As janelas com formulário: o Glisse as desenha no tamanho de um programa de computador, com letra de 13 px. */
   .janela .lg-modal-card { --lg-surface: color-mix(in srgb, var(--color-cartao) 95%, transparent); font-size: 1rem; }
   .janela .lg-sheet-title { font-size: 1.125rem !important; line-height: 1.25 !important; }
-  .janela :is(.lg-button, .lg-segmented, .lg-combobox-field, .lg-combobox-card) { font-size: 1rem !important; }
+  .janela :is(.lg-button, .lg-combobox-field, .lg-combobox-card) { font-size: 1rem !important; }
   .janela form > .lg-button, .janela form > div > .lg-button { min-height: 3rem; }
-  .janela .lg-segmented { --lg-tab-width: 7.5rem !important; }
   .janela .lg-combobox { max-width: none !important; }
   .janela .lg-combobox-option { min-height: 2.75rem !important; }
   /* A escolha do tipo no formulário. */

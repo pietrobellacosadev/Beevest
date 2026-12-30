@@ -3,8 +3,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import "./aplicativo.ts";
+import { avisaNoCampo } from "./campos.tsx";
 import { Site } from "./Site.tsx";
 
+document.addEventListener("invalid", avisaNoCampo, true); // não sobe pela árvore: só na descida
 createRoot(document.getElementById("app")!).render(
   <StrictMode>
     <MotionConfig reducedMotion="user" transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>

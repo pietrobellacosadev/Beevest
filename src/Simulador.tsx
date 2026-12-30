@@ -3,13 +3,14 @@ import { avalia, hoje, numero as le } from "../motor/carteira.ts";
 import { acumulado12 } from "../motor/evolucao.ts";
 import { aportePara, cresce, type Plano, quandoChega, semImposto } from "../motor/simula.ts";
 import { Explica } from "./BeeAI.tsx";
+import { CampoNumero } from "./campos.tsx";
 import { useHistorico } from "./busca.ts";
 import { abreCarteiras, type Carteira, useCarteiras } from "./carteiras.ts";
 import { useCotacoes } from "./Cotacoes.tsx";
 import { type Cores, dica, Grafico, quadro } from "./Grafico.tsx";
 import { Espera, Fichas, Numero, Numeros, Pagina, Painel } from "./Pagina.tsx";
 import { usePrivado } from "./preferencias.ts";
-import { CAMPO, Dinheiro, escreve, preco, tamanho, taxa, useReais } from "./ui.tsx";
+import { CAMPO, Dinheiro, emReais, preco, tamanho, taxa, useReais } from "./ui.tsx";
 
 /** O que os simuladores usam de verdade: os juros de hoje, a inflação de 12 meses e o patrimônio da pessoa. */
 export function useBase() {
@@ -24,19 +25,19 @@ export function useBase() {
 export const tempo = (meses: number) => { const a = Math.floor(meses / 12), m = meses % 12; return [a && `${a} ${a > 1 ? "anos" : "ano"}`, m && `${m} ${m > 1 ? "meses" : "mês"}`].filter(Boolean).join(" e ") || "agora"; };
 
 /** Um campo de número escrito à brasileira. `valor` fica como texto: enquanto a pessoa digita, "1," ainda não é número. */
-export function Campo({ nome, valor, ao, dica, patrimonio = 0, children }: { nome: string; valor: string; ao: (v: string) => void; dica?: string; /** Com ele, um botão preenche o campo com o total das carteiras de verdade, que some no modo privacidade. */ patrimonio?: number; children?: ReactNode }) {
-  const privado = usePrivado(), meu = escreve(Math.round(patrimonio * 100) / 100), esconde = privado && patrimonio > 0 && valor === meu, errado = valor !== "" && lido(valor) === undefined;
+export function Campo({ nome, valor, ao, dica, patrimonio = 0, dinheiro, children }: { nome: string; valor: string; ao: (v: string) => void; dica?: string; dinheiro?: boolean; /** Com ele, um botão preenche o campo com o total das carteiras de verdade, que some no modo privacidade. */ patrimonio?: number; children?: ReactNode }) {
+  const privado = usePrivado(), meu = emReais(Math.round(patrimonio * 100) / 100), esconde = privado && patrimonio > 0 && valor === meu, errado = valor !== "" && lido(valor) === undefined;
   return (
     <div className="grid content-start gap-1">
-      <label className="grid gap-1 font-semibold">{nome}<input inputMode="decimal" autoComplete="off" placeholder={esconde ? "••••" : dica} value={esconde ? "" : valor} aria-invalid={errado || undefined} onChange={(e) => ao(e.target.value)} className={CAMPO} /></label>
+      <label className="grid gap-1 font-semibold">{nome}<CampoNumero dinheiro={dinheiro} placeholder={esconde ? "••••" : dica} valor={esconde ? "" : valor} aria-invalid={errado || undefined} ao={ao} className={CAMPO} /></label>
       {errado && <p role="alert" className="text-[0.9375rem] leading-snug">Escreva só o número, como 1.500 ou 12,5.</p>}
       {!privado && patrimonio > 0.005 && <button type="button" className="min-h-11 justify-self-start text-[0.9375rem] font-semibold text-destaque underline underline-offset-4" onClick={() => ao(meu)}>Usar meu patrimônio</button>}
       {children}
     </div>
   );
 }
-/** Aceita "12,5%" e, quando a pessoa põe um zero no fim de "1.000", entende 10.000, e não 1. Uma taxa colada de outro lugar, como 13.6475, tem mais que isso depois do ponto só por ter casas: em milhares o que vem depois termina em zeros. */
-const lido = (texto: string) => le(texto.trim().replace(/%$/, "").replace(/^([1-9]\d{0,2})\.(\d{3}0+)$/, "$1$2"));
+/** Aceita "12,5%". O ponto de milhar e o decimal colado de outro lugar já chegam arrumados pelo campo. */
+const lido = (texto: string) => le(texto.trim().replace(/%$/, ""));
 export const ate = (texto: string, maximo: number) => Math.min(maximo, lido(texto) ?? 0);
 export const PASSOU = <p className="text-[0.9375rem] text-suave">A conta vai até 100% ao ano.</p>;
 
@@ -45,7 +46,7 @@ const MAXIMO = 1e12;
 
 export function Simulador() {
   const base = useBase();
-  const [inicial, setInicial] = useState("1000"), [aporte, setAporte] = useState("300"), [anos, setAnos] = useState("10"), [qual, setQual] = useState<(typeof TAXAS)[number][0]>("cdi"), [outra, setOutra] = useState("10"), [real, setReal] = useState(false), [meta, setMeta] = useState("100000");
+  const [inicial, setInicial] = useState("1.000,00"), [aporte, setAporte] = useState("300,00"), [anos, setAnos] = useState("10"), [qual, setQual] = useState<(typeof TAXAS)[number][0]>("cdi"), [outra, setOutra] = useState("10"), [real, setReal] = useState(false), [meta, setMeta] = useState("100000");
   const juros = qual === "outra" ? ate(outra, 100) : base[qual], meses = Math.round(ate(anos, 50) * 12);
   const plano: Plano = useMemo(() => ({ inicial: ate(inicial, MAXIMO), aporte: ate(aporte, MAXIMO), taxa: juros ?? 0, inflacao: real ? base.inflacao : 0 }), [inicial, aporte, juros, real, base.inflacao]), pontos = useMemo(() => cresce(plano, meses), [plano, meses]);
   if (!base.pronto) return <Pagina titulo="Simulador de investimentos" area="/planejar"><section className="painel xl:col-span-3"><Espera erro={base.erro} refaz={base.refaz} /></section></Pagina>;
@@ -58,14 +59,14 @@ export function Simulador() {
     </div>}>
       <Painel titulo="Seu plano">
         <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
-          <Campo nome="Começa com" valor={inicial} ao={setInicial} dica="0,00" patrimonio={base.patrimonio} />
-          <Campo nome="Coloca por mês" valor={aporte} ao={setAporte} dica="0,00" />
+          <Campo dinheiro nome="Começa com" valor={inicial} ao={setInicial} dica="0,00" patrimonio={base.patrimonio} />
+          <Campo dinheiro nome="Coloca por mês" valor={aporte} ao={setAporte} dica="0,00" />
           <Campo nome="Por quantos anos" valor={anos} ao={setAnos} dica="10">{ate(anos, 1e9) > 50 && <p className="text-[0.9375rem] text-suave">A conta vai até 50 anos.</p>}</Campo>
           <div className="grid content-start gap-3">
             <div><p aria-hidden className="mb-1 font-semibold">Quanto rende</p><Fichas nome="Quanto rende" valor={qual} opcoes={TAXAS.filter(([t]) => t === "outra" || base[t] !== undefined)} aoMudar={setQual} /></div>
             {qual === "outra" ? <Campo nome="% ao ano" valor={outra} ao={setOutra}>{ate(outra, 1e9) > 100 && PASSOU}</Campo> : <p className="text-[0.9375rem] leading-snug text-suave">{taxa(juros!)} ao ano, a taxa de agora.</p>}
           </div>
-          {base.inflacao !== undefined && <label className="flex min-h-11 items-center gap-3 leading-snug"><input type="checkbox" className="size-5 shrink-0 accent-ambar" checked={real} onChange={(e) => setReal(e.target.checked)} />Descontar a inflação, de {taxa(base.inflacao)} ao ano</label>}
+          {base.inflacao !== undefined && <label className="flex min-h-11 items-center gap-3 leading-snug"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} />Descontar a inflação, de {taxa(base.inflacao)} ao ano</label>}
         </div>
       </Painel>
       <Painel titulo="Como o dinheiro cresce" className="xl:col-span-2">
@@ -74,7 +75,7 @@ export function Simulador() {
       </Painel>
       <Painel titulo="Uma meta" className="xl:col-span-3">
         <div className="mt-3 grid items-start gap-x-8 gap-y-4 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-          <Campo nome="Quero juntar" valor={meta} ao={setMeta} dica="100.000" />
+          <Campo dinheiro nome="Quero juntar" valor={meta} ao={setMeta} dica="100.000" />
           {alvo > 0 && <dl className="linhas" aria-live="polite">
             <div><dt>Com este plano, você chega</dt><dd>{chega === undefined ? "em mais de 100 anos" : chega === 0 ? "já chegou" : `em ${tempo(chega)}`}</dd></div>
             {meses > 0 && <div><dt>Para chegar em {tempo(meses)}, coloque por mês</dt><dd><Dinheiro valor={aportePara(plano, alvo, meses)} /></dd></div>}

@@ -1,6 +1,6 @@
 import { Button } from "glisse";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { quantos } from "../motor/carteira.ts";
+import { centavos, quantos } from "../motor/carteira.ts";
 import { usePrivado } from "./preferencias.ts";
 
 const TRACOS = {
@@ -18,6 +18,7 @@ const TRACOS = {
   toca: "M6.500 4v12l9-6z",
   pausa: "M7 4.500v11M13 4.500v11",
   volta: "M12 4.500 6.500 10l5.500 5.500",
+  abre: "M5.500 8l4.500 4.500L14.500 8",
   lapis: "M4 16l.8-3.500L13.500 3.800l2.700 2.700-8.700 8.700zM11.800 5.500l2.700 2.700",
   camera: "M3 6.500h3l1.500-2.500h5L14 6.500h3v9.500H3zM10 13.800a2.700 2.700 0 1 0 0-5.400 2.700 2.700 0 0 0 0 5.400z",
   carta: "M3 5h14v10.500H3zM3 5.500l7 5.500 7-5.500",
@@ -79,7 +80,9 @@ export const numero = (v: number, casas = 2) => v.toLocaleString("pt-BR", { mini
 /** Uma porcentagem sem o sinal de mais: os juros, e não uma mudança. */
 export const taxa = (v: number, casas = 2) => `${numero(v, casas)}%`;
 /** Um número do jeito que se digita num campo. */
-export const escreve = (n?: number) => (n === undefined ? "" : n.toLocaleString("pt-BR", { maximumFractionDigits: 20, useGrouping: false }));
+export const escreve = (n?: number) => (n === undefined ? "" : n.toLocaleString("pt-BR", { maximumFractionDigits: 20 }));
+/** O mesmo, para os campos em reais. */
+export const emReais = (n?: number) => centavos(escreve(n));
 /** Preço de mercado, que é público e aparece até no modo privacidade. Há criptomoeda que custa uma fração de centavo. */
 export const preco = (valor: number) => (valor && valor < 0.1 ? MIUDO : REAIS).format(valor);
 /** Todo valor em dinheiro passa por aqui: no modo privacidade o número nem chega à página. `cada` é o preço de uma unidade. */

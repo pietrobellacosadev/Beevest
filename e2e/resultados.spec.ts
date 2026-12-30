@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { comConta, cria, janela, sobra } from "./entra.ts";
+import { comConta, cria, janela, sobra, escolhe } from "./entra.ts";
 import { foraDosFavos, JANELAS } from "./favos.ts";
 
 /** Os preços vêm de mercado.sql. */
@@ -35,9 +35,9 @@ test("os resultados somam as carteiras de verdade ou mostram uma só", async ({ 
   await page.goto("/carteira/resultados");
   const total = painel(page, "Histórico patrimonial").getByRole("img");
   await expect(total).toHaveAccessibleName(/a R\$\s5\.600,00/);
-  await page.getByRole("combobox", { name: "Carteira" }).selectOption("Outra");
+  await escolhe(page, "Carteira", "Outra");
   await expect(total).toHaveAccessibleName(/a R\$\s1\.600,00/);
-  await page.getByRole("combobox", { name: "Carteira" }).selectOption("Ideias (virtual)");
+  await escolhe(page, "Carteira", "Ideias (virtual)");
   await expect(page).toHaveURL(`/carteira/resultados?carteira=${ideias}`);
   await expect(total).toHaveAccessibleName(/a R\$\s280\.000,00/);
 });
@@ -61,12 +61,20 @@ test("o replay mostra a carteira em outra data", async ({ page }) => {
   await page.goto("/carteira/replay");
   const flor = page.getByRole("heading", { level: 1 }).locator("..");
   await expect(flor).toContainText(/R\$\s5\.600,00/);
-  await page.getByLabel("Ir para a data").fill("2025-03-17");
+  await page.getByLabel("Ir para a data").fill("17/03/2025");
   await expect(flor).toContainText(/17\/03\/2025.*R\$\s3\.100,00/);
-  // Digitada, a data passa por anos como 0002 antes de ficar pronta.
-  await page.getByLabel("Ir para a data").evaluate((e: HTMLInputElement) => { for (const v of ["0002-03-14", "2025-03-14"]) { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(e, v); e.dispatchEvent(new Event("input", { bubbles: true })); } });
+  // Pela metade ou fora do período, a data não muda nada; ao sair, o campo volta para a que está na tela.
+  for (const errada of ["14/03", "14/03/0002"]) {
+    await page.getByLabel("Ir para a data").fill(errada);
+    await expect(flor).toContainText("17/03/2025");
+  }
+  await page.getByLabel("Ir para a data").blur();
+  await expect(page.getByLabel("Ir para a data")).toHaveValue("17/03/2025");
+  await page.getByLabel("Ir para a data").fill("");
+  await page.getByLabel("Ir para a data").pressSequentially("14032025"); // as barras entram sozinhas
+  await expect(page.getByLabel("Ir para a data")).toHaveValue("14/03/2025");
   await expect(flor).toContainText("14/03/2025");
-  await page.getByLabel("Ir para a data").fill("2025-03-17");
+  await page.getByLabel("Ir para a data").fill("17/03/2025");
   await expect(page.getByRole("listitem").filter({ hasText: "HGLG11" })).toContainText("fora da carteira nesse dia");
   await page.getByRole("slider", { name: "Dia" }).press("Home");
   await expect(flor).toContainText(/14\/03\/2025.*R\$\s3\.000,00/);

@@ -1,4 +1,4 @@
-import { Select } from "glisse";
+import { Lista } from "./campos.tsx";
 import { useCallback, useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { avalia, diaBr, hoje, nomeDe } from "../motor/carteira.ts";
@@ -28,8 +28,8 @@ export function useEscolha({ carteiras }: Dados) {
   const qual = !pedida && comMovs.every((k) => k.simulada) ? String(comMovs[0]?.id ?? "") : pedida;
   const escolhidas = useMemo(() => { const uma = carteiras.filter((k) => String(k.id) === qual); return uma.length ? uma : carteiras.filter((k) => !k.simulada); }, [carteiras, qual]);
   const seletor = carteiras.length > 1 && (
-    <Select aria-label="Carteira" size="lg" className="seletor" value={carteiras.some((k) => String(k.id) === qual) ? qual : ""} onValueChange={(v) => setBusca(v ? { carteira: v } : {}, { replace: true })}
-      items={[{ value: "", label: "Todas as de verdade" }, ...carteiras.map((k) => ({ value: String(k.id), label: k.nome + (k.simulada ? " (virtual)" : "") }))]} />
+    <Lista nome="Carteira" className="pilula" valor={carteiras.some((k) => String(k.id) === qual) ? qual : ""} ao={(v) => setBusca(v ? { carteira: v } : {}, { replace: true })}
+      itens={[{ value: "", label: "Todas as de verdade" }, ...carteiras.map((k) => ({ value: String(k.id), label: k.nome + (k.simulada ? " (virtual)" : "") }))]} />
   );
   return { escolhidas, seletor };
 }

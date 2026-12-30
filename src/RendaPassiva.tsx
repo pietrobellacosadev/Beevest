@@ -14,7 +14,7 @@ import { DeQuinze, Dinheiro, preco, Quantos, tamanho, taxa, useReais } from "./u
 
 export function RendaPassiva() {
   const base = useBase(), { historico, contas, erro, refaz } = useEvolucao(base.reais), dia = hoje();
-  const [quero, setQuero] = useState("1000"), [tenho, setTenho] = useState<string>(), [aporte, setAporte] = useState("300"), [escolha, setQual] = useState<"meus" | "juros" | "outra">(), [outra, setOutra] = useState("8");
+  const [quero, setQuero] = useState("1.000,00"), [tenho, setTenho] = useState<string>(), [aporte, setAporte] = useState("300,00"), [escolha, setQual] = useState<"meus" | "juros" | "outra">(), [outra, setOutra] = useState("8");
   /** O que cada papel da pessoa pagou em 12 meses, por cota. */
   const pagam = useMemo(() => {
     if (!historico || !base.dados) return [];
@@ -42,9 +42,9 @@ export function RendaPassiva() {
     </div>}>
       <Painel titulo="Seu plano">
         <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
-          <Campo nome="Quero receber por mês" valor={quero} ao={setQuero} dica="1.000" />
-          <Campo nome="Já tenho" valor={tenho ?? ""} ao={setTenho} dica="0,00" patrimonio={base.patrimonio} />
-          <Campo nome="Coloco por mês" valor={aporte} ao={setAporte} dica="0,00" />
+          <Campo dinheiro nome="Quero receber por mês" valor={quero} ao={setQuero} dica="1.000" />
+          <Campo dinheiro nome="Já tenho" valor={tenho ?? ""} ao={setTenho} dica="0,00" patrimonio={base.patrimonio} />
+          <Campo dinheiro nome="Coloco por mês" valor={aporte} ao={setAporte} dica="0,00" />
           <div className="grid content-start gap-3">
             <div><p aria-hidden className="mb-1 font-semibold">Quanto rende</p><Fichas nome="Quanto rende" valor={qual} opcoes={opcoes} aoMudar={setQual} /></div>
             {qual === "outra" ? <Campo nome="% ao ano" valor={outra} ao={setOutra}>{ate(outra, 1e9) > 100 && PASSOU}</Campo> : <p className="text-[0.9375rem] leading-snug text-suave">{qual === "meus" ? "Os proventos dos últimos 12 meses sobre tudo o que você tem, contando o que não paga nada." : "Assim o patrimônio mantém o poder de compra. Tudo aqui está no dinheiro de hoje, e a conta supõe que o aporte sobe junto com a inflação."}</p>}

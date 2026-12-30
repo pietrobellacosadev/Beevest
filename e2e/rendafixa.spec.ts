@@ -15,8 +15,8 @@ test("um CDB rende pelo CDI, entra na carteira e volta como dinheiro no resgate"
   await j.getByLabel("Nome").fill("CDB do banco");
   await j.getByLabel("% do CDI", { exact: true }).last().fill("100");
   await j.getByLabel("Valor aplicado").fill("2.000");
-  await j.getByLabel("Aplicado em").fill("2025-03-14");
-  await j.getByLabel("Vence em").fill("2027-01-15");
+  await j.getByLabel("Aplicado em").fill("14/03/2025");
+  await j.getByLabel("Vence em").fill("15/01/2027");
   await j.getByRole("button", { name: "Salvar" }).click();
   await expect(j).toBeHidden();
   // 5%, 1% e 1% de CDI. O imposto depois de 655 dias é de 17,5% do rendimento.
@@ -35,7 +35,11 @@ test("um CDB rende pelo CDI, entra na carteira e volta como dinheiro no resgate"
   await page.goto("/carteira/renda-fixa");
   await page.getByRole("button", { name: "Opções de CDB do banco" }).click();
   await page.getByRole("menuitem", { name: "Resgatar" }).click();
-  await expect(janela(page).getByLabel("Quanto caiu na conta")).toHaveValue("2117,32");
+  const dia = janela(page).getByLabel("Data"), escolhido = await dia.inputValue();
+  await dia.fill("30/1"); // com a data pela metade, a conta espera
+  await expect(janela(page).getByLabel("Quanto caiu na conta")).not.toHaveValue(/NaN/);
+  await dia.fill(escolhido);
+  await expect(janela(page).getByLabel("Quanto caiu na conta")).toHaveValue("2.117,32");
   await janela(page).getByRole("button", { name: "Salvar" }).click();
   await expect(painel(page, "Já resgatados")).toContainText(/CDB do banco.*recebeu R\$\s2\.117,32/);
   await page.goto(`/carteira/${id}`);
@@ -53,9 +57,9 @@ test("título vencido pede o registro do resgate, e a exclusão o tira da cartei
   await page.goto("/carteira/renda-fixa");
   await expect(painel(page, "Seus títulos")).toContainText("Já venceu");
   await page.getByRole("button", { name: "Registrar resgate" }).click();
-  await expect(janela(page).getByLabel("Data")).toHaveValue("2026-06-30");
+  await expect(janela(page).getByLabel("Data")).toHaveValue("30/06/2026");
   await expect(janela(page)).toContainText("O dinheiro fica parado na carteira");
-  await expect(janela(page).getByLabel("Quanto caiu na conta")).toHaveValue("2142,21"); // LCI de antes de 2027 não paga imposto
+  await expect(janela(page).getByLabel("Quanto caiu na conta")).toHaveValue("2.142,21"); // LCI de antes de 2027 não paga imposto
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Opções de LCI da casa" }).click();
   await page.getByRole("menuitem", { name: "Excluir" }).click();
@@ -72,9 +76,9 @@ test("o título da carteira virtual abre na renda fixa dela, e o modo privacidad
   await page.getByRole("link", { name: "CDB do banco" }).first().click();
   await expect(painel(page, "Seus títulos")).toContainText("CDB do banco");
   await page.getByRole("button", { name: "Registrar resgate" }).click();
-  await expect(janela(page).getByLabel("Quanto caiu na conta")).toHaveValue("2110,21"); // 175 dias: 22,5%
-  await janela(page).getByLabel("Data").fill("2026-12-20"); // o prazo do imposto para no vencimento
-  await expect(janela(page).getByLabel("Quanto caiu na conta")).toHaveValue("2110,21");
+  await expect(janela(page).getByLabel("Quanto caiu na conta")).toHaveValue("2.110,21"); // 175 dias: 22,5%
+  await janela(page).getByLabel("Data").fill("20/12/2026"); // o prazo do imposto para no vencimento
+  await expect(janela(page).getByLabel("Quanto caiu na conta")).toHaveValue("2.110,21");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Esconder valores" }).click();
   await page.getByRole("button", { name: "Registrar resgate" }).click();

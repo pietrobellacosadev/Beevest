@@ -6,6 +6,7 @@ import { doAtivo } from "./areas.ts";
 import { INDICADORES } from "./Ativo.tsx";
 import { Explica } from "./BeeAI.tsx";
 import { leJson, useBusca } from "./busca.ts";
+import { CampoNumero } from "./campos.tsx";
 import { type Cotacao, useCotacoes } from "./Cotacoes.tsx";
 import { Espera, Fichas, Pagina, Painel } from "./Pagina.tsx";
 import { CAMPO, ContaCurta, DeQuinze, numero, porcento, preco, taxa } from "./ui.tsx";
@@ -40,7 +41,7 @@ export function Oportunidades() {
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-1">
           {campos.map(({ campo, lado, exemplo }) => (
             <label key={campo} className="grid gap-1 font-semibold"><span>{NOME(campo)} <span className="font-normal text-suave">{lado === "ate" ? "até" : "a partir de"}{unidade(campo) && `, em ${unidade(campo)}`}</span></span>
-              <input inputMode="decimal" autoComplete="off" placeholder={`Ex.: ${exemplo}`} value={busca.get(campo) ?? ""} onChange={(e) => muda(campo, e.target.value)} aria-invalid={!!busca.get(campo)?.trim() && le(busca.get(campo)) === undefined || undefined} className={CAMPO} /></label>
+              <CampoNumero placeholder={`Ex.: ${exemplo}`} valor={busca.get(campo) ?? ""} ao={(t) => muda(campo, t)} aria-invalid={!!busca.get(campo)?.trim() && le(busca.get(campo)) === undefined || undefined} className={CAMPO} /></label>
           ))}
         </div>
       </Painel>
