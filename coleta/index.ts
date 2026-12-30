@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Colheita } from "./banco.ts";
 import { FONTES } from "./fontes.ts";
+import { variacoes } from "./variacoes.ts";
 
 const pedidos = process.argv.slice(2), opcao = (nome: string) => pedidos.find((a) => a.startsWith(`--${nome}=`))?.split("=")[1];
 const dia = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -43,7 +44,10 @@ try {
     }
   }
   // Com os preços novos no banco, refaz as variações.
-  if (so.some((f) => f !== "noticias")) try { d1("--file", "coleta/variacoes.sql"); } catch (e) {
+  if (so.some((f) => f !== "noticias")) try {
+    const sql = variacoes(consulta), arquivo = join(pasta, "variacoes.sql");
+    if (sql) { writeFileSync(arquivo, sql); d1("--file", arquivo); }
+  } catch (e) {
     console.error(`✗ variações: ${e instanceof Error ? e.message : e}`);
     process.exitCode = 1;
   }

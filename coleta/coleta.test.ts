@@ -6,6 +6,7 @@ import { deflateRawSync } from "node:zlib";
 import { abreZip, csv, linhas } from "./baixa.ts";
 import { confereSql } from "../worker/alertas.ts";
 import { Colheita } from "./banco.ts";
+import { variacoes } from "./variacoes.ts";
 import { acoesDe, codigoDoIsin, cotacao, fatorDe, FONTES, lancaConta, lucroDe, nomeDoTitulo, feed, interessa } from "./fontes.ts";
 
 // Linhas de verdade do arquivo da B3 de 28/12/2026.
@@ -150,7 +151,10 @@ test("as variações descontam desdobramentos e ignoram quem parou de ser negoci
   poe("BKNG34", "bdr", { "2026-01-02": 120, "2026-12-04": 100, "2026-12-29": 5, "2027-01-05": 6 }); // um grupamento que a B3 não lista
   db.exec("UPDATE ativo SET dia = 0.5, ano = 9 WHERE codigo = 'VELHA3'"); // calculada quando ainda era negociada
   db.exec("INSERT INTO evento VALUES ('PETR4', '2026-12-30', 'desdobramento', 2), ('PETR4', '2027-01-05', 'desdobramento', 5)"); // o segundo só vale no pregão seguinte
-  db.exec(readFileSync("coleta/variacoes.sql", "utf8"));
+  const consulta = <T>(sql: string) => db.prepare(sql).all() as T[], sql = variacoes(consulta);
+  db.exec(sql);
+  assert.equal(variacoes(consulta), "", "sem preço novo, não há o que gravar");
+  assert.doesNotMatch(sql, /CDI|NOVA3/, "só vai o que mudou");
   const le = (codigo: string) => { const r = db.prepare("SELECT dia, semana, mes, ano FROM ativo WHERE codigo = ?").get(codigo)!; return [r.dia, r.semana, r.mes, r.ano]; };
   assert.deepEqual(le("PETR4"), [0.1, 0.21, 0.5125, 1.42]);
   assert.deepEqual(le("ONTEM3"), [null, null, null, null], "não teve negócio no último pregão");

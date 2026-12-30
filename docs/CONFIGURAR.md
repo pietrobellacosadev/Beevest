@@ -71,7 +71,7 @@ npm run coleta -- --so=b3,indices    # só algumas fontes
 | `noticias` | Manchetes do InfoMoney, do Money Times, da Exame e do Banco Central: só o título, o endereço e a hora, dos últimos 60 dias |
 | `radar` | Os indicadores de todas as ações e FIIs, calculados no fim da coleta para o Radar de oportunidades |
 
-No fim de cada coleta, `coleta/variacoes.sql` calcula quanto cada ativo mudou no dia, na semana (7 dias), no mês (30 dias) e em 12 meses, já descontados os desdobramentos. É o que as cotações e o mapa de calor mostram. A B3 não lista os desdobramentos de BDRs, ETFs e outros fundos: quando o preço deles salta como em um, o período fica sem variação. Em um banco coletado antes desta versão, rode `npm run coleta` uma vez para preencher as variações.
+No fim de cada coleta, `coleta/variacoes.ts` roda `variacoes.sql` numa cópia dos preços, fora do D1 (lá dentro a conta leria 4 milhões de linhas, e o plano grátis dá 5 milhões por dia), e grava só o que mudou. Ela calcula quanto cada ativo mudou no dia, na semana (7 dias), no mês (30 dias) e em 12 meses, já descontados os desdobramentos. É o que as cotações e o mapa de calor mostram. A B3 não lista os desdobramentos de BDRs, ETFs e outros fundos: quando o preço deles salta como em um, o período fica sem variação. Em um banco coletado antes desta versão, rode `npm run coleta` uma vez para preencher as variações.
 
 O que saber antes de usar os números:
 
