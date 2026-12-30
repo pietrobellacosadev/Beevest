@@ -1,5 +1,5 @@
 import { Button, Modal } from "glisse";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { Link, Navigate } from "react-router";
 import { avalia, diaBr, hoje, numero as le } from "../motor/carteira.ts";
 import { pontosDe } from "../motor/evolucao.ts";
@@ -14,11 +14,12 @@ import { usePrivado } from "./preferencias.ts";
 import { useEscolha } from "./Resultados.tsx";
 import { CAMPO, Dinheiro, emReais, Erro, escreve, Icone, MostraMais, POR_VEZ, Resultado, taxa, tamanho, useAcao } from "./ui.tsx";
 import { CampoData, CampoNumero, Lista } from "./campos.tsx";
+import { metas } from "./metas.ts";
 import { tempo } from "./Simulador.tsx";
 
 export const RendaFixa = () => <ComCarteiras fora={<Navigate to="/carteira" replace />}>{(dados) => <Dentro {...dados} />}</ComCarteiras>;
 
-const quanto = (t: Titulo) => { const v = `${t.taxa.toLocaleString("pt-BR", { maximumFractionDigits: 4 })}%`; return t.indice === "cdi" ? `${v} do CDI` : t.indice === "pre" ? `${v} ao ano` : `${t.indice === "ipca" ? "IPCA" : "CDI"} + ${v} ao ano`; };
+export const quanto = (t: Pick<Titulo, "indice" | "taxa">) => { const v = `${t.taxa.toLocaleString("pt-BR", { maximumFractionDigits: 4 })}%`; return t.indice === "cdi" ? `${v} do CDI` : t.indice === "pre" ? `${v} ao ano` : `${t.indice === "ipca" ? "IPCA" : "CDI"} + ${v} ao ano`; };
 /** "em 12 dias", "em 1 ano e 2 meses". */
 export function falta(dia: string, de = hoje()) {
   const dias = Math.round((Date.parse(dia) - Date.parse(de)) / 864e5);
@@ -143,7 +144,20 @@ function Resgatados({ lista, abre }: { lista: Meu[]; abre: (j: Janela) => void }
 }
 
 /** Na internet, `codigo`, `serie` e o resto que a tela calcula não vão junto. */
-const soOTitulo = ({ id, nome, tipo, indice, taxa, valor, inicio, vencimento, diaria, isento, fim, recebido }: Titulo): Titulo => ({ id, nome, tipo, indice, taxa, valor, inicio, vencimento, diaria, isento, fim, recebido });
+const soOTitulo = ({ id, nome, tipo, indice, taxa, valor, inicio, vencimento, diaria, isento, fim, recebido, meta }: Titulo): Titulo => ({ id, nome, tipo, indice, taxa, valor, inicio, vencimento, diaria, isento, fim, recebido, meta });
+
+/** O tipo do título e como ele rende: os mesmos campos no título e no cofrinho. */
+export function ComoRende({ tipo, setTipo, indice, setIndice, taxa: t, setTaxa, className = CAMPO, children }: { tipo: TipoDeTitulo; setTipo: (t: TipoDeTitulo) => void; indice: Titulo["indice"]; setIndice: (i: Titulo["indice"]) => void; taxa: string; setTaxa: (t: string) => void; className?: string; /** O campo ao lado da taxa. */ children?: ReactNode }) {
+  return <>
+    <div className="col-span-2 grid gap-1 font-semibold"><span>Tipo</span><Lista nome="Tipo" valor={tipo} ao={(v) => setTipo(v as TipoDeTitulo)} itens={Object.entries(TITULOS).map(([value, label]) => ({ value, label }))} /></div>
+    <fieldset className="col-span-2 flex flex-wrap gap-2">
+      <legend className="mb-1 font-semibold">Como rende</legend>
+      {(Object.keys(RENDE) as Titulo["indice"][]).map((k) => <label key={k} className="ficha"><input type="radio" name="indice" className="sr-only" checked={indice === k} onChange={() => setIndice(k)} />{RENDE[k]}</label>)}
+    </fieldset>
+    <label className="grid gap-1 font-semibold">{indice === "cdi" ? "% do CDI" : "% ao ano"}<CampoNumero required placeholder={indice === "cdi" ? "110" : indice === "pre" ? "13,5" : "6,2"} valor={t} ao={setTaxa} className={className} /></label>
+    {children}
+  </>;
+}
 
 function Aplicacao({ carteiras, inicial, de, fecha }: { carteiras: Carteira[]; inicial?: Titulo; de?: number; fecha: () => void }) {
   const [carteira, setCarteira] = useState(String(de ?? carteiras[0].id));
@@ -151,7 +165,7 @@ function Aplicacao({ carteiras, inicial, de, fecha }: { carteiras: Carteira[]; i
   const [quantoRende, setQuantoRende] = useState(escreve(inicial?.taxa)), [valor, setValor] = useState(emReais(inicial?.valor));
   const [inicio, setInicio] = useState(inicial?.inicio ?? hoje()), [vencimento, setVencimento] = useState(inicial?.vencimento ?? "");
   const [diaria, setDiaria] = useState(inicial?.diaria ?? false), [isento, setIsento] = useState(inicial?.isento ?? false);
-  const { ocupado, erro, tenta } = useAcao();
+  const { ocupado, erro, tenta } = useAcao(), minhas = metas.use(), virtual = carteiras.find((k) => String(k.id) === carteira)?.simulada, cofrinhos = Array.isArray(minhas) && !virtual ? minhas.filter((m) => m.cofrinho) : [], [guarda, setGuarda] = useState(String(inicial?.meta ?? ""));
   const pergunta = /^(lci|lca|lig|cri|cra)$/.test(tipo) && inicio >= "2027-01-01";
   const envia = (e: FormEvent) => {
     e.preventDefault();
@@ -159,27 +173,23 @@ function Aplicacao({ carteiras, inicial, de, fecha }: { carteiras: Carteira[]; i
       const t = le(quantoRende), v = le(valor);
       if (t === undefined) throw new Error("Confira a taxa.");
       if (!v) throw new Error("Confira o valor aplicado.");
-      await gravaTitulo(Number(carteira), { id: inicial?.id, nome, tipo, indice, taxa: t, valor: v, inicio, vencimento, diaria, isento: pergunta && isento, fim: inicial?.fim ?? null, recebido: inicial?.recebido ?? null });
+      await gravaTitulo(Number(carteira), { id: inicial?.id, nome, tipo, indice, taxa: t, valor: v, inicio, vencimento, diaria, isento: pergunta && isento, fim: inicial?.fim ?? null, recebido: inicial?.recebido ?? null, meta: guarda && !virtual ? Number(guarda) : null });
       fecha();
     });
   };
-  const campo = { required: true, className: `${CAMPO} segredo` } as const;
   return (
     <Modal open onOpenChange={(abre) => abre || ocupado || fecha()} title={inicial ? "Corrigir título" : "Novo título"} size="lg" className="janela">
       <form onSubmit={envia} className="grid grid-cols-2 gap-4">
         {!inicial && carteiras.length > 1 && <div className="col-span-2 grid gap-1 font-semibold"><span>Carteira</span><Lista nome="Carteira" valor={carteira} ao={setCarteira} itens={carteiras.map((k) => ({ value: String(k.id), label: k.nome + (k.simulada ? " (virtual)" : "") }))} /></div>}
         <label className="col-span-2 grid gap-1 font-semibold">Nome<input required maxLength={60} autoComplete="off" pattern=".*\S.*" title="Escreva um nome" placeholder="CDB do banco, LCI da casa…" value={nome} onChange={(e) => setNome(e.target.value)} className={CAMPO} /></label>
-        <div className="col-span-2 grid gap-1 font-semibold"><span>Tipo</span><Lista nome="Tipo" valor={tipo} ao={(v) => setTipo(v as TipoDeTitulo)} itens={Object.entries(TITULOS).map(([value, label]) => ({ value, label }))} /></div>
-        <fieldset className="col-span-2 flex flex-wrap gap-2">
-          <legend className="mb-1 font-semibold">Como rende</legend>
-          {(Object.keys(RENDE) as Titulo["indice"][]).map((k) => <label key={k} className="ficha"><input type="radio" name="indice" className="sr-only" checked={indice === k} onChange={() => setIndice(k)} />{RENDE[k]}</label>)}
-        </fieldset>
-        <label className="grid gap-1 font-semibold">{indice === "cdi" ? "% do CDI" : "% ao ano"}<CampoNumero {...campo} placeholder={indice === "cdi" ? "110" : indice === "pre" ? "13,5" : "6,2"} valor={quantoRende} ao={setQuantoRende} /></label>
-        <label className="grid gap-1 font-semibold">Valor aplicado<CampoNumero {...campo} dinheiro placeholder="0,00" valor={valor} ao={setValor} /></label>
+        <ComoRende {...{ tipo, setTipo, indice, setIndice }} taxa={quantoRende} setTaxa={setQuantoRende} className={`${CAMPO} segredo`}>
+          <label className="grid gap-1 font-semibold">Valor aplicado<CampoNumero required dinheiro placeholder="0,00" valor={valor} ao={setValor} className={`${CAMPO} segredo`} /></label>
+        </ComoRende>
         <CampoData nome="Aplicado em" className="col-span-2 sm:col-span-1" min="1994-07-01" max={hoje()} valor={inicio} ao={setInicio} />
         <CampoData nome="Vence em" className="col-span-2 sm:col-span-1" min={inicio} max="2099-12-31" valor={vencimento} ao={setVencimento} />
         <label className="col-span-2 flex min-h-11 items-center gap-3 leading-snug"><input type="checkbox" checked={diaria} onChange={(e) => setDiaria(e.target.checked)} />Posso resgatar em qualquer dia</label>
         {pergunta && <label className="col-span-2 flex min-h-11 items-center gap-3 leading-snug"><input type="checkbox" checked={isento} onChange={(e) => setIsento(e.target.checked)} />O título foi emitido até 2026 e continua sem imposto</label>}
+        {cofrinhos.length > 0 && <div className="col-span-2 grid gap-1 font-semibold"><span>Faz parte do cofrinho</span><Lista nome="Faz parte do cofrinho" valor={guarda} ao={setGuarda} itens={[{ value: "", label: "Nenhum" }, ...cofrinhos.map((m) => ({ value: String(m.id), label: m.nome }))]} /></div>}
         <div className="col-span-2 grid gap-4"><Erro>{erro}</Erro><Button type="submit" variant="filled" size="lg" className="text-noite!" loading={ocupado}>Salvar</Button></div>
       </form>
     </Modal>
