@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { entra, novoEmail } from "./entra.ts";
+import { entra, novoEmail, sobra } from "./entra.ts";
 import { foraDosFavos, JANELAS } from "./favos.ts";
 
 async function codigoDe(page: Page, email: string) {
@@ -371,4 +371,13 @@ test("nome e e-mail compridos cabem na tela", async ({ page }) => {
   await page.getByRole("button", { name: "Enviar outro" }).click();
   await expect(page.getByRole("alert")).toContainText("Enviamos outro código");
   await cabe("o recado do código");
+});
+
+test("a página de privacidade abre pelo menu, sem entrar, e cabe em qualquer janela", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Conta e opções" }).click();
+  await page.getByRole("menuitem", { name: "Privacidade" }).click();
+  await expect(page).toHaveTitle("Privacidade · Beevest");
+  await expect(page.getByRole("heading", { level: 1, name: "Privacidade" })).toBeVisible();
+  for (const [width, height] of JANELAS) { await page.setViewportSize({ width, height }); await expect.poll(() => sobra(page), `${width}x${height}`).toEqual([]); }
 });

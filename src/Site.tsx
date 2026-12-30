@@ -37,6 +37,7 @@ import { RendaPassiva } from "./RendaPassiva.tsx";
 import { Replay } from "./Replay.tsx";
 import { Resultados } from "./Resultados.tsx";
 import { Score } from "./Score.tsx";
+import { SeusDados } from "./SeusDados.tsx";
 import { Simulador } from "./Simulador.tsx";
 import { Icone } from "./ui.tsx";
 
@@ -48,7 +49,7 @@ const TELA = {
 };
 const ordem = (tela: string) => { const i = ABAS.findIndex((a) => a.para === tela); const area = ABAS.findIndex((a) => a.para !== "/" && tela.startsWith(`${a.para}/`)); return i >= 0 ? i : area > 0 ? area + 0.5 : ABAS.length; }; // cada página fica logo depois da aba da área dela, e a conta, no fim
 
-const TITULOS: Record<string, string> = { "/conta": "Minha conta", "/carteira/resultados": "Resultados", "/carteira/replay": "Replay", "/carteira/renda-fixa": "Renda fixa", "/carteira/dividendos": "Dividendos", "/carteira/score": "Score da carteira", "/planejar/calendario": "Calendário financeiro", "/beeai/conversa": "Conversa com a BeeAI", "/beeai/acoes": "Análise de ações", "/beeai/fiis": "Análise de FIIs", "/beeai/aprender": "Educação financeira", "/beeai/hoje": "Resumo diário", "/beeai/semana": "Relatório semanal", "/beeai/documentos": "Leitura de documentos", "/beeai/oportunidades": "Radar de oportunidades", "/beeai/riscos": "Radar de riscos", "/beeai/noticias": "Notícias da carteira", "/planejar/simulador": "Simulador de investimentos", "/planejar/renda-passiva": "Renda passiva", "/mercado/cotacoes": "Cotações", "/mercado/mapa": "Mapa de calor", "/mercado/indicadores": "Indicadores econômicos", "/mercado/ativo": "Análise de ativos", "/mercado/comparar": "Comparador", "/mercado/noticias": "Notícias", "/mercado/alertas": "Alertas de preço" };
+const TITULOS: Record<string, string> = { "/conta": "Minha conta", "/privacidade": "Privacidade", "/carteira/resultados": "Resultados", "/carteira/replay": "Replay", "/carteira/renda-fixa": "Renda fixa", "/carteira/dividendos": "Dividendos", "/carteira/score": "Score da carteira", "/planejar/calendario": "Calendário financeiro", "/beeai/conversa": "Conversa com a BeeAI", "/beeai/acoes": "Análise de ações", "/beeai/fiis": "Análise de FIIs", "/beeai/aprender": "Educação financeira", "/beeai/hoje": "Resumo diário", "/beeai/semana": "Relatório semanal", "/beeai/documentos": "Leitura de documentos", "/beeai/oportunidades": "Radar de oportunidades", "/beeai/riscos": "Radar de riscos", "/beeai/noticias": "Notícias da carteira", "/planejar/simulador": "Simulador de investimentos", "/planejar/renda-passiva": "Renda passiva", "/mercado/cotacoes": "Cotações", "/mercado/mapa": "Mapa de calor", "/mercado/indicadores": "Indicadores econômicos", "/mercado/ativo": "Análise de ativos", "/mercado/comparar": "Comparador", "/mercado/noticias": "Notícias", "/mercado/alertas": "Alertas de preço" };
 
 export function Site() {
   const endereco = useLocation(), { pathname } = endereco;
@@ -107,6 +108,7 @@ export function Site() {
             </Route>
             <Route path="/beeai/aprender" element={<Aprender />} />
             <Route path="/conta" element={<Conta />} />
+            <Route path="/privacidade" element={<SeusDados />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </m.main>
@@ -145,6 +147,7 @@ function Opcoes() {
         { label: conta === null ? "Entrar" : "Minha conta", icon: <Icone nome="pessoa" />, onSelect: () => irPara("/conta") },
         { label: escuro ? "Modo claro" : "Modo escuro", icon: <Icone nome={escuro ? "sol" : "lua"} />, onSelect: trocaTema },
         ...(jaInstalado ? [] : [{ label: "Instalar o app", icon: <Icone nome="baixar" />, onSelect: () => (convite ? instalar() : setAjuda(true)) }]),
+        { label: "Privacidade", icon: <Icone nome="cadeado" />, onSelect: () => irPara("/privacidade") },
       ]} />
       <Dialog open={ajuda} onOpenChange={setAjuda} title="Instalar o app" description={comoInstalar} actions={<Button variant="filled" className="text-noite!" onClick={() => setAjuda(false)}>Entendi</Button>} />
     </>
