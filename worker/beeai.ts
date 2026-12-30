@@ -6,7 +6,9 @@ import { ensina } from "../motor/saber.ts";
 import { type Env, falha, hash, soDono } from "./base.ts";
 import { NEGOCIAVEIS } from "./mercado.ts";
 
-export type IA = { IA_CONTA?: string; IA_SEGREDO?: string; /** Só os testes trocam, para uma IA de mentira. */ IA_ENDERECO?: string };
+/** No site publicado, a IA vem ligada ao Worker (AI), sem chave. Neste computador, é chamada pela internet, com a chave. */
+export type IA = { AI?: { run(modelo: string, pedido: object, opcoes: { signal: AbortSignal }): Promise<unknown>; toMarkdown(arquivo: { name: string; blob: Blob }): Promise<Lido> }; IA_CONTA?: string; IA_SEGREDO?: string; /** Só os testes trocam, para uma IA de mentira. */ IA_ENDERECO?: string };
+type Lido = { format: string; data?: string; error?: string };
 const MODELO = "@cf/google/gemma-4-26b-a4b-it";
 const POR_DIA = 30, CONVERSAS = 50, FATOS = 16_000, PERGUNTA = 1000;
 
@@ -34,18 +36,19 @@ const PEDIDOS: Record<string, string> = {
 type Mensagem = { role: "system" | "user" | "assistant"; content: string };
 const base = (env: Env) => env.IA_ENDERECO ?? `https://api.cloudflare.com/client/v4/accounts/${env.IA_CONTA}/ai`;
 async function chama(env: Env, messages: Mensagem[], extra: object = {}) {
-  let r: Response;
+  const pedido = { messages, max_completion_tokens: 700, temperature: 0.3, chat_template_kwargs: { enable_thinking: false }, ...extra }, signal = AbortSignal.timeout(60_000);
+  let veio: { result?: { choices?: { message?: { content?: unknown } }[] }; errors?: { code: number; message?: string }[] } | null;
   try {
-    r = await fetch(`${base(env)}/run/${MODELO}`, {
-      method: "POST", signal: AbortSignal.timeout(60_000), headers: { authorization: `Bearer ${env.IA_SEGREDO}`, "content-type": "application/json" },
-      body: JSON.stringify({ messages, max_completion_tokens: 700, temperature: 0.3, chat_template_kwargs: { enable_thinking: false }, ...extra }),
-    });
-  } catch {
-    throw falha(503, "A BeeAI demorou demais para responder. Tente de novo.");
+    veio = env.AI
+      ? { result: await env.AI.run(MODELO, pedido, { signal }) as object }
+      : await fetch(`${base(env)}/run/${MODELO}`, { method: "POST", signal, headers: { authorization: `Bearer ${env.IA_SEGREDO}`, "content-type": "application/json" }, body: JSON.stringify(pedido) }).then((r) => r.json().catch(() => null));
+  } catch (e) {
+    if (!env.AI || signal.aborted) throw falha(503, "A BeeAI demorou demais para responder. Tente de novo.");
+    veio = { errors: [{ code: Number(/\b\d{4}\b/.exec(String(e))?.[0]), message: String(e) }] }; // ligada ao Worker, ela avisa do erro no texto: "3036: You have used up…"
   }
-  const veio = await r.json().catch(() => null) as { result?: { choices?: { message?: { content?: unknown } }[] }; errors?: { code: number }[] } | null, dito = veio?.result?.choices?.[0]?.message?.content, texto = (typeof dito === "object" && dito ? JSON.stringify(dito) : String(dito ?? "")).trim(); // pedindo JSON, ele pode vir já aberto
-  if (r.ok && texto) return texto;
-  console.error("BeeAI:", r.status, JSON.stringify(veio?.errors ?? null));
+  const dito = veio?.result?.choices?.[0]?.message?.content, texto = (typeof dito === "object" && dito ? JSON.stringify(dito) : String(dito ?? "")).trim(); // pedindo JSON, ele pode vir já aberto
+  if (texto) return texto;
+  console.error("BeeAI:", JSON.stringify(veio?.errors ?? null));
   if (veio?.errors?.some((e) => e.code === 3036)) throw falha(429, "A BeeAI já respondeu tudo o que podia hoje, somando todo mundo. Ela volta às 21h, no horário de Brasília.");
   throw falha(503, "A BeeAI não conseguiu responder agora. Tente de novo em alguns minutos.");
 }
@@ -82,7 +85,7 @@ async function gastando<T>(db: D1Database, dono: number, faz: () => Promise<T>) 
 
 export const beeai = new Hono<{ Bindings: Env; Variables: { dono: number } }>();
 beeai.use(soDono);
-const ligada = (env: Env) => !!env.IA_CONTA && !!env.IA_SEGREDO;
+const ligada = (env: Env) => !!env.AI || (!!env.IA_CONTA && !!env.IA_SEGREDO);
 beeai.on("POST", ["/pergunta", "/explica", "/documento"], async (c, next) => { if (!ligada(c.env)) throw falha(503, "A BeeAI ainda não foi ligada neste site."); await next(); });
 
 beeai.get("/", async (c) => {
@@ -138,11 +141,13 @@ beeai.post("/explica", async (c) => {
 const PDF = 4_000_000, LETRAS = 40_000;
 /** O PDF vira texto na própria Cloudflare. Ele e o texto não ficam guardados aqui. */
 async function lePdf(env: Env, pdf: ArrayBuffer) {
-  const form = new FormData();
-  form.append("files", new File([pdf], "documento.pdf", { type: "application/pdf" }));
-  const r = await fetch(`${base(env)}/tomarkdown`, { method: "POST", signal: AbortSignal.timeout(60_000), headers: { authorization: `Bearer ${env.IA_SEGREDO}` }, body: form }).catch(() => null);
-  const veio = await r?.json().catch(() => null) as { result?: { format: string; data?: string; error?: string }[] } | null | undefined, lido = veio?.result?.[0];
-  if (!r?.ok || !lido || lido.format === "error") { console.error("BeeAI, PDF:", r?.status, lido?.error ?? ""); throw falha(503, "Não deu para ler este PDF. Se ele tem senha, salve uma cópia sem ela e tente de novo."); }
+  const form = new FormData(), arquivo = new File([pdf], "documento.pdf", { type: "application/pdf" });
+  form.append("files", arquivo);
+  const lido = await (env.AI
+    ? env.AI.toMarkdown({ name: arquivo.name, blob: arquivo })
+    : fetch(`${base(env)}/tomarkdown`, { method: "POST", signal: AbortSignal.timeout(60_000), headers: { authorization: `Bearer ${env.IA_SEGREDO}` }, body: form }).then(async (r) => (await r.json() as { result?: Lido[] | null }).result?.[0])
+  ).catch((e): Lido => ({ format: "error", error: String(e) }));
+  if (!lido || lido.format === "error") { console.error("BeeAI, PDF:", lido?.error ?? ""); throw falha(503, "Não deu para ler este PDF. Se ele tem senha, salve uma cópia sem ela e tente de novo."); }
   const tudo = (lido.data ?? "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").replace(/(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)/g, "(CPF)");
   if (tudo.replace(/[^\p{L}\d]/gu, "").length < 60) throw falha(400, "Não há texto neste PDF: ele deve ser uma foto ou uma página escaneada. Baixe o arquivo original no site da corretora.");
   return { texto: tudo.slice(0, LETRAS), cortado: tudo.length > LETRAS };

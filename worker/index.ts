@@ -130,7 +130,7 @@ app.post("/api/codigo/outro", async (c) => {
 });
 
 async function limita(c: C) {
-  // shortcut: um programa ainda gasta os envios do dia ou os 5 códigos por hora de outra pessoa; pôr o Turnstile antes de publicar o site.
+  // shortcut: um programa ainda gasta os envios do dia ou os 5 códigos por hora de outra pessoa; pôr o Turnstile quando o Resend tiver um domínio. Até lá, só o dono da conta de lá recebe códigos.
   // Em IPv6 cada casa tem um bloco inteiro de endereços: conta só o começo, igual em todos eles.
   const { success } = await c.env.LIMITE.limit({ key: c.req.header("cf-connecting-ip")?.split("::")[0].split(":").slice(0, 4).join(":") ?? "local" });
   if (!success) throw falha(429, "Muitos pedidos seguidos. Espere um minuto e tente de novo.");
@@ -154,7 +154,7 @@ async function mandaCodigo(c: C, { email, nome, senha }: Pedido) {
     } catch (e) {
       console.error("Resend:", String(e));
       await db.prepare("DELETE FROM codigo WHERE pedido = ?").bind(await hash(pedido)).run(); // não saiu: não conta no limite
-      throw falha(503, "Não deu para enviar o e-mail agora. Tente de novo em alguns minutos.");
+      throw falha(503, "Não deu para enviar o e-mail agora. Entre com o Google ou tente de novo em alguns minutos.");
     }
   setCookie(c, "pedido", pedido, { ...SO_NO_SERVIDOR, maxAge: 3600 }); // o código vale 10 minutos; o cookie dura mais para "Enviar outro" funcionar depois
   // Sem o Resend, o código aparece na tela, só no `npm run dev`: ao compilar, DEV vira `false` e isto some do site publicado.
