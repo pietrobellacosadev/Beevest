@@ -41,14 +41,14 @@ const FUNCOES = [
 ] as const;
 /** Onde cabe cada carteira. No computador, em volta da flor, começando pelos lados; no celular e no tablet, embaixo dela, três e duas por fileira. Daí em diante, fileiras inteiras. */
 const EM_VOLTA = [[3, 2], [11, 2], [4, 1], [10, 1], [4, 3], [10, 3]], PONTAS = [[2, 1], [12, 1], [2, 3], [12, 3], [1, 2], [13, 2]];
-const fileiras = (cheia: number[], meia: number[]) => (i: number) => {
-  const par = cheia.length + meia.length, linha = i % par, y = 4 + 2 * Math.floor(i / par);
-  return linha < cheia.length ? [cheia[linha], y] : [meia[linha - cheia.length], y + 1];
+const fileiras = (uma: number[], outra: number[], comeca = 4) => (i: number) => {
+  const par = uma.length + outra.length, linha = i % par, y = comeca + 2 * Math.floor(i / par);
+  return linha < uma.length ? [uma[linha], y] : [outra[linha - uma.length], y + 1];
 };
-const embaixo = fileiras([5, 7, 9], [6, 8]), sobra = fileiras([7, 5, 9, 3, 11, 1, 13], [6, 8, 4, 10, 2, 12]);
+const embaixo = fileiras([5, 7, 9], [6, 8]), sobDoNome = fileiras([5, 7, 9], [6, 8], 3), sobra = fileiras([7, 5, 9, 3, 11, 1, 13], [6, 8, 4, 10, 2, 12]);
 /** Sem funções nas pontas, elas também recebem favos. */
-export const lugar = (i: number, em: readonly (readonly number[])[] = [...EM_VOLTA, ...PONTAS]) => {
-  const [x, y] = em[i] ?? sobra(i - em.length), [cx, cy] = embaixo(i);
+export const lugar = (i: number, em: readonly (readonly number[])[] = [...EM_VOLTA, ...PONTAS], noCelular = embaixo) => {
+  const [x, y] = em[i] ?? sobra(i - em.length), [cx, cy] = noCelular(i);
   return { "--x": x, "--y": y, "--cx": cx, "--cy": cy } as CSSProperties;
 };
 
@@ -74,13 +74,13 @@ function Colmeia({ carteiras, ativos }: Dados) {
   );
   const contas = carteiras.map((k) => ({ ...k, ...avalia(k.movimentacoes, ativos) }));
   const reais = contas.filter((k) => !k.simulada), soma = (qual: "total" | "lucro" | "custo") => reais.reduce((s, k) => s + k[qual], 0);
-  const casa = (i: number) => ({ className: `casa ${i % 3 === 1 ? "bronze" : ""}`, style: lugar(i, EM_VOLTA) });
+  const casa = (i: number) => ({ className: `casa ${i % 3 === 1 ? "bronze" : ""}`, style: lugar(i, EM_VOLTA, sobDoNome) });
   const livres = PONTAS.filter(([x, y]) => !FUNCOES.some(({ onde }) => onde[0] === x && onde[1] === y));
   return (
-    <div className="malha colmeia inicio">
-      <Flor>
+    <div className="malha colmeia inicio baixa">
+      <Flor baixa="cinco">
         <h1 className="text-[min(1.125rem,var(--c)*0.19)]! leading-tight! font-semibold! tracking-normal!">Suas carteiras</h1>
-        <p className={`my-1 leading-tight font-bold tracking-tight ${tamanho(soma("total"))}`}><Dinheiro valor={soma("total")} /></p>
+        <p className={`leading-tight font-bold tracking-tight my-1 ${tamanho(soma("total"))}`}><Dinheiro valor={soma("total")} /></p>
         {soma("custo") > 0 && <p className="text-[min(1rem,3.7vw)]"><Resultado className="placa" lucro={soma("lucro")} custo={soma("custo")} /></p>}
         {!reais.length && <p className="mx-auto max-w-[calc(var(--c)*1.8)] text-[min(1rem,3.7vw)] leading-snug text-balance">A carteira virtual não entra nesta soma.</p>}
       </Flor>
@@ -93,12 +93,12 @@ function Colmeia({ carteiras, ativos }: Dados) {
             <span className="text-[max(0.8125rem,var(--c)*0.09)] font-normal"><Dinheiro curto valor={k.total} /></span>
           </Favo>
         ))}
-        <Favo ao={() => setCriando({ nome: "", simulada: false })} className="casa nova" style={lugar(contas.length, EM_VOLTA)}>
+        <Favo ao={() => setCriando({ nome: "", simulada: false })} className="casa nova" style={lugar(contas.length, EM_VOLTA, sobDoNome)}>
           <Icone nome="mais" className="size-[calc(var(--c)*0.2)]" />
           <span className="text-[max(0.8125rem,var(--c)*0.1)] leading-tight font-bold">Nova carteira</span>
         </Favo>
         {FUNCOES.map((f, i) => (
-          <Favo key={f.nome} para={f.para} className="casa mel" style={{ ...lugar(contas.length + 1 + i), "--x": f.onde[0], "--y": f.onde[1] } as CSSProperties}>
+          <Favo key={f.nome} para={f.para} className="casa mel" style={{ ...lugar(contas.length + 1 + i, EM_VOLTA, sobDoNome), "--x": f.onde[0], "--y": f.onde[1] } as CSSProperties}>
             <Icone nome={f.icone} className="size-[calc(var(--c)*0.2)]" />
             <span className="text-[max(0.8125rem,var(--c)*0.1)] leading-tight font-bold">{f.nome}</span>
           </Favo>

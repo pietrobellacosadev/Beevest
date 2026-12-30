@@ -31,14 +31,27 @@ test("os favos do início abrem as áreas", async ({ page }) => {
   await expect(page).toHaveURL("/planejar");
 });
 
-test("as áreas são painéis no celular e colmeia no computador, com as mesmas funções", async ({ page }) => {
-  await page.goto("/mercado");
-  for (const [width, colmeia] of [[412, false], [1366, true]] as const) {
-    await page.setViewportSize({ width, height: 800 });
-    await expect(page.locator(".flor")).toBeVisible({ visible: colmeia });
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1); // a outra forma some também para o leitor de tela
-    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(8);
+test("no celular, a colmeia de cada área cabe inteira acima das abas, sem rolar", async ({ page }) => {
+  for (const [width, height] of [[412, 839], [390, 664], [360, 640]]) {
+    await page.setViewportSize({ width, height });
+    for (const [area, funcoes] of [["carteira", 9], ["mercado", 8], ["planejar", 4], ["beeai", 10]] as const) {
+      await page.goto(`/${area}`);
+      await expect(page.locator(".funcao h3")).toHaveCount(funcoes);
+      const abas = (await page.getByRole("navigation", { name: "Principal" }).filter({ visible: true }).boundingBox())!.y;
+      const fim = await page.locator(".funcao:not(.vazio)").evaluateAll((favos) => Math.max(...(favos as HTMLElement[]).map((f) => f.offsetTop + f.offsetHeight + f.offsetParent!.getBoundingClientRect().top)));
+      expect(fim, `${area} em ${width}x${height}`).toBeLessThanOrEqual(abas);
+    }
   }
+});
+
+test("no celular, os filtros ficam numa linha e o escolhido aparece", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/mercado/mapa?tipo=cripto");
+  const linha = page.locator(".painel-mel .fichas"), escolhida = linha.locator(".ficha:has(:checked)");
+  await expect(escolhida).toHaveText("Cripto");
+  await expect(escolhida).toBeInViewport({ ratio: 1 });
+  expect((await linha.boundingBox())!.height).toBeLessThan(50);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
 test("a tela troca com animação, volta ao topo e a barra marca a escolhida em âmbar", async ({ page }) => {
