@@ -98,7 +98,7 @@ Para publicar uma mudança, com o [wrangler](https://developers.cloudflare.com/w
 npm run publica
 ```
 
-Ele compila, atualiza o desenho do banco e publica as duas partes. As chaves não passam por ele: ficam nos segredos do Worker, em **Workers & Pages > beevest > Settings > Variables and Secrets**, e continuam lá a cada publicação. São `GOOGLE_CLIENTE`, `GOOGLE_SEGREDO` e `RESEND_SEGREDO`.
+Ele compila, atualiza o desenho do banco e publica as duas partes. As chaves não passam por ele: ficam nos segredos do Worker, em **Workers & Pages > beevest > Settings > Variables and Secrets**, e continuam lá a cada publicação. São `GOOGLE_CLIENTE`, `GOOGLE_SEGREDO` e `RESEND_SEGREDO`. Escolha o tipo **Secret** em todas: como **Text**, o valor fica à vista no painel.
 
 Para publicar em outra conta, crie antes o banco com `npx wrangler d1 create beevest`, troque o `database_id`, crie o projeto com `npx wrangler pages project create beevest --production-branch main --force` e use o endereço que ele mostrar em `SITE` e no cliente do Google. Depois ligue a coleta no GitHub, como está acima.
 
