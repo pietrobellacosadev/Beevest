@@ -9,11 +9,11 @@
 
 O Beevest reúne em um lugar só o que hoje fica espalhado entre corretoras, planilhas e sites de cotação: as carteiras, a rentabilidade de verdade, os proventos, os indicadores de cada ativo e o planejamento. Os dados vêm de fontes públicas e gratuitas, como a B3, o Banco Central e a CVM.
 
-**[Abrir o site](https://beevest.pages.dev)** · **[Vídeo de demonstração](#vídeo)** · [Como cada número é calculado](docs/CALCULOS.md) · [Como configurar e publicar](docs/CONFIGURAR.md)
+**[Abrir o site](https://beevest.pages.dev)** · [Como cada número é calculado](docs/CALCULOS.md) · [Como configurar e publicar](docs/CONFIGURAR.md)
 
 ## Vídeo
 
-Três minutos e meio com as telas funcionando, no computador e no celular, em uma carteira de exemplo com preços reais. Também dá para [baixar o arquivo](docs/beevest.mp4).
+Telas funcionando, no computador e no celular, em uma carteira de exemplo com preços reais.
 
 https://github.com/user-attachments/assets/d8bcdfb4-4e2e-45a2-8cf4-0e2a371e818c
 
