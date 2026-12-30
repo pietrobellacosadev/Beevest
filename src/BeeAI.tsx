@@ -1,7 +1,7 @@
 import { Button } from "glisse";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
-import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { hoje } from "../motor/carteira.ts";
 import { acumulado12 } from "../motor/evolucao.ts";
@@ -9,6 +9,7 @@ import { AREAS } from "./areas.ts";
 import { useEvolucao, useHistorico } from "./busca.ts";
 import { abreCarteiras, type Carteira, useCarteiras } from "./carteiras.ts";
 import { Opcoes } from "./Carteira.tsx";
+import { Forma } from "./Colmeia.tsx";
 import { useConta } from "./conta.ts";
 import { useCotacoes } from "./Cotacoes.tsx";
 import { buscaAtivos, citados, daCarteira } from "./fatos.ts";
@@ -24,14 +25,21 @@ export const beeai = loja<{ ligada: boolean; restam: number; conversas: { id: nu
 /** O rosto da agente: a cabeça da abelha da marca com um visor. */
 export const Rosto = ({ className = "size-10", pensa }: { className?: string; pensa?: boolean }) => (
   <svg viewBox="0 0 48 48" aria-hidden className={`rosto shrink-0 ${pensa ? "pensa" : ""} ${className}`}>
-    <g fill="none" stroke="#6e552d" strokeWidth={2.6} strokeLinecap="round"><path d="M18.500 13C17.500 9 15.500 7 12.500 6M29.500 13C30.500 9 32.500 7 35.500 6" /></g>
-    <circle cx={12} cy={5.8} r={3} fill="#ffa300" stroke="#6e552d" strokeWidth={1.4} /><circle cx={36} cy={5.8} r={3} fill="#ffa300" stroke="#6e552d" strokeWidth={1.4} />
+    <g className="antenas"><g fill="none" stroke="#6e552d" strokeWidth={2.6} strokeLinecap="round"><path d="M18.500 13C17.500 9 15.500 7 12.500 6M29.500 13C30.500 9 32.500 7 35.500 6" /></g>
+    <circle cx={12} cy={5.8} r={3} fill="#ffa300" stroke="#6e552d" strokeWidth={1.4} /><circle cx={36} cy={5.8} r={3} fill="#ffa300" stroke="#6e552d" strokeWidth={1.4} /></g>
     <path d="M21.300 11.300a5.400 5.400 0 0 1 5.400 0L38.300 18a5.400 5.400 0 0 1 2.700 4.700V35a5.400 5.400 0 0 1-2.700 4.700l-11.600 6.200a5.400 5.400 0 0 1-5.400 0L9.700 39.700A5.400 5.400 0 0 1 7 35V22.700A5.400 5.400 0 0 1 9.700 18z" fill="#ffa300" />
     <path d="M7 34.500 24 43.500 41 34.500V35a5.400 5.400 0 0 1-2.700 4.700l-11.600 6.200a5.400 5.400 0 0 1-5.400 0L9.700 39.700A5.400 5.400 0 0 1 7 35z" fill="#6e552d" />
     <rect x={11} y={20.500} width={26} height={13.500} rx={6.700} fill="#040b25" />
     <g className="olhos" fill="#ffa300"><rect x={16.800} y={24} width={4} height={6.500} rx={2} /><rect x={27.200} y={24} width={4} height={6.500} rx={2} /></g>
   </svg>
 );
+
+/** Enquanto a resposta não vem: o rosto procura, os favinhos se enchem e a frase acompanha a demora. */
+export function Pensa({ frases = ["Lendo os números…", "Juntando as peças…", "Escrevendo a resposta…"] }: { frases?: string[] }) {
+  const [vez, setVez] = useState(0);
+  useEffect(() => { const t = setInterval(() => setVez((v) => Math.min(v + 1, frases.length - 1)), 4000); return () => clearInterval(t); }, [frases.length]);
+  return <div className="flex items-center gap-3"><Rosto pensa className="size-12" /><div><p role="status" className="leading-snug">{frases[vez]}</p><span aria-hidden className="favinhos">{[0, 1, 2, 3, 4].map((i) => <span key={i} style={{ "--i": i } as CSSProperties}><Forma de="favo" /></span>)}</span></div></div>;
+}
 
 /* ---------- O texto dela ---------- */
 
@@ -73,9 +81,9 @@ export function Explica({ qual, fatos, titulo = "Explicado pela BeeAI", botao = 
   };
   return (
     <section className={`painel ${className}`}>
-      <div className="flex items-center gap-3"><Rosto pensa={ocupado} /><h2>{titulo}</h2></div>
+      <div className="flex items-center gap-3">{!ocupado && <Rosto />}<h2>{titulo}</h2></div>
       <div aria-live="polite" className="mt-3 max-w-prose leading-snug">
-        {ocupado ? <p className="text-suave">Lendo os números…</p> : texto ? <Texto publico={qual === "ativo" || qual === "comparar" || qual === "filtros"}>{texto}</Texto> : estado === "falhou" ? <Espera erro="Não deu para abrir a BeeAI. Confira a internet." refaz={beeai.abre} /> : tem && !ligada ? <p className="text-suave">A BeeAI ainda não foi ligada neste site. Os números desta página funcionam sem ela.</p> : <p className="text-suave">Ela lê os números desta página e conta o que eles dizem, em português simples.</p>}
+        {ocupado ? <Pensa /> : texto ? <Texto publico={qual === "ativo" || qual === "comparar" || qual === "filtros"}>{texto}</Texto> : estado === "falhou" ? <Espera erro="Não deu para abrir a BeeAI. Confira a internet." refaz={beeai.abre} /> : tem && !ligada ? <p className="text-suave">A BeeAI ainda não foi ligada neste site. Os números desta página funcionam sem ela.</p> : <p className="text-suave">Ela lê os números desta página e conta o que eles dizem, em português simples.</p>}
       </div>
       <Erro>{erro}</Erro>
       {!texto && !ocupado && ligada && <Button size="lg" variant="filled" className="mt-4 self-start text-noite!" disabled={!fatos} onClick={pede}>{botao}</Button>}
@@ -159,7 +167,7 @@ export function Conversa({ foca }: { foca?: boolean }) {
         )}
         <ol className="grid gap-4 py-2">
           {c.falas.map((f, i) => <li key={i} className={f.minha ? "fala minha" : "fala"}><span className="sr-only">{f.minha ? "Você: " : "BeeAI: "}</span>{f.minha ? <p className="whitespace-pre-wrap">{esconde(f.texto)}</p> : <><Rosto className="size-8" /><div className="min-w-0"><Texto>{f.texto}</Texto></div></>}</li>)}
-          {c.ocupado && <li className="fala items-center"><Rosto pensa className="size-8" /><p role="status" className="text-suave">{c.falas.length ? "Lendo os números…" : "Abrindo a conversa…"}</p></li>}
+          {c.ocupado && <li className="fala"><Pensa key={c.falas.length} frases={c.falas.length ? undefined : ["Abrindo a conversa…"]} /></li>}
         </ol>
       </div>
       <Erro>{c.erro}</Erro>

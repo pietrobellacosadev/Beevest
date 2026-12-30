@@ -3,7 +3,7 @@ import { type ChangeEvent, useState } from "react";
 import { Link } from "react-router";
 import { type Ativo, diaBr, hoje, type Movimentacao, numero as le } from "../motor/carteira.ts";
 import { type Operacao, rateia } from "../motor/documento.ts";
-import { beeai, Rosto, Texto } from "./BeeAI.tsx";
+import { beeai, Pensa, Rosto, Texto } from "./BeeAI.tsx";
 import { type Carteira, criaCarteira, gravaVarias, useCarteiras } from "./carteiras.ts";
 import { enviaPdf } from "./conta.ts";
 import { EscolheAtivo } from "./Movimento.tsx";
@@ -40,7 +40,7 @@ export function Documentos() {
         </>}
       </Painel>
       <div className="coluna xl:col-span-2">
-        {ocupado ? <section className="painel flex-row! items-center gap-3"><Rosto pensa /><p role="status">Lendo o documento. Pode levar um minuto.</p></section>
+        {ocupado ? <section className="painel"><Pensa frases={["Lendo o documento. Pode levar um minuto.", "Separando o que importa…", "Ainda lendo. Falta pouco…"]} /></section>
           : !veio ? <section className="painel items-center! py-10 text-center"><Rosto className="size-20" /><p className="mt-3 max-w-sm leading-snug text-balance text-suave">O que ela ler aparece aqui.</p></section>
           : veio.resumo !== undefined ? <section className="painel"><div className="flex items-center gap-3"><Rosto /><h2 className="min-w-0 truncate">{veio.nome}</h2></div><div className="mt-3 max-w-prose leading-snug"><Texto publico>{veio.resumo}</Texto></div><Cortado {...veio} /><p className="mt-4 text-[0.9375rem] leading-snug text-suave">A BeeAI pode errar: os números importantes, confira no documento. Ela não recomenda investimentos.</p></section>
           : <Confere key={veio.vez} {...veio} />}

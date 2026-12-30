@@ -34,6 +34,23 @@ test("a conversa usa os números da carteira, fica guardada e pode ser excluída
   await expect(log).toContainText("O que quer saber?");
 });
 
+test("enquanto a BeeAI pensa, o rosto se mexe e a frase muda com a demora", async ({ page }) => {
+  await comConta(page);
+  await page.goto("/beeai/conversa");
+  let solta = () => {};
+  const espera = new Promise<void>((r) => { solta = r; });
+  await page.route("**/api/beeai/pergunta", async (rota) => { await espera; await rota.continue(); });
+  await pergunta(page, "Como está a minha carteira?");
+  const log = page.getByRole("log", { name: "Conversa" }), rosto = log.locator(".rosto.pensa");
+  await expect(log.getByRole("status")).toHaveText("Lendo os números…");
+  expect(await rosto.evaluate((e) => e.getAnimations({ subtree: true }).length)).toBeGreaterThanOrEqual(3);
+  await expect(log.locator(".favinhos .forma")).toHaveCount(5);
+  await expect(log.getByRole("status")).toHaveText("Juntando as peças…");
+  solta();
+  await expect(rosto).toHaveCount(0);
+  await expect(log).toContainText("Resumo:");
+});
+
 test("número inventado é corrigido, recomendação não aparece, e a falha devolve a pergunta", async ({ page }) => {
   await comConta(page);
   await page.goto("/beeai/conversa");
