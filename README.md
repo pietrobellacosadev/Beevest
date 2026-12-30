@@ -9,7 +9,7 @@
 
 O Beevest reúne em um lugar só o que hoje fica espalhado entre corretoras, planilhas e sites de cotação: as carteiras, a rentabilidade de verdade, os proventos, os indicadores de cada ativo e o planejamento. Os dados vêm de fontes públicas e gratuitas, como a B3, o Banco Central e a CVM.
 
-**[Vídeo de demonstração](#vídeo)** · [Como cada número é calculado](docs/CALCULOS.md) · [Como configurar e publicar](docs/CONFIGURAR.md)
+**[Abrir o site](https://beevest.pages.dev)** · **[Vídeo de demonstração](#vídeo)** · [Como cada número é calculado](docs/CALCULOS.md) · [Como configurar e publicar](docs/CONFIGURAR.md)
 
 ## Vídeo
 
@@ -81,11 +81,11 @@ O que não dá para calcular não aparece na tela. A única estimativa do sistem
 |---|---|
 | **Simulador de investimentos** | Aonde os aportes chegam com juros compostos, imposto e inflação, e quanto falta para uma meta |
 | **Renda passiva** | Quanto juntar para receber o valor que você quer por mês e em quanto tempo chega lá |
-| **Calendário financeiro** | Proventos, vencimentos, reuniões do Copom e os dados do IBGE no mesmo mês |
+| **Calendário financeiro** | Dividendos, JCP, vencimentos e reuniões do Copom no mesmo mês |
 
 | Simulador de investimentos | Calendário financeiro |
 |---|---|
-| ![Simulador com o crescimento do patrimônio](docs/telas/simulador.png) | ![Calendário com proventos e eventos econômicos](docs/telas/calendario.png) |
+| ![Simulador com o crescimento do patrimônio](docs/telas/simulador.png) | ![Calendário com dividendos, JCP e reuniões do Copom](docs/telas/calendario.png) |
 
 ### BeeAI
 
@@ -114,7 +114,7 @@ A assistente do Beevest. Tem uma área só dela no menu e, no computador, um bot
 
 **O que sai do site.** Vão para a IA da Cloudflare os números da carteira e a pergunta. O nome, o e-mail e os nomes das carteiras não vão. Na leitura de documentos, o PDF vai inteiro, com o que estiver escrito nele; a tela avisa antes, e o Beevest não guarda o arquivo.
 
-A BeeAI precisa de uma chave gratuita da Cloudflare: veja [como ligar](docs/CONFIGURAR.md#ligar-a-beeai). Sem ela, todas as outras telas funcionam. Nas imagens e no vídeo, os textos dela são exemplos.
+No site publicado ela já está ligada. No seu computador, precisa de uma chave gratuita da Cloudflare: veja [como ligar](docs/CONFIGURAR.md#ligar-a-beeai). Sem ela, todas as outras telas funcionam. Nas imagens e no vídeo, os textos dela são exemplos.
 
 ### Conta e aparência
 
@@ -147,6 +147,7 @@ O banco é criado sozinho, dentro da pasta do projeto. Para entrar sem configura
 | `npm run teste` | Testa os cálculos e a leitura das fontes |
 | `npm run e2e` | Compila e testa as telas no computador e no celular |
 | `npm run build` | Confere os tipos e compila |
+| `npm run publica` | Publica o site na Cloudflare |
 
 As chaves do Google, do e-mail e da BeeAI são opcionais e estão em [Como configurar](docs/CONFIGURAR.md).
 
@@ -167,12 +168,13 @@ fontes públicas ──► coleta/ ──► banco D1 ──► worker/ ──�
 | `coleta/` | O Market Intelligence: uma função por fonte |
 | `worker/` | A API: contas, carteiras, mercado, alertas e BeeAI |
 | `src/` | As telas |
+| `pages/` | A publicação: o endereço do site e o repasse do `/api` |
 | `db/migrations/` | O desenho do banco |
 | `e2e/` | Os testes de tela, com Google, e-mail e IA de mentira |
 
 **Tecnologias:** TypeScript, React, Tailwind CSS, Motion, [Glisse](https://glisse.kelvinzhang.ca), ECharts, Vite, Hono, Cloudflare Workers, D1 e Playwright.
 
-A coleta roda sozinha pelo GitHub Actions depois de o site ser publicado: cotações à noite, tudo de manhã e notícias de hora em hora. Se uma fonte falhar, as outras seguem. Veja [cada fonte e o que ela traz](docs/CONFIGURAR.md#dados-do-mercado).
+A coleta roda sozinha pelo GitHub Actions: cotações à noite, tudo de manhã e notícias de hora em hora. Se uma fonte falhar, as outras seguem. Veja [cada fonte e o que ela traz](docs/CONFIGURAR.md#dados-do-mercado).
 
 ## Testes
 

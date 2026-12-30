@@ -12,6 +12,8 @@ Copie `.dev.vars.exemplo` para `.dev.vars`, preencha o que for usar e reinicie o
 
 ## Ligar a BeeAI
 
+No site publicado, ela já vem ligada ao Worker, sem chave. Os passos abaixo são para usá-la no `npm run dev`.
+
 Ela usa o modelo Gemma 4 26B, do Google, que roda na Cloudflare. O plano gratuito dá 10 mil neurônios por dia, que voltam às 21h de Brasília.
 
 1. Entre em [dash.cloudflare.com](https://dash.cloudflare.com) e copie o **Account ID** para `IA_CONTA`.
@@ -36,15 +38,15 @@ A pessoa cria a conta com nome, e-mail e senha e confirma um código que chega n
 Sem configurar nada, o `npm run dev` mostra o código na própria tela. Para enviar o e-mail de verdade:
 
 1. Crie uma chave em [resend.com/api-keys](https://resend.com/api-keys) e coloque em `RESEND_SEGREDO`, no `.dev.vars`.
-2. O remetente de teste, `onboarding@resend.dev`, só entrega para o e-mail do dono da conta no Resend. Para entregar a qualquer pessoa, confirme um domínio no Resend e troque o `REMETENTE` no `wrangler.jsonc`.
+2. O remetente de teste, `onboarding@resend.dev`, só entrega para o e-mail do dono da conta no Resend. Para entregar a qualquer pessoa, confirme um domínio no Resend e troque o `REMETENTE` em `env.producao`, no `wrangler.jsonc`.
 
-Antes de publicar o site, falta pôr o [Turnstile](https://developers.cloudflare.com/turnstile/) no pedido do código: sem ele, um programa conseguiria gastar os envios do dia.
+Quando confirmar o domínio, ponha também o [Turnstile](https://developers.cloudflare.com/turnstile/) no pedido do código: sem ele, um programa conseguiria gastar os envios do dia.
 
 ## Como funcionam os alertas de preço
 
 O alerta olha o preço de fechamento, porque é o que as fontes gratuitas trazem: o que acontece durante o pregão não conta. Cada fechamento novo é conferido uma vez, quando a pessoa abre o site ou de hora em hora, pelo agendamento da Cloudflare (`triggers` no `wrangler.jsonc`). Se houver desdobramento, o valor pedido muda junto.
 
-O aviso aparece no topo do site e, se a pessoa quiser, vai por e-mail, pelo mesmo Resend do código de entrada. Depois de publicar, escreva o endereço do site em `SITE`, dentro de `vars` no `wrangler.jsonc`: é o link do e-mail.
+O aviso aparece no topo do site e, se a pessoa quiser, vai por e-mail, pelo mesmo Resend do código de entrada. O endereço do site nos e-mails é o `SITE`, em `env.producao` no `wrangler.jsonc`.
 
 ## Dados do mercado
 
@@ -66,7 +68,6 @@ npm run coleta -- --so=b3,indices    # só algumas fontes
 | `fiis` | Valor patrimonial da cota e rendimento de cada mês de FIIs, e valor patrimonial dos Fiagros, informados à CVM |
 | `balancos` | Receita, lucro, patrimônio e quantidade de ações, dos balanços entregues à CVM |
 | `proventos` | Dividendos, JCP, rendimentos de FIIs e devoluções de capital, por papel, e os desdobramentos, grupamentos e bonificações, da B3 |
-| `agenda` | Dias em que o IBGE divulga IPCA, PIB, desemprego, indústria, comércio e serviços |
 | `noticias` | Manchetes do InfoMoney, do Money Times, da Exame e do Banco Central: só o título, o endereço e a hora, dos últimos 60 dias |
 | `radar` | Os indicadores de todas as ações e FIIs, calculados no fim da coleta para o Radar de oportunidades |
 
@@ -84,15 +85,24 @@ Se uma fonte falhar, as outras seguem e o GitHub avisa por e-mail. Cada coleta r
 
 ## Publicar
 
-O site ainda não foi publicado. Quando for a hora, com o [wrangler](https://developers.cloudflare.com/workers/wrangler/) já conectado à sua conta:
+O site está em [beevest.pages.dev](https://beevest.pages.dev). São duas partes na Cloudflare, as duas com o nome `beevest`:
 
-1. `npx wrangler d1 create beevest` e troque o `database_id` do `wrangler.jsonc` pelo que ele mostrar.
-2. `npx wrangler d1 migrations apply DB --remote`.
-3. Grave cada chave com `npx wrangler secret put NOME`: `GOOGLE_CLIENTE`, `GOOGLE_SEGREDO`, `RESEND_SEGREDO`, `IA_CONTA` e `IA_SEGREDO`.
-4. `npm run build` e `npx wrangler deploy`.
-5. Escreva o endereço do site em `SITE`, no `wrangler.jsonc`, inclua-o no cliente do Google e ligue a coleta no GitHub, como está acima.
+| Parte | O que faz | Configuração |
+|---|---|---|
+| **Pages** | Entrega as telas e repassa o `/api` | `pages/wrangler.jsonc` |
+| **Worker** | O servidor, com o banco D1, a BeeAI e o agendamento dos alertas | `env.producao`, no `wrangler.jsonc` |
 
-Antes de abrir para outras pessoas, falta o Turnstile no pedido do código e um domínio confirmado no Resend.
+Para publicar uma mudança, com o [wrangler](https://developers.cloudflare.com/workers/wrangler/) conectado à conta:
+
+```sh
+npm run publica
+```
+
+Ele compila, atualiza o desenho do banco e publica as duas partes. As chaves não passam por ele: ficam nos segredos do Worker, em **Workers & Pages > beevest > Settings > Variables and Secrets**, e continuam lá a cada publicação. São `GOOGLE_CLIENTE`, `GOOGLE_SEGREDO` e `RESEND_SEGREDO`.
+
+Para publicar em outra conta, crie antes o banco com `npx wrangler d1 create beevest`, troque o `database_id`, crie o projeto com `npx wrangler pages project create beevest --production-branch main --force` e use o endereço que ele mostrar em `SITE` e no cliente do Google. Depois ligue a coleta no GitHub, como está acima.
+
+Antes de abrir para quem não usa o Google, faltam um domínio confirmado no Resend e o Turnstile no pedido do código.
 
 ## O que fica guardado
 
