@@ -113,18 +113,19 @@ test("dividendos: o que já caiu e o que ainda vem", async ({ page }) => {
   await expect(painel(page, "Ao longo do tempo").getByRole("img")).toHaveAccessibleName(/2025 R\$\s100,00/);
 });
 
-test("o calendário junta os vencimentos, a economia e os feriados", async ({ page }) => {
+test("o calendário só mostra proventos, vencimentos e Copom", async ({ page }) => {
   await comConta(page);
   await titulo(page, await cria(page, "Minha"));
   await page.goto("/planejar");
   await page.getByRole("link", { name: /Calendário financeiro/ }).filter({ visible: true }).click();
   await expect(page.getByRole("heading", { name: "Dezembro de 2026" })).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("Último dia útil do ano");
+  await expect(painel(page, "Daqui até o fim do mês")).toContainText("Nada marcado");
   await page.getByRole("button", { name: "Próximo mês" }).click();
   await expect(page).toHaveURL(/mes=2027-01/);
   const mes = painel(page, "Neste mês");
-  for (const texto of ["Confraternização Universal", "IPCA de dezembro", "Vence CDB do banco", "Copom decide a Selic"]) await expect(mes).toContainText(texto);
-  await page.locator("fieldset").getByText("Seus investimentos").click();
+  for (const texto of ["Vence CDB do banco", "Copom decide a Selic"]) await expect(mes).toContainText(texto);
+  await expect(mes.getByRole("listitem")).toHaveCount(2);
+  await page.locator("fieldset").getByText("Vencimentos").click();
   await expect(mes).not.toContainText("Copom");
   await page.getByRole("button", { name: /15 de janeiro, 1 evento/ }).click();
   await expect(painel(page, "Sexta-feira, 15 de janeiro").getByRole("link", { name: "Vence CDB do banco" })).toBeVisible();

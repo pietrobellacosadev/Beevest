@@ -1,39 +1,37 @@
 import { Button } from "glisse";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { COPOM, semPregao } from "../motor/calendario.ts";
+import { COPOM } from "../motor/calendario.ts";
 import { avalia, hoje, nomeDe, resume } from "../motor/carteira.ts";
 import { recebimentos, soma, somaMeses } from "../motor/evolucao.ts";
 import { ehTitulo } from "../motor/rendafixa.ts";
 import { doAtivo } from "./areas.ts";
-import { leJson, useBusca, useHistorico } from "./busca.ts";
+import { useHistorico } from "./busca.ts";
 import { abreCarteiras, type Dados, useCarteiras } from "./carteiras.ts";
 import { DE_QUE } from "./Dividendos.tsx";
 import { Espera, Fichas, Pagina, Painel } from "./Pagina.tsx";
 import { Dinheiro, Icone, MostraMais, type NomeDoIcone, POR_VEZ } from "./ui.tsx";
 
-const TIPOS = [["tudo", "Tudo"], ["meu", "Seus investimentos"], ["economia", "Economia"], ["feriado", "Bolsa fechada"]] as const;
-type Evento = { data: string; tipo: "meu" | "economia" | "feriado"; icone: NomeDoIcone; titulo: string; valor?: number; detalhe?: string; para?: string };
+const TIPOS = [["tudo", "Tudo"], ["provento", "Proventos"], ["vencimento", "Vencimentos"], ["copom", "Copom"]] as const;
+type Evento = { data: string; tipo: "provento" | "vencimento" | "copom"; icone: NomeDoIcone; titulo: string; valor?: number; detalhe?: string; para?: string };
 
-/** O que vai acontecer, do que a pessoa tem e da economia. */
+/** O que mexe com o dinheiro da pessoa: os proventos, os vencimentos e as decisões da Selic. */
 function useEventos(anos: number[]) {
   const dados = useCarteiras(), tem = dados && typeof dados === "object" ? dados : undefined, reais = useMemo(() => tem?.carteiras.filter((k) => !k.simulada) ?? [], [tem]);
-  const agenda = useBusca("agenda", leJson<{ data: string; titulo: string }[]>("/api/mercado/agenda")), historico = useHistorico(reais.flatMap((k) => k.movimentacoes.flatMap((m) => m.codigo ?? [])), Math.min(Number(hoje().slice(0, 4)), ...anos) - 1);
+  const historico = useHistorico(reais.flatMap((k) => k.movimentacoes.flatMap((m) => m.codigo ?? [])), Math.min(Number(hoje().slice(0, 4)), ...anos) - 1);
   const meus = useMemo(() => (tem ? dela({ ...tem, carteiras: reais }, historico.dados?.proventos ?? []) : []), [tem, reais, historico.dados]);
   const eventos: Evento[] = [
     ...meus,
-    ...(agenda.dados ?? []).map((a) => ({ data: a.data, tipo: "economia" as const, icone: "grafico" as const, titulo: a.titulo, detalhe: "Divulgação do IBGE, às 9h" })),
-    ...COPOM.map((data) => ({ data, tipo: "economia" as const, icone: "banco" as const, titulo: "Copom decide a Selic", detalhe: "O Banco Central anuncia depois das 18h30" })),
-    ...anos.flatMap(semPregao).map(([data, titulo]) => ({ data, tipo: "feriado" as const, icone: "calendario" as const, titulo, detalhe: "A bolsa não abre" })),
+    ...COPOM.map((data) => ({ data, tipo: "copom" as const, icone: "banco" as const, titulo: "Copom decide a Selic", detalhe: "O Banco Central anuncia depois das 18h30" })),
   ];
-  return { eventos, erro: agenda.erro || historico.erro || (dados === "falhou" ? "Não deu para abrir suas carteiras. Confira a internet." : ""), refaz: () => { if (dados === "falhou") abreCarteiras(); if (agenda.erro) agenda.refaz(); if (historico.erro) historico.refaz(); } };
+  return { eventos, erro: historico.erro || (dados === "falhou" ? "Não deu para abrir suas carteiras. Confira a internet." : ""), refaz: () => { if (dados === "falhou") abreCarteiras(); if (historico.erro) historico.refaz(); } };
 }
 function dela({ carteiras, ativos }: Dados, proventos: Parameters<typeof recebimentos>[1]): Evento[] {
   const contas = carteiras.map((k) => k.movimentacoes), dia = hoje(), nome = (c: string) => nomeDe(ativos[c]), tem = new Set(contas.flatMap((m) => resume(m).posicoes.map((p) => p.codigo)));
   return [
-    ...recebimentos(contas, proventos, dia).filter((r) => r.pagamento).map((r): Evento => ({ data: r.pagamento!, tipo: "meu", icone: "moedas", titulo: `${DE_QUE[r.tipo] ?? r.tipo} de ${nome(r.codigo)}`, valor: r.total, detalhe: r.recebido ? "Caiu na conta" : "Cai na conta", para: "/carteira/dividendos" })),
-    ...proventos.filter((p) => p.com >= dia && tem.has(p.codigo)).map((p): Evento => ({ data: p.com, tipo: "meu", icone: "moedas", titulo: `Data com de ${nome(p.codigo)}`, detalhe: "Quem tiver o papel no fim do dia recebe", para: doAtivo(p.codigo) })),
-    ...contas.flatMap((movs) => avalia(movs, ativos).itens).filter((i) => i.ativo.vencimento).map((i): Evento => ({ data: i.ativo.vencimento!, tipo: "meu", icone: "cadeado", titulo: `Vence ${i.ativo.nome}`, valor: ehTitulo(i.codigo) ? i.custo : undefined, detalhe: ehTitulo(i.codigo) ? "Valor aplicado" : "Tesouro Direto", para: doAtivo(i.codigo) })),
+    ...recebimentos(contas, proventos, dia).filter((r) => r.pagamento).map((r): Evento => ({ data: r.pagamento!, tipo: "provento", icone: "moedas", titulo: `${DE_QUE[r.tipo] ?? r.tipo} de ${nome(r.codigo)}`, valor: r.total, detalhe: r.recebido ? "Caiu na conta" : "Cai na conta", para: "/carteira/dividendos" })),
+    ...proventos.filter((p) => p.com >= dia && tem.has(p.codigo)).map((p): Evento => ({ data: p.com, tipo: "provento", icone: "moedas", titulo: `Data com de ${nome(p.codigo)}`, detalhe: "Quem tiver o papel no fim do dia recebe", para: doAtivo(p.codigo) })),
+    ...contas.flatMap((movs) => avalia(movs, ativos).itens).filter((i) => i.ativo.vencimento).map((i): Evento => ({ data: i.ativo.vencimento!, tipo: "vencimento", icone: "cadeado", titulo: `Vence ${i.ativo.nome}`, valor: ehTitulo(i.codigo) ? i.custo : undefined, detalhe: ehTitulo(i.codigo) ? "Valor aplicado" : "Tesouro Direto", para: doAtivo(i.codigo) })),
   ];
 }
 

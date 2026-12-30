@@ -318,30 +318,6 @@ const balancos: Fonte = async (c, p) => {
   }
 };
 
-/* ---------- IBGE ---------- */
-
-/** As divulgações que mexem com os investimentos, entre as dezenas que o IBGE faz. */
-const DIVULGACOES: Record<string, string> = {
-  "indice-nacional-de-precos-ao-consumidor-amplo": "IPCA", "indice-nacional-de-precos-ao-consumidor-amplo-15": "IPCA-15", "indice-nacional-de-precos-ao-consumidor": "INPC",
-  "contas-nacionais-trimestrais": "PIB", "pesquisa-nacional-por-amostra-de-domicilios-continua-mensal": "Desemprego",
-  "pesquisa-industrial-mensal-producao-fisica-brasil": "Produção da indústria", "pesquisa-mensal-de-comercio": "Vendas do comércio", "pesquisa-mensal-de-servicos": "Volume de serviços",
-};
-const MESES = ["", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-type Divulgacao = { data_divulgacao: string; alias_produto: string; ano_referencia_inicio: number; mes_referencia_inicio: number; mes_referencia_fim: number };
-export function divulgacao(i: Divulgacao) {
-  const nome = DIVULGACOES[i.alias_produto], mes = i.mes_referencia_fim || i.mes_referencia_inicio;
-  if (!nome) return [];
-  return [{ data: vira(i.data_divulgacao.slice(0, 10)), titulo: nome === "PIB" ? `PIB do ${Math.ceil(mes / 3)}º trimestre` : mes ? `${nome} de ${MESES[mes]}` : nome }];
-}
-const agenda: Fonte = async (c, p) => {
-  const dia = (d: string) => `${d.slice(5)}-${d.slice(0, 4)}`, desde = [p.desde, soma(p.hoje, -365)].sort()[1]; // esta API quer mês-dia-ano, e a tela só mostra o último ano
-  const r = await json<{ items: Divulgacao[]; totalPages: number }>(`https://servicodados.ibge.gov.br/api/v3/calendario/?${new URLSearchParams({ de: dia(desde), ate: dia(soma(p.hoje, 400)), qtd: "1000" })}`);
-  if (!r?.items.length || r.totalPages > 1) throw new Error("o calendário do IBGE veio vazio ou em partes");
-  const itens = r.items.flatMap(divulgacao);
-  if (!itens.length) throw new Error("o IBGE mudou os nomes das divulgações");
-  c.agenda(desde, itens);
-};
-
 /* ---------- Notícias ---------- */
 
 const SINAIS: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -395,4 +371,4 @@ const radar: Fonte = async (c, _, consulta) => {
   for (const tipo of ["acao", "fii"]) c.radar(tipo, lista(papeis.filter((p) => p.tipo === tipo), (codigo) => (tipo === "acao" ? balancos.get(codigo.slice(0, 4)) ?? [] : []), historico), ate);
 };
 
-export const FONTES: Record<string, Fonte> = { b3, indices, bancoCentral, tesouro, binance, empresas, fiis, balancos, proventos, agenda, noticias, radar };
+export const FONTES: Record<string, Fonte> = { b3, indices, bancoCentral, tesouro, binance, empresas, fiis, balancos, proventos, noticias, radar };

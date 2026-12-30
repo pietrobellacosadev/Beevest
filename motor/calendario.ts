@@ -27,12 +27,6 @@ export function uteis(de: string, ate: string) {
   for (let d = de; d < ate; d = soma(d, 1)) if (util(d)) n++;
   return n;
 }
-/** Os dias de semana em que a bolsa não abre: os feriados, a véspera de Natal e o último dia útil do ano. */
-export function semPregao(ano: number): [string, string][] {
-  let ultimo = `${ano}-12-31`;
-  while (!util(ultimo)) ultimo = soma(ultimo, -1);
-  return [...feriados(ano), [`${ano}-12-24`, "Véspera de Natal"] as [string, string], [ultimo, "Último dia útil do ano"] as [string, string]].filter(([d]) => new Date(d).getUTCDay() % 6 !== 0).sort(([a], [b]) => (a < b ? -1 : 1));
-}
 
 /** O segundo dia de cada reunião do Copom, quando sai a nova Selic, às 18h30. O Banco Central publica o ano seguinte em junho. */
 // shortcut: as datas são escritas à mão, uma vez por ano; as de 2028 saem em junho de 2027.

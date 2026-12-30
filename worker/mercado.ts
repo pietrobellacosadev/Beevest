@@ -58,8 +58,6 @@ mercado.get("/radar", async (c) => c.body(await c.env.DB.prepare("SELECT lista F
 /** As 300 mais novas. */
 mercado.get("/noticias", async (c) => c.json((await c.env.DB.prepare("SELECT url, titulo, fonte, em FROM noticia ORDER BY em DESC LIMIT 300").all()).results));
 
-/** As divulgações do IBGE, do último ano em diante. */
-mercado.get("/agenda", async (c) => c.json((await c.env.DB.prepare("SELECT data, titulo FROM agenda WHERE data >= date('now', '-1 year') ORDER BY data").all()).results));
 
 /** O setor e os balanços dos últimos anos das empresas donas destes códigos. PETR3 e PETR4 têm os mesmos. */
 mercado.get("/fundamentos", async (c) => {

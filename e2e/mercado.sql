@@ -44,7 +44,6 @@ INSERT OR REPLACE INTO balanco (cnpj, fim, inicio, receita, lucro, patrimonio, a
   ('33000167000101', '2024-12-31', '2024-01-01', 900, -30, 500, 12), ('33000167000101', '2025-09-30', '2025-01-01', 700, 70, 550, 12),
   ('33000167000101', '2025-12-31', '2025-01-01', 1000, 100, 560, 12), ('33000167000101', '2026-09-30', '2026-01-01', 900, 90, 600, 12);
 INSERT OR REPLACE INTO serie (codigo, ano, dias) VALUES ('HGLG11 patrimonio', 2026, '{"11-01": 200}');
-INSERT OR REPLACE INTO agenda (data, titulo) VALUES ('2027-01-12', 'IPCA de dezembro');
 -- As manchetes: duas citam a Petrobras, e as outras enchem a página para o "Mostrar mais".
 INSERT OR REPLACE INTO noticia (url, titulo, fonte, em) VALUES
   ('https://exemplo.com/petrobras', 'Petrobras (PETR4) anuncia dividendos', 'InfoMoney', unixepoch('2026-12-29 12:00')), ('https://exemplo.com/petroleo', 'Petrobras descobre óleo novo', 'Money Times', unixepoch('2026-12-28 12:00')), ('https://exemplo.com/pix', 'BC muda regras do Pix', 'Banco Central', unixepoch('2026-12-20 12:00'));

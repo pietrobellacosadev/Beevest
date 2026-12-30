@@ -6,7 +6,7 @@ import { deflateRawSync } from "node:zlib";
 import { abreZip, csv, linhas } from "./baixa.ts";
 import { confereSql } from "../worker/alertas.ts";
 import { Colheita } from "./banco.ts";
-import { acoesDe, codigoDoIsin, cotacao, divulgacao, fatorDe, FONTES, lancaConta, lucroDe, nomeDoTitulo, feed, interessa } from "./fontes.ts";
+import { acoesDe, codigoDoIsin, cotacao, fatorDe, FONTES, lancaConta, lucroDe, nomeDoTitulo, feed, interessa } from "./fontes.ts";
 
 // Linhas de verdade do arquivo da B3 de 28/12/2026.
 const PETR4 = "012026122802PETR4       010PETROBRAS   PN  EDJ N2   R$  000000000410400000000041690000000004091000000000413700000000041630000000004163000000000416428494000000000048807000000000201953581300000000000000009999123100000010000000000000BRPETRACNPR6232";
@@ -190,11 +190,4 @@ test("das notícias, só o que é de dinheiro, com a hora e o endereço certos",
   assert.deepEqual([b.url, b.titulo, b.em], ["https://www.bcb.gov.br/detalhenoticia/1/nota", "BC & CMN", Date.parse("2026-12-28T17:57:57Z") / 1000]);
   assert.equal(feed("<item><title>x</title><link>https://x.com/a</link><pubDate>2026-12-29T17:21:57</pubDate></item>")[0].em, Date.parse("2026-12-29T20:21:57Z") / 1000);
   assert.deepEqual([["Mercados", "B3"], ["Sem Categoria", "Economia"], ["Internacional", "Economia"], ["Política"], []].map(interessa), [true, true, false, false, true]);
-});
-
-test("a agenda do IBGE só com o que mexe com investimentos", () => {
-  const d = (alias_produto: string, inicio: number, fim = 0) => divulgacao({ data_divulgacao: "12/01/2027 09:00:00", alias_produto, ano_referencia_inicio: 2026, mes_referencia_inicio: inicio, mes_referencia_fim: fim });
-  assert.deepEqual(d("indice-nacional-de-precos-ao-consumidor-amplo", 12), [{ data: "2027-01-12", titulo: "IPCA de dezembro" }]);
-  assert.equal(d("contas-nacionais-trimestrais", 7, 9)[0]?.titulo, "PIB do 3º trimestre");
-  assert.deepEqual(d("censo-da-educacao", 1), []);
 });

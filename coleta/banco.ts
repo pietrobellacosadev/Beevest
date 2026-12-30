@@ -34,8 +34,6 @@ export class Colheita {
   #balancos = new Map<string, Valor[]>();
   #proventos = new Map<string, Provento[]>();
   #eventos = new Map<string, Valor[]>();
-  #agenda = new Set<string>();
-  #agendaDesde = "";
   #noticias = new Map<string, Valor[]>();
   #radar = new Map<string, Valor[]>();
 
@@ -75,12 +73,6 @@ export class Colheita {
     this.#eventos.set(`${codigo} ${data} ${tipo}`, [codigo, data, tipo, fator]);
   }
 
-  /** As divulgações de um dia em diante: substituem as que estavam no banco, porque as datas mudam. */
-  agenda(desde: string, itens: { data: string; titulo: string }[]) {
-    this.#agendaDesde = this.ate = desde;
-    for (const i of itens) this.#agenda.add(`(${[i.data, i.titulo].map(q)})`);
-  }
-
   noticia(n: { url: string; titulo: string; em: number }, fonte: string) {
     this.#noticias.set(n.url, [n.url, n.titulo, fonte, n.em]);
     const dia = new Date(n.em * 1000).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -106,7 +98,6 @@ export class Colheita {
       ...grava("provento", ["codigo", "com", "tipo", "parcela", "valor", "pagamento"], 4, [...this.#proventos.values()].flatMap((partes) =>
         partes.sort((a, b) => (a.pagamento ?? "9").localeCompare(b.pagamento ?? "9") || a.valor - b.valor).map((p, i) => [p.codigo, p.com, p.tipo, i, p.valor, p.pagamento]))),
       ...grava("evento", ["codigo", "data", "tipo", "fator"], 3, [...this.#eventos.values()]),
-      ...(this.#agenda.size ? [`DELETE FROM agenda WHERE data >= ${q(this.#agendaDesde)};`, `INSERT INTO agenda (data, titulo) VALUES ${[...this.#agenda]};`] : []),
       ...grava("noticia", ["url", "titulo", "fonte", "em"], 1, [...this.#noticias.values()]),
       ...(this.#noticias.size ? [`DELETE FROM noticia WHERE em < ${em - 60 * 86_400};`] : []),
       ...grava("radar", ["tipo", "lista"], 1, [...this.#radar.values()]),

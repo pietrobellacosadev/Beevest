@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { feriados, pascoa, semPregao, uteis } from "./calendario.ts";
+import { feriados, pascoa, uteis } from "./calendario.ts";
 import { avalia } from "./carteira.ts";
 import { evolucao } from "./evolucao.ts";
 import { codigoDe, curva, imposto, movsDe, noVencimento, type Titulo } from "./rendafixa.ts";
@@ -14,7 +14,6 @@ test("feriados e dias úteis", () => {
   assert.equal(feriados(2027).get("2027-05-27"), "Corpus Christi");
   assert.equal(uteis("2027-01-01", "2028-01-01"), 251); // 261 dias de semana menos 10 feriados
   assert.equal(uteis("2024-01-01", "2025-01-01"), 253);
-  assert.ok(semPregao(2027).some(([d]) => d === "2027-12-31") && !semPregao(2027).some(([d]) => d === "2027-05-01")); // sábado
 });
 
 test("o CDI de um dia só entra no valor do dia seguinte, na porcentagem contratada", () => {

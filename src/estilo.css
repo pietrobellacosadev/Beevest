@@ -146,15 +146,15 @@
   .mes [aria-current] b { @apply bg-ambar text-noite; }
   .mes [aria-pressed="true"] { @apply border-ambar bg-ambar/15; }
   .mes small { @apply block truncate text-[0.8125rem] leading-snug; }
-  .mes small:is(.meu, .economia, .feriado) { @apply rounded-md px-1.5 py-0.5; }
-  .mes small.meu { @apply bg-ambar font-semibold text-noite; }
-  .mes small.economia { @apply border border-destaque; }
-  .mes small.feriado { @apply bg-linha; }
+  .mes small:is(.provento, .copom, .vencimento) { @apply rounded-md px-1.5 py-0.5; }
+  .mes small.provento { @apply bg-ambar font-semibold text-noite; }
+  .mes small.copom { @apply border border-destaque; }
+  .mes small.vencimento { @apply bg-linha; }
   .pontos { @apply flex h-2 gap-0.5; }
   .pontos i, .ponto { @apply size-2 rounded-full; }
-  :is(.pontos i, .ponto).meu { @apply bg-ambar; }
-  :is(.pontos i, .ponto).economia { @apply border-2 border-destaque; }
-  :is(.pontos i, .ponto).feriado { @apply rounded-none bg-suave; }
+  :is(.pontos i, .ponto).provento { @apply bg-ambar; }
+  :is(.pontos i, .ponto).copom { @apply border-2 border-destaque; }
+  :is(.pontos i, .ponto).vencimento { @apply rounded-none bg-suave; }
   .legenda { @apply flex flex-wrap gap-x-6 gap-y-1 text-[0.9375rem]; }
   .legenda li { @apply flex items-center gap-2; }
   .legenda .principal { @apply text-lg font-semibold; }

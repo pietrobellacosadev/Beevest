@@ -49,7 +49,7 @@ export const AREAS: Area[] = [
       ["Para os seus planos", [
         ["Simulador de investimentos", "calculadora", "O crescimento do patrimônio com juros compostos.", "/planejar/simulador"],
         ["Renda passiva", "broto", "Quanto seus investimentos podem render por mês.", "/planejar/renda-passiva"],
-        ["Calendário financeiro", "calendario", "Dividendos, vencimentos e eventos econômicos.", "/planejar/calendario"],
+        ["Calendário financeiro", "calendario", "Dividendos, JCP, vencimentos e Copom.", "/planejar/calendario"],
       ]],
     ],
   },
