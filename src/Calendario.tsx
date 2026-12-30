@@ -18,13 +18,14 @@ type Evento = { data: string; tipo: "provento" | "vencimento" | "copom"; icone: 
 /** O que mexe com o dinheiro da pessoa: os proventos, os vencimentos e as decisões da Selic. */
 function useEventos(anos: number[]) {
   const dados = useCarteiras(), tem = dados && typeof dados === "object" ? dados : undefined, reais = useMemo(() => tem?.carteiras.filter((k) => !k.simulada) ?? [], [tem]);
-  const historico = useHistorico(reais.flatMap((k) => k.movimentacoes.flatMap((m) => m.codigo ?? [])), Math.min(Number(hoje().slice(0, 4)), ...anos) - 1);
+  const codigos = reais.flatMap((k) => k.movimentacoes.flatMap((m) => m.codigo ?? [])), historico = useHistorico(codigos, Math.min(Number(hoje().slice(0, 4)), ...anos) - 1);
   const meus = useMemo(() => (tem ? dela({ ...tem, carteiras: reais }, historico.dados?.proventos ?? []) : []), [tem, reais, historico.dados]);
   const eventos: Evento[] = [
     ...meus,
     ...COPOM.map((data) => ({ data, tipo: "copom" as const, icone: "banco" as const, titulo: "Copom decide a Selic", detalhe: "O Banco Central anuncia depois das 18h30" })),
   ];
-  return { eventos, erro: historico.erro || (dados === "falhou" ? "Não deu para abrir suas carteiras. Confira a internet." : ""), refaz: () => { if (dados === "falhou") abreCarteiras(); if (historico.erro) historico.refaz(); } };
+  const abrindo = dados === "abrindo" || (codigos.some((c) => !ehTitulo(c)) && !historico.erro && (historico.velho || !historico.dados));
+  return { eventos, abrindo, erro: historico.erro || (dados === "falhou" ? "Não deu para abrir suas carteiras. Confira a internet." : ""), refaz: () => { if (dados === "falhou") abreCarteiras(); if (historico.erro) historico.refaz(); } };
 }
 function dela({ carteiras, ativos }: Dados, proventos: Parameters<typeof recebimentos>[1]): Evento[] {
   const contas = carteiras.map((k) => k.movimentacoes), dia = hoje(), nome = (c: string) => nomeDe(ativos[c]), tem = new Set(contas.flatMap((m) => resume(m).posicoes.map((p) => p.codigo)));
@@ -42,7 +43,7 @@ export function Calendario() {
   const [tipo, setTipo] = useState<(typeof TIPOS)[number][0]>("tudo"), [escolhido, setEscolhido] = useState(""), [quantos, setQuantos] = useState(POR_VEZ);
   const primeiro = `${mes}-01`, comeca = soma(primeiro, -new Date(primeiro).getUTCDay()), depois = somaMeses(primeiro, 1), dias: string[] = [];
   for (let d = comeca; d < depois || new Date(d).getUTCDay(); d = soma(d, 1)) dias.push(d);
-  const { eventos, erro, refaz } = useEventos([...new Set([+mes.slice(0, 4), +dias.at(-1)!.slice(0, 4), +dias[0].slice(0, 4)])]);
+  const { eventos, abrindo, erro, refaz } = useEventos([...new Set([+mes.slice(0, 4), +dias.at(-1)!.slice(0, 4), +dias[0].slice(0, 4)])]);
   const porDia = Map.groupBy(eventos.filter((e) => tipo === "tudo" || e.tipo === tipo), (e) => e.data), vai = (meses: number) => { setEscolhido(""); setQuantos(POR_VEZ); setEndereco({ mes: somaMeses(primeiro, meses).slice(0, 7) }, { replace: true }); };
   const mostra = (escolhido ? [escolhido] : dias.filter((d) => d.startsWith(mes) && (mes !== dia.slice(0, 7) || d >= dia))).flatMap((d) => porDia.get(d) ?? []);
   return (
@@ -72,8 +73,8 @@ export function Calendario() {
         {mes !== dia.slice(0, 7) && <button type="button" className="mt-2 min-h-11 self-start font-semibold text-destaque underline underline-offset-4" onClick={() => { setEscolhido(""); setEndereco({}, { replace: true }); }}>Voltar para hoje</button>}
       </section>
       <Painel titulo={escolhido ? maiuscula(DIA.format(new Date(escolhido))) : mes === dia.slice(0, 7) ? "Daqui até o fim do mês" : "Neste mês"} lado={escolhido && <button type="button" className="min-h-11 font-semibold text-destaque underline underline-offset-4" onClick={() => setEscolhido("")}>Ver o mês</button>}>
-        {erro && <Espera erro={erro} refaz={refaz} />}
-        {!mostra.length && <p className="mt-2 leading-snug text-suave">Nada marcado {escolhido ? "neste dia" : "neste período"}.</p>}
+        {(erro || abrindo) && <Espera erro={erro} refaz={refaz} />}
+        {!mostra.length && !erro && !abrindo && <p className="mt-2 leading-snug text-suave">Nada marcado {escolhido ? "neste dia" : "neste período"}.</p>}
         <div className="mt-1">
           {[...Map.groupBy(mostra.slice(0, quantos), (e) => e.data)].map(([d, deles]) => (
             <section key={d} className="py-3">
