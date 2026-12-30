@@ -89,11 +89,16 @@ test("relatório vira resumo, e o que não dá para ler é explicado", async ({ 
   await expect(page.getByRole("alert")).toContainText("Não há texto neste PDF");
   await page.getByLabel("Escolher um PDF").setInputFiles({ name: "x.pdf", mimeType: "application/pdf", buffer: Buffer.from("oi") });
   await expect(page.getByRole("alert")).toContainText("Escolha um arquivo em PDF");
+  const restam = async () => (await (await page.request.get("/api/beeai")).json()).restam;
+  expect(await restam()).toBe(30); // a BeeAI nem chegou a responder
+  await page.getByLabel("Escolher um PDF").setInputFiles(pdf("LONGO DEMAIS"));
+  await expect(page.getByRole("alert")).toContainText("mande um PDF por nota ou por mês");
+  expect(await restam()).toBe(29); // respondeu, mesmo que cortado: conta
   await page.getByText("Relatório", { exact: true }).click();
   await page.getByLabel("Escolher um PDF").setInputFiles(pdf("RELATORIO"));
   await expect(page.getByText("A vacância caiu para 5,4%.")).toBeVisible();
   await expect(page.getByText(/Compre já/)).toHaveCount(0);
-  expect((await (await page.request.get("/api/beeai")).json()).restam).toBe(29); // só a que deu certo conta
+  expect(await restam()).toBe(28);
 });
 
 test("um lote com uma linha errada não grava nenhuma, e a carteira dos outros não aceita", async ({ page, browser }) => {
@@ -117,6 +122,6 @@ test("os radares e os documentos cabem em qualquer janela", async ({ page }) => 
     await page.goto(rota);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     if (rota.endsWith("documentos")) { await page.getByLabel("Escolher um PDF").setInputFiles(pdf()); await expect(page.getByRole("button", { name: /^Gravar/ })).toBeVisible(); }
-    for (const [width, height] of JANELAS) { await page.setViewportSize({ width, height }); expect(await sobra(page), `${rota} em ${width}x${height}`).toEqual([]); }
+    for (const [width, height] of JANELAS) { await page.setViewportSize({ width, height }); await expect.poll(() => sobra(page), `${rota} em ${width}x${height}`).toEqual([]); }
   }
 });

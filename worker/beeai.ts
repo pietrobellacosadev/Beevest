@@ -49,7 +49,8 @@ async function chama(env: Env, messages: Mensagem[], extra: object = {}) {
   const dito = veio?.result?.choices?.[0]?.message?.content, texto = (typeof dito === "object" && dito ? JSON.stringify(dito) : String(dito ?? "")).trim(); // pedindo JSON, ele pode vir já aberto
   if (texto) return texto;
   console.error("BeeAI:", JSON.stringify(veio?.errors ?? null));
-  if (veio?.errors?.some((e) => e.code === 3036)) throw falha(429, "A BeeAI já respondeu tudo o que podia hoje, somando todo mundo. Ela volta às 21h, no horário de Brasília.");
+  // A cota do dia é o 3036 na documentação e o 4006 na prática.
+  if (veio?.errors?.some((e) => e.code === 3036 || e.code === 4006)) throw falha(429, "A BeeAI já respondeu tudo o que podia hoje, somando todo mundo. Ela volta às 21h, no horário de Brasília.");
   throw falha(503, "A BeeAI não conseguiu responder agora. Tente de novo em alguns minutos.");
 }
 
@@ -144,7 +145,7 @@ async function lePdf(env: Env, pdf: ArrayBuffer) {
   const form = new FormData(), arquivo = new File([pdf], "documento.pdf", { type: "application/pdf" });
   form.append("files", arquivo);
   const lido = await (env.AI
-    ? env.AI.toMarkdown({ name: arquivo.name, blob: arquivo })
+    ? Promise.race([env.AI.toMarkdown({ name: arquivo.name, blob: arquivo }), new Promise<never>((_, nao) => setTimeout(() => nao(new Error("passou de um minuto")), 60_000))])
     : fetch(`${base(env)}/tomarkdown`, { method: "POST", signal: AbortSignal.timeout(60_000), headers: { authorization: `Bearer ${env.IA_SEGREDO}` }, body: form }).then(async (r) => (await r.json() as { result?: Lido[] | null }).result?.[0])
   ).catch((e): Lido => ({ format: "error", error: String(e) }));
   if (!lido || lido.format === "error") { console.error("BeeAI, PDF:", lido?.error ?? ""); throw falha(503, "Não deu para ler este PDF. Se ele tem senha, salve uma cópia sem ela e tente de novo."); }
@@ -168,7 +169,8 @@ beeai.post("/documento", async (c) => {
     const { texto, cortado } = await lePdf(c.env, pdf);
     if (!nota) return { cortado, resumo: await responde(c.env, "", `DADOS:\n${texto}`, [{ role: "user", content: "DADOS é o texto de um documento que a pessoa enviou. Diga em uma frase o que ele é e resuma em até 200 palavras o que ele traz de mais importante para quem investe: os números principais, o que mudou e os pontos de atenção." }], true) };
     const veio = await chama(c.env, [{ role: "system", content: COPIA }, { role: "user", content: `DOCUMENTO:\n${texto}` }], FORMATO);
-    const json = (() => { try { return Object(JSON.parse(veio.slice(veio.indexOf("{"), veio.lastIndexOf("}") + 1))) as { operacoes?: unknown; custos?: unknown }; } catch { throw falha(503, "A BeeAI não conseguiu ler as operações deste documento. Se ele tem muitas operações, mande um PDF por nota ou por mês."); } })();
+    const json = (() => { try { return Object(JSON.parse(veio.slice(veio.indexOf("{"), veio.lastIndexOf("}") + 1))) as { operacoes?: unknown; custos?: unknown }; } catch { return null; } })();
+    if (!json) return null;
     const copiadas = Array.isArray(json.operacoes) ? json.operacoes.map((o) => Object(o) as Copiado) : [], lista = operacoes(copiadas, texto).slice(0, 40), papeis = [...new Set(lista.map((o) => o.codigo ?? o.papel))];
     // Pelo código ou, na nota que só traz o nome, pelo começo dele: "PETROBRAS PN EDJ N2" é PETROBRAS PN.
     const { results } = await c.env.DB.prepare(`SELECT p.value AS papel, a.codigo, a.tipo, a.nome, a.valor, a.data FROM json_each(?) p JOIN ativo a ON a.codigo = p.value OR (instr(p.value, ' ') AND a.tipo NOT IN ('cripto', 'tesouro') AND length(a.nome) > 4 AND replace(p.value, ' ', '') LIKE replace(a.nome, ' ', '') || '%') WHERE a.tipo IN ${NEGOCIAVEIS} ORDER BY a.codigo = p.value DESC, length(a.nome) DESC, a.data DESC, a.volume DESC`).bind(JSON.stringify(papeis)).all<{ papel: string }>();
@@ -176,6 +178,8 @@ beeai.post("/documento", async (c) => {
     const parcelas = (Array.isArray(json.custos) ? json.custos : []).filter((v): v is string => typeof v === "string" && !!v.trim() && texto.includes(v.trim())).flatMap((v) => numerosDe(v).slice(0, 1).map((n) => n.valor)), umDia = new Set(lista.map((o) => o.data)).size === 1;
     return { cortado, fora: copiadas.length - lista.length, custos: umDia && parcelas.length ? Math.round(parcelas.reduce((s, v) => s + v, 0) * 100) / 100 : null, operacoes: lista.map((o) => { const achado = results.find((r) => r.papel === (o.codigo ?? o.papel)); if (!achado) return o; const { papel, ...ativo } = achado; return { ...o, ativo }; }) };
   });
+  // A IA respondeu, e a pergunta foi gasta: sem isto, um documento grande demais poderia ser mandado sem limite.
+  if (!lido) throw falha(503, "A BeeAI não conseguiu ler as operações deste documento. Se ele tem muitas operações, mande um PDF por nota ou por mês.");
   if ("resumo" in lido) comTexto(lido.resumo!);
   return c.json(lido);
 });
