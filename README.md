@@ -15,7 +15,7 @@ O Beevest reúne em um lugar só o que hoje fica espalhado entre corretoras, pla
 
 Três minutos com as telas funcionando, em uma carteira de exemplo com preços reais. Também dá para [baixar o arquivo](docs/beevest.mp4).
 
-https://github.com/user-attachments/assets/07d98a63-11ec-494c-98a3-3f1239f345a7
+https://github.com/user-attachments/assets/721f684a-fdb1-4f95-afc5-a8d3bc7e37d7
 
 ## Sumário
 
@@ -187,6 +187,7 @@ Os testes têm um banco só deles e rodam em todo pull request. A `main` só rec
 ## Segurança e privacidade
 
 - A senha é embaralhada no aparelho e de novo no servidor. Ela nunca é enviada nem guardada.
+- A página [Privacidade](https://beevest.pages.dev/privacidade) diz o que fica guardado, quem recebe dados e como apagar.
 - Cada pessoa só lê e muda o que é dela, e os testes conferem isso.
 - As chaves ficam fora do Git.
 - Excluir a conta apaga tudo.
