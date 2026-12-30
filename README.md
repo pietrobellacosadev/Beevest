@@ -2,6 +2,16 @@
 <h1 align="center">Beevest</h1>
 <p align="center"><b>Inteligência financeira e gestão de investimentos.</b><br>O sistema calcula. A abelha explica. Você decide.</p>
 <p align="center">
+  <a href="https://beevest.pages.dev"><b>Abrir o site</b></a> · <a href="#vídeo">Vídeo</a> · <a href="#rodar-no-computador">Como rodar</a> · <a href="docs/CONFIGURAR.md">Como publicar</a>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/TypeScript_7-3178C6?logo=typescript&logoColor=white" alt="TypeScript 7">
+  <img src="https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB" alt="React 19">
+  <img src="https://img.shields.io/badge/Tailwind_CSS_4-0F172A?logo=tailwindcss&logoColor=38BDF8" alt="Tailwind CSS 4">
+  <img src="https://img.shields.io/badge/Vite_8-646CFF?logo=vite&logoColor=white" alt="Vite 8">
+  <img src="https://img.shields.io/badge/Hono_5-E36002?logo=hono&logoColor=white" alt="Hono 5">
+  <img src="https://img.shields.io/badge/Cloudflare_Workers_+_D1_+_IA-F38020?logo=cloudflare&logoColor=white" alt="Cloudflare Workers, D1 e Workers AI">
+  <br>
   <a href="https://github.com/pietrobellacosadev/Beevest/actions/workflows/testes.yml"><img src="https://github.com/pietrobellacosadev/Beevest/actions/workflows/testes.yml/badge.svg?branch=main" alt="Situação dos testes"></a>
 </p>
 
@@ -9,7 +19,7 @@
 
 O Beevest reúne em um lugar só o que hoje fica espalhado entre corretoras, planilhas e sites de cotação: as carteiras, a rentabilidade de verdade, os proventos, os indicadores de cada ativo e o planejamento. Os dados vêm de fontes públicas e gratuitas, como a B3, o Banco Central e a CVM.
 
-**[Abrir o site](https://beevest.pages.dev)** · **[Vídeo de demonstração](#vídeo)** · [Como cada número é calculado](docs/CALCULOS.md) · [Como configurar e publicar](docs/CONFIGURAR.md)
+Veja também [como cada número é calculado](docs/CALCULOS.md).
 
 ## Vídeo
 
@@ -21,6 +31,7 @@ https://github.com/user-attachments/assets/d8bcdfb4-4e2e-45a2-8cf4-0e2a371e818c
 
 - [Como funciona](#como-funciona)
 - [As telas](#as-telas): [Início](#início) · [Carteira](#carteira) · [Mercado](#mercado) · [Planejar](#planejar) · [BeeAI](#beeai) · [Conta e aparência](#conta-e-aparência)
+- [Linguagens e tecnologias](#linguagens-e-tecnologias)
 - [Rodar no computador](#rodar-no-computador)
 - [Arquitetura](#arquitetura)
 - [Testes](#testes)
@@ -136,6 +147,26 @@ No site publicado ela já está ligada. No seu computador, precisa de uma chave 
 
 <p align="center"><img src="docs/telas/celular.png" width="860" alt="No celular: Início, Carteira, Mercado e BeeAI em colmeia, sem rolar, e a tela de Metas"></p>
 
+## Linguagens e tecnologias
+
+| Linguagem | Onde é usada |
+|---|---|
+| **TypeScript** | Em quase tudo: telas, servidor, contas, coleta e testes |
+| **CSS** | A colmeia, os temas claro e escuro e os campos do site, com Tailwind |
+| **SQL** | O desenho do banco e as consultas |
+| **JavaScript** | O aplicativo sem internet e o repasse do `/api` na publicação |
+| **HTML** | A página que carrega as telas |
+
+| Parte | Ferramentas |
+|---|---|
+| Telas | React 19, React Router 8, Tailwind CSS 4, [Glisse](https://glisse.kelvinzhang.ca), Motion e ECharts |
+| Servidor | Hono 5, em um Cloudflare Worker |
+| Banco de dados | Cloudflare D1 (SQLite) |
+| Inteligência artificial | Workers AI, com o Gemma 4 |
+| Entrada e e-mail | Google e Resend |
+| Coleta e testes | GitHub Actions, Playwright e o testador do próprio Node |
+| Montagem e publicação | Vite 8, Wrangler e Cloudflare Pages |
+
 ## Rodar no computador
 
 Precisa do [Node](https://nodejs.org) 22.22 ou mais novo.
@@ -181,8 +212,6 @@ fontes públicas ──► coleta/ ──► banco D1 ──► worker/ ──�
 | `pages/` | A publicação: o endereço do site e o repasse do `/api` |
 | `db/migrations/` | O desenho do banco |
 | `e2e/` | Os testes de tela, com Google, e-mail e IA de mentira |
-
-**Tecnologias:** TypeScript, React, Tailwind CSS, Motion, [Glisse](https://glisse.kelvinzhang.ca), ECharts, Vite, Hono, Cloudflare Workers, D1 e Playwright.
 
 Depois de [ligada](#ligar-a-coleta), a coleta roda sozinha pelo GitHub Actions: cotações à noite, tudo de manhã e notícias de hora em hora. Se uma fonte falhar, as outras seguem. Veja [cada fonte e o que ela traz](docs/CONFIGURAR.md#dados-do-mercado).
 
