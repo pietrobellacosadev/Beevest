@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { comConta } from "./entra.ts";
 import { foraDosFavos, JANELAS } from "./favos.ts";
 
 const AREAS = ["Carteira", "Mercado", "Planejar", "BeeAI"];
@@ -46,6 +47,7 @@ test("no celular, a colmeia de cada área cabe inteira acima das abas, sem rolar
 
 test("no celular, os filtros ficam numa linha e o escolhido aparece", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
+  await comConta(page);
   await page.goto("/mercado/mapa?tipo=cripto");
   const linha = page.locator(".painel-mel .fichas"), escolhida = linha.locator(".ficha:has(:checked)");
   await expect(escolhida).toHaveText("Cripto");
