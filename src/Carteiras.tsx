@@ -36,8 +36,8 @@ export const Carteiras = () => (
 const lugar = (x: number, y: number, cx: number, cy: number) => ({ "--x": x, "--y": y, "--cx": cx, "--cy": cy }) as CSSProperties;
 /** As carteiras ficam guardadas nestes dois grupos, e a página não cresce com elas. */
 const GRUPOS = [
-  { virtual: false, nome: "De verdade", icone: "carteira", onde: lugar(1, 2, 5, 3) },
-  { virtual: true, nome: "Virtuais", icone: "frasco", onde: lugar(11, 2, 7, 3) },
+  { virtual: false, nome: "Real", icone: "carteira", onde: lugar(1, 2, 5, 3) },
+  { virtual: true, nome: "Virtual", icone: "frasco", onde: lugar(11, 2, 7, 3) },
 ] as const;
 /** O que as carteiras contam juntas. */
 const FUNCOES = [
@@ -118,7 +118,7 @@ function Escolha({ contas, virtual, aoMudar, cria, fecha }: { contas: { id: numb
   return (
     <Modal open onOpenChange={(abre) => abre || fecha()} title="Escolha a carteira" size="lg" className="janela">
       <div className="grid gap-3">
-        <Fichas nome="Quais carteiras" valor={virtual ? "virtual" : "real"} opcoes={[["real", "De verdade"], ["virtual", "Virtuais"]]} aoMudar={(v) => aoMudar(v === "virtual")} />
+        <Fichas nome="Quais carteiras" valor={virtual ? "virtual" : "real"} opcoes={[["real", "Real"], ["virtual", "Virtual"]]} aoMudar={(v) => aoMudar(v === "virtual")} />
         {contas.length ? <DeQuinze key={String(virtual)} itens={contas} className="divide-y divide-linha">
           {(k) => (
             <li key={k.id} className="py-1">
@@ -128,7 +128,7 @@ function Escolha({ contas, virtual, aoMudar, cria, fecha }: { contas: { id: numb
               </Link>
             </li>
           )}
-        </DeQuinze> : <p className="py-2 leading-snug">{virtual ? "Você ainda não tem carteira virtual. Nela dá para testar ideias sem dinheiro real." : "Você ainda não tem carteira de verdade. Nela fica o que você investe mesmo."}</p>}
+        </DeQuinze> : <p className="py-2 leading-snug">{virtual ? "Você ainda não tem carteira virtual. Nela dá para testar ideias sem dinheiro real." : "Você ainda não tem carteira real. Nela fica o que você investe mesmo."}</p>}
         <Button size="lg" variant="filled" className="min-h-12 text-noite!" icon={<Icone nome="mais" />} onClick={cria}>{virtual ? "Nova carteira virtual" : "Nova carteira"}</Button>
       </div>
     </Modal>
@@ -147,7 +147,7 @@ function NovaCarteira({ nome: sugerido, simulada: comeca, fecha }: { nome: strin
   return (
     <Modal open onOpenChange={(abre) => abre || ocupado || fecha()} title="Nova carteira" size="lg" className="janela">
       <form onSubmit={cria} className="grid gap-4">
-        <Fichas nome="Tipo da carteira" valor={simulada ? "virtual" : "real"} opcoes={[["real", "De verdade"], ["virtual", "Virtual"]]} aoMudar={(v) => setSimulada(v === "virtual")} />
+        <Fichas nome="Tipo da carteira" valor={simulada ? "virtual" : "real"} opcoes={[["real", "Real"], ["virtual", "Virtual"]]} aoMudar={(v) => setSimulada(v === "virtual")} />
         <p className="text-[0.9375rem] leading-snug text-suave">{simulada ? "Para testar ideias: ela não entra no seu patrimônio." : "O que você tem mesmo: ela entra no seu patrimônio."}</p>
         <label className="grid gap-1 font-semibold">Nome<input required autoFocus maxLength={40} pattern=".*\S.*" title="Escreva um nome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Corretora, aposentadoria…" className={CAMPO} /></label>
         <Erro>{erro}</Erro>

@@ -30,7 +30,7 @@ export function useEscolha({ carteiras }: Dados) {
   const escolhidas = useMemo(() => { const uma = carteiras.filter((k) => String(k.id) === qual); return uma.length ? uma : carteiras.filter((k) => !k.simulada); }, [carteiras, qual]);
   const seletor = carteiras.length > 1 && (
     <Lista nome="Carteira" className="pilula" valor={carteiras.some((k) => String(k.id) === qual) ? qual : ""} ao={(v) => setBusca(v ? { carteira: v } : {}, { replace: true })}
-      itens={[{ value: "", label: "Todas as de verdade" }, ...carteiras.map((k) => ({ value: String(k.id), label: k.nome + (k.simulada ? " (virtual)" : "") }))]} />
+      itens={[{ value: "", label: "Todas as reais" }, ...carteiras.map((k) => ({ value: String(k.id), label: k.nome + (k.simulada ? " (virtual)" : "") }))]} />
   );
   return { escolhidas, seletor };
 }

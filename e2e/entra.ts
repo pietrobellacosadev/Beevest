@@ -18,7 +18,7 @@ export const janela = (page: Page) => page.getByRole("dialog").filter({ visible:
 /** Escolhe numa lista do site. */
 export const escolhe = async (page: Page, nome: string, opcao: string) => { await page.getByRole("combobox", { name: nome, exact: true }).click(); await page.getByRole("option", { name: opcao, exact: true }).click(); };
 /** Na Carteira, abre a janela de um dos grupos. */
-export const grupo = async (page: Page, qual: "De verdade" | "Virtuais") => { await page.getByRole("main").getByRole("button", { name: qual }).click(); await expect(janela(page).getByRole("radio", { name: qual })).toBeChecked(); return janela(page); };
+export const grupo = async (page: Page, qual: "Real" | "Virtual") => { await page.getByRole("main").getByRole("button", { name: qual }).click(); await expect(janela(page).getByRole("radio", { name: qual })).toBeChecked(); return janela(page); };
 export const compra = { tipo: "compra", codigo: "PETR4", data: "2025-03-14", quantidade: 100, valor: 30, taxas: 0 };
 type Mov = Omit<typeof compra, "codigo"> & { codigo: string | null };
 /** Prepara uma carteira sem passar pelas telas. */
