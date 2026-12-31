@@ -15,7 +15,7 @@ export function ultimoPregao(itens: { ativo: Ativo }[]) {
   return ([daBolsa, criptos, itens].find((l) => l.length) ?? []).reduce((d, i) => (i.ativo.data > d ? i.ativo.data : d), "");
 }
 
-/** O que as carteiras de verdade ganharam ou perderam no último pregão. */
+/** O que as carteiras de verdade ganharam ou perderam no último pregão. Vem antes do mapa, que é comprido no celular, e ao lado dele na tela larga. */
 export function Mexeu({ carteiras, ativos }: Dados) {
   const reais = useMemo(() => carteiras.filter((k) => !k.simulada && k.movimentacoes.length), [carteiras]);
   const { historico, erro, refaz } = useEvolucao(reais);
@@ -23,7 +23,7 @@ export function Mexeu({ carteiras, ativos }: Dados) {
   const ultimo = ultimoPregao(itens);
   const mexeu = historico ? noPregao(reais.map((k) => k.movimentacoes), historico, ultimo) : [];
   return (
-    <Painel titulo="O que mais mexeu" lado={ultimo && <span className="text-suave">Pregão de {diaBr(ultimo).slice(0, 5)}</span>}>
+    <Painel className="xl:order-last" titulo="O que mais mexeu" lado={ultimo && <span className="text-suave">Pregão de {diaBr(ultimo).slice(0, 5)}</span>}>
       {!historico ? <Espera erro={erro} refaz={refaz} /> : !mexeu.length ? <p className="mt-3 text-suave">Ainda não há dois dias de preço para comparar.</p> : <>
         <p className="mt-1">Nas suas carteiras: <Resultado lucro={mexeu.reduce((s, m) => s + m.lucro, 0)} className="font-bold" /></p>
         <ul className="mt-2 divide-y divide-linha">

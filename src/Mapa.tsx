@@ -23,6 +23,7 @@ export function Mapa() {
   const lista = (dados ?? []).filter((a) => a.data === ultimo && a[prazo] !== null).slice(0, QUANTOS).sort((a, b) => b[prazo]! - a[prazo]!), sobem = lista.filter((a) => a[prazo]! > 0).length, caem = lista.filter((a) => a[prazo]! < 0).length;
   return (
     <Pagina titulo="Mapa de calor" area="/mercado" topo={<Fichas className="mt-4" nome="O que mostrar" valor={tipo} opcoes={TIPOS.filter(([t]) => t !== "tesouro")} aoMudar={(t) => setEndereco({ tipo: t, prazo }, { replace: true })} />}>
+      {minhas && <Mexeu {...minhas} />}
       <section className={`painel ${minhas ? "xl:col-span-2" : "xl:col-span-3"}`}>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <h2>{lista.length ? `${sobem} ${sobem === 1 ? "subiu" : "subiram"} e ${caem} ${caem === 1 ? "caiu" : "caíram"}` : "Do que mais subiu ao que mais caiu"}</h2>
@@ -34,7 +35,6 @@ export function Mapa() {
           <div aria-hidden className="mt-5 flex items-center gap-3 text-[0.9375rem] text-suave"><span>{porcento(-FORTE[prazo], 0)} ou menos</span><span className="regua" /><span>{porcento(FORTE[prazo], 0)} ou mais</span></div>
         </>}
       </section>
-      {minhas && <Mexeu {...minhas} />}
     </Pagina>
   );
 }
