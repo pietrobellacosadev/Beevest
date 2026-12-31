@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { compra, comConta, cria, janela } from "./entra.ts";
+import { compra, comConta, cria, grupo, janela, sobra } from "./entra.ts";
 /** Os preços vêm de mercado.sql. */
 import { foraDosFavos, JANELAS } from "./favos.ts";
 
@@ -56,8 +56,9 @@ test("da primeira carteira à compra, com a busca pelo nome e o preço do dia j�
   await page.getByRole("button", { name: "Esconder valores" }).click();
   await expect(main).not.toContainText(/\d{2},\d{2}(?!%)/);
   await page.goto("/carteira");
-  await expect(page.getByRole("link", { name: /Longo prazo/ })).toContainText("valor oculto");
-  await page.getByRole("link", { name: /Longo prazo/ }).click();
+  const longo = (await grupo(page, "De verdade")).getByRole("link", { name: /Longo prazo/ });
+  await expect(longo).toContainText("valor oculto");
+  await longo.click();
   await expect(investimentos(page)).toContainText("quantidade oculta");
   await expect(main).not.toContainText("1.000");
   await opcao(page, "Opções de PETR4", "Vender");
@@ -143,7 +144,7 @@ test("com outra conta aberta em outra aba, nada vai para a conta errada", async 
   await comConta(page);
   await cria(page, "Da primeira", [{}]);
   await page.goto("/carteira");
-  await expect(page.getByRole("link", { name: /Da primeira/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /De verdade\s*1 carteira$/ })).toBeVisible();
   const outra = await context.newPage();
   await outra.goto("/conta");
   await outra.getByRole("button", { name: "Sair deste aparelho" }).click();
@@ -151,7 +152,7 @@ test("com outra conta aberta em outra aba, nada vai para a conta errada", async 
   await page.getByRole("button", { name: "Nova carteira" }).click();
   await janela(page).getByLabel("Nome").fill("Perdida");
   await janela(page).getByRole("button", { name: "Criar carteira" }).click();
-  await expect(page.getByText("Cada carteira é um favo."), "a tela passa a ser a da conta aberta").toBeVisible();
+  await expect(page.getByText("Separe seus investimentos"), "a tela passa a ser a da conta aberta").toBeVisible();
   expect((await (await outra.request.get("/api/carteiras")).json()).carteiras).toEqual([]);
 });
 
@@ -176,6 +177,19 @@ test("se a resposta se perde depois de gravar, avisa e já mostra o que foi salv
   await janela(page).getByRole("button", { name: "Salvar" }).click();
   await expect(janela(page).getByRole("alert")).toContainText("veja se a mudança já aparece");
   await expect(investimentos(page)).toContainText(/Quantidade\s*150/);
+});
+
+test("se a resposta se perde ao criar a primeira carteira, o aviso fica na janela", async ({ page }) => {
+  await comConta(page);
+  await page.goto("/carteira");
+  await page.getByRole("button", { name: "Criar carteira" }).click();
+  await janela(page).getByLabel("Nome").fill("Corretora");
+  await page.route("**/api/carteiras", async (rota) => { if (rota.request().method() !== "POST") return rota.continue(); await rota.fetch(); await rota.abort(); });
+  await janela(page).getByRole("button", { name: "Criar carteira" }).click();
+  await expect(janela(page).getByRole("alert")).toContainText("veja se a mudança já aparece");
+  await expect(janela(page).getByLabel("Nome")).toHaveValue("Corretora");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /De verdade\s*1 carteira$/ })).toBeVisible();
 });
 
 test("vende, recusa vender demais e guarda o dinheiro da venda", async ({ page }) => {
@@ -258,8 +272,43 @@ test("a carteira virtual fica fora do patrimônio; renomear e excluir valem para
   await opcao(page, "Opções da carteira", "Excluir carteira");
   await janela(page).getByRole("button", { name: "Excluir carteira" }).click();
   await expect(page).toHaveURL("/carteira");
-  await expect(page.getByRole("link", { name: /De verdade/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Só bitcoin/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /De verdade\s*1 carteira$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Virtuais\s*Nenhuma/ })).toBeVisible();
+});
+
+test("as carteiras ficam em dois grupos, e a janela deixa trocar de grupo e entrar numa delas", async ({ page }) => {
+  await comConta(page);
+  await cria(page, "Corretora", [{}]);
+  await cria(page, "Aposentadoria");
+  await page.goto("/carteira");
+  await expect(page.getByRole("button", { name: /Virtuais\s*Nenhuma/ })).toBeVisible();
+  const abrir = page.getByRole("button", { name: /De verdade\s*2 carteiras/ }), form = await grupo(page, "De verdade");
+  await expect(form.getByRole("link")).toHaveText([/^Corretora\s*R\$\s4\.000,00▲ lucro de R\$\s1\.000,00/, /^Aposentadoria\s*R\$\s0,00$/]);
+  await page.keyboard.press("Escape");
+  await expect(form).toBeHidden();
+  await expect(abrir, "o foco volta para quem abriu").toBeFocused();
+
+  // Sem nenhuma virtual, a janela oferece criar, já do tipo certo.
+  const nova = async () => (await grupo(page, "Virtuais")).getByRole("button", { name: "Nova carteira virtual" }).click();
+  await nova();
+  await form.getByLabel("Nome").press("Escape");
+  await expect(page.getByRole("button", { name: /Virtuais/ }), "de uma janela para a outra, também").toBeFocused();
+  await nova();
+  await expect(form.getByRole("radio", { name: "Virtual", exact: true })).toBeChecked();
+  await form.getByLabel("Nome").fill("E se?");
+  await form.getByRole("button", { name: "Criar carteira" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("E se?");
+
+  await page.goto("/carteira");
+  await grupo(page, "De verdade");
+  await form.getByText("Virtuais", { exact: true }).click();
+  await expect(form.getByRole("link")).toHaveText([/^E se\?/]);
+  await form.getByText("De verdade", { exact: true }).click();
+  await form.getByRole("link", { name: /Aposentadoria/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Aposentadoria" })).toBeVisible();
+  await expect(form).toBeHidden();
+  await page.goBack();
+  await expect(page.getByRole("button", { name: /Virtuais\s*1 carteira$/ })).toBeVisible();
 });
 
 test("ninguém lê nem mexe na carteira de outra pessoa", async ({ page, browser }) => {
@@ -317,7 +366,7 @@ test("sem internet, avisa e deixa tentar de novo", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("Não deu para abrir suas carteiras");
   await page.unrouteAll();
   await page.getByRole("button", { name: "Tentar de novo" }).click();
-  await page.getByRole("link", { name: /Corretora/ }).click();
+  await (await grupo(page, "De verdade")).getByRole("link", { name: /Corretora/ }).click();
   await expect(page).toHaveURL(`/carteira/${id}`);
 });
 
@@ -334,19 +383,23 @@ test("as telas cabem em qualquer janela, com nomes compridos, muitas carteiras e
     }
   }
   const milionaria = await cria(page, "Corretora", [{ quantidade: 987_654.123 }, { codigo: "BTC", quantidade: 0.12345678, valor: 200_000 }, { codigo: "Tesouro Selic 01/03/2029", valor: 15_000 }, { tipo: "aporte", codigo: null, valor: 1_234_567.89 }]);
-  for (let i = 0; i < 13; i++) await cria(page, `Carteira ${i}`, i % 2 ? [] : [{}], i % 3 === 0);
+  for (let i = 0; i < 16; i++) await cria(page, `Carteira ${i}`, i % 2 ? [] : [{}]);
   for (const [width, height] of JANELAS) {
     await page.setViewportSize({ width, height });
     await page.goto("/carteira");
-    await expect(page.getByRole("link", { name: /Carteira 12/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /De verdade\s*18 carteiras/ })).toBeVisible();
     expect(await foraDosFavos(page), `${width}x${height}`).toEqual([]);
     const lugares = await page.locator(".casa:not(.vazio)").evaluateAll((es) => es.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + scrollY), r.left >= -1 && r.right <= innerWidth + 1]; }));
-    expect(new Set(lugares.map(String)).size, "uma em cada favo").toBe(21);
+    expect(new Set(lugares.map(String)).size, "um em cada lugar").toBe(8);
     expect(lugares.every(([, , dentro]) => dentro), `dentro da tela em ${width}px`).toBe(true);
+    const lista = (await grupo(page, "De verdade")).getByRole("link");
+    await expect(lista, "de 15 em 15").toHaveCount(15);
+    // Os textos só para leitor de tela rolam com a lista: soltos, eles empurravam a janela inteira, com o botão de fechar.
+    expect(await page.locator("dialog[open] .lg-modal-card").evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThan(2);
+    expect(await lista.locator("span").evaluateAll((es) => es.filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline" && !e.matches(".sr-only")).map((e) => e.textContent)), `a escolha em ${width}px`).toEqual([]);
     await page.goto(`/carteira/${milionaria}`);
     await expect(page.getByRole("heading", { name: "Investimentos" })).toBeVisible();
-    const sobra = await page.locator("main :is(h1, h2, h3, p, dl, dd, li)").evaluateAll((es) => es.filter((e) => e.scrollWidth > e.clientWidth + 1 && !e.classList.contains("sr-only") && !e.classList.contains("truncate")).map((e) => e.textContent));
-    expect([await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), sobra], `carteira em ${width}px`).toEqual([0, []]);
+    expect(await sobra(page), `carteira em ${width}px`).toEqual([]);
   }
 });
 
