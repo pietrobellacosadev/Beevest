@@ -46,7 +46,7 @@ const MAXIMO = 1e12;
 
 export function Simulador() {
   const base = useBase();
-  const [inicial, setInicial] = useState("1.000,00"), [aporte, setAporte] = useState("300,00"), [anos, setAnos] = useState("10"), [qual, setQual] = useState<(typeof TAXAS)[number][0]>("cdi"), [outra, setOutra] = useState("10"), [real, setReal] = useState(false), [meta, setMeta] = useState("100000");
+  const [inicial, setInicial] = useState("1.000,00"), [aporte, setAporte] = useState("300,00"), [anos, setAnos] = useState("10"), [qual, setQual] = useState<(typeof TAXAS)[number][0]>("cdi"), [outra, setOutra] = useState("10"), [real, setReal] = useState(false), [meta, setMeta] = useState("100.000");
   const juros = qual === "outra" ? ate(outra, 100) : base[qual], meses = Math.round(ate(anos, 50) * 12);
   const plano: Plano = useMemo(() => ({ inicial: ate(inicial, MAXIMO), aporte: ate(aporte, MAXIMO), taxa: juros ?? 0, inflacao: real ? base.inflacao : 0 }), [inicial, aporte, juros, real, base.inflacao]), pontos = useMemo(() => cresce(plano, meses), [plano, meses]);
   if (!base.pronto) return <Pagina titulo="Simulador de investimentos" area="/planejar"><section className="painel xl:col-span-3"><Espera erro={base.erro} refaz={base.refaz} /></section></Pagina>;
