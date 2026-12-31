@@ -423,12 +423,29 @@ test("os campos são os do site: os pontos entram sozinhos, a data abre no calen
   await expect(valor).toHaveValue("199.234.567,8");
   await valor.press("Tab");
   await expect(valor).toHaveValue("199.234.567,80");
-  for (const [digita, fica] of [["1.000", "1.000,00"], ["1.234.567,8", "1.234.567,80"], ["2.500.000", "2.500.000,00"], ["12.5", "12,50"], ["1234.567", "1.234,567"], ["0.005", "0,005"]]) {
+  for (const [digita, fica] of [["1.000", "1.000,00"], ["1.234.567,8", "1.234.567,80"], ["2.500.000", "2.500.000,00"], ["12.5", "12,50"], ["1234.567", "1.234,567"], ["0.005", "0,005"], ["1.0000", "10.000,00"], ["1.2345", "1,2345"]]) {
     await valor.fill("");
     await valor.pressSequentially(digita); // com três algarismos depois, o ponto era de milhar
     await valor.press("Tab");
     await expect(valor, digita).toHaveValue(fica);
   }
+  await valor.fill("");
+  await valor.pressSequentially("1.234"); // a tela mostra na hora o que vai ser gravado
+  await expect(valor).toHaveValue("1.234");
+  await valor.press("Backspace");
+  await expect(valor).toHaveValue("1,23");
+  await valor.pressSequentially("4.");
+  await valor.press("Backspace");
+  await valor.pressSequentially(".000");
+  await expect(valor).toHaveValue("1.234.000");
+  await valor.fill("");
+  await valor.pressSequentially("1,000"); // a vírgula digitada é sempre vírgula
+  await expect(valor).toHaveValue("1,000");
+  await valor.press("Home");
+  await valor.press("ArrowRight");
+  await valor.press("Shift+ArrowRight");
+  await valor.press("."); // até trocarem ela por um ponto
+  await expect(valor).toHaveValue("1.000");
   await valor.fill("");
   await page.keyboard.insertText("13.6475"); // colado de outro lugar, o ponto é o decimal
   await expect(valor).toHaveValue("13,6475");
@@ -442,7 +459,9 @@ test("os campos são os do site: os pontos entram sozinhos, a data abre no calen
   await page.getByRole("button", { name: "15/11/2026" }).click();
   await expect(data).toHaveValue("15/11/2026");
   await expect(form.getByRole("alert")).toHaveCount(0); // o aviso some também quando é o calendário que preenche
+  await expect(page.getByRole("button", { name: "Mês anterior" })).toHaveCount(0); // o calendário devolve o foco ao fechar
   await valor.fill("");
+  await expect(valor).toHaveValue("");
   await valor.pressSequentially("1.000");
   await valor.press("Enter"); // salva sem sair do campo
   await expect(form).toBeHidden();

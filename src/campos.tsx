@@ -2,7 +2,7 @@
 import { Modal } from "glisse";
 import { type InputHTMLAttributes, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { centavos, diaBr, hoje, milhar, pontua } from "../motor/carteira.ts";
+import { centavos, comPonto, diaBr, hoje, pontua } from "../motor/carteira.ts";
 import { somaMeses } from "../motor/evolucao.ts";
 import { CAMPO, Icone } from "./ui.tsx";
 
@@ -16,23 +16,21 @@ function repoe(el: HTMLInputElement, novo: string, antes: number) {
 
 /** Um número escrito à brasileira, com os pontos de milhar postos sozinhos. Com `dinheiro`, completa os centavos ao sair. */
 export function CampoNumero({ valor, ao, dinheiro, ...resto }: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur"> & { valor: string; ao: (v: string) => void; dinheiro?: boolean }) {
-  const ponto = useRef(false); // a vírgula nasceu de um ponto digitado, que ainda pode ser de milhar
-  const acerta = () => { const m = ponto.current ? milhar(valor) : valor, c = dinheiro ? centavos(m) : m; ponto.current = false; if (c !== valor) ao(c); };
+  const ponto = useRef<{ casa: number; grupos: boolean }>(undefined); // o ponto que a pessoa digitou e que ainda pode ser de milhar ou a vírgula
   return (
-    <input inputMode="decimal" autoComplete="off" {...resto} value={valor} onBlur={acerta} onKeyDown={(e) => { if (e.key === "Enter") acerta(); }}
+    <input inputMode="decimal" autoComplete="off" {...resto} value={valor} onBlur={() => { ponto.current = undefined; const c = dinheiro ? centavos(valor) : valor; if (c !== valor) ao(c); }}
       onChange={(e) => {
         const el = e.target, { data, inputType } = e.nativeEvent as InputEvent;
-        let t = el.value;
-        let cursor = el.selectionStart ?? t.length, colado = t.length > 1 && data === t && inputType !== "insertCompositionText"; // o teclado do Android manda junto o que já estava escrito
-        if (!colado && /^insert/.test(inputType) && /[.,]/.test(t[cursor - 1] ?? "")) {
-          const antes = t.slice(0, cursor - 1), depois = t.slice(cursor), cheio = ponto.current && !depois ? milhar(antes) : antes, era = cheio !== antes;
-          if (t[cursor - 1] === ",") { ponto.current = false; t = `${cheio},${depois}`; }
-          else if ((antes + depois).includes(",") && !era) t = antes + depois;
-          else { ponto.current = !depois && (era || /^[1-9]\d{0,2}$/.test(antes)); t = `${cheio},${depois}`; } // o ponto digitado é a vírgula: os de milhar entram sozinhos
-          cursor = t.length - depois.length;
-        } else if (colado) ponto.current = false;
-        const novo = pontua(t, colado);
-        repoe(el, novo, t.slice(0, cursor).replace(/[^\d,-]/g, "").length);
+        let t = el.value, cursor = el.selectionStart ?? t.length;
+        const colado = t.length > 1 && data === t && inputType !== "insertCompositionText"; // o teclado do Android manda junto o que já estava escrito
+        const tecla = !colado && /^insert/.test(inputType) ? t[cursor - 1] : "", antes = t.slice(0, cursor - 1), depois = t.slice(cursor);
+        if (tecla === "." && (antes + depois).includes(",")) t = antes + depois, cursor--; // uma vírgula só
+        else if (tecla === ".") t = `${antes},${depois}`, ponto.current = { casa: antes.replace(/\D/g, "").length, grupos: !!ponto.current };
+        else if (tecla === "," || colado || depois) ponto.current = undefined;
+        const digitos = t.replace(/\D/g, "");
+        if (ponto.current && digitos.length <= ponto.current.casa && !t.includes(",")) ponto.current = undefined; // apagou o ponto
+        const novo = ponto.current && /^[\d.,]*$/.test(t) ? comPonto(digitos, ponto.current.casa, ponto.current.grupos) : pontua(t, colado);
+        repoe(el, novo, depois ? t.slice(0, cursor).replace(novo.includes(",") ? /[^\d,-]/g : /[^\d-]/g, "").length : Infinity);
         ao(novo);
       }} />
   );

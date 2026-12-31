@@ -116,8 +116,11 @@ export function pontua(texto: string, colado = false) {
   const [, sinal, inteiro, resto = ""] = /^(-?)([\d.]*)(,\d*)?$/.exec(t) ?? [];
   return inteiro === undefined ? texto : sinal + inteiro.replaceAll(".", "").replace(/\B(?=(\d{3})+$)/g, ".") + resto;
 }
-/** "1,000" → "1.000": o ponto digitado vira vírgula, e com três algarismos depois dela era de milhar. A mesma regra do que é colado. */
-export const milhar = (texto: string) => (/^[1-9]\d{0,2}(\.\d{3})*,\d{3}$/.test(texto) ? texto.replace(",", ".") : texto);
+/** O que mostrar quando a pessoa digita um ponto depois de `casa` algarismos: com três depois dele era de milhar, como no que é colado; senão, é a vírgula. `grupos`: antes dele já veio outro de milhar. */
+export function comPonto(digitos: string, casa: number, grupos = false) {
+  const inteiro = digitos.slice(0, casa), resto = digitos.slice(casa);
+  return pontua(/^[1-9]/.test(inteiro) && (casa <= 3 || grupos ? /^\d{3}0*$/ : /^000+$/).test(resto) ? digitos : `${inteiro},${resto}`);
+}
 /** "1.234,5" → "1.234,50". Com duas casas ou mais, como nas criptomoedas, não mexe. */
 export function centavos(texto: string) {
   const [, inteiro, casas = ""] = /^(-?[\d.]+)(?:,(\d*))?$/.exec(texto) ?? [];
