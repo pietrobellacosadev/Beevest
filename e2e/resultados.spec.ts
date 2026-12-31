@@ -100,6 +100,11 @@ test("o início fica só com a colmeia: o que mexeu no dia está no Mapa de calo
   for (const nome of ["O que mais mexeu", "Como está dividido"]) await expect(page.getByRole("heading", { name: nome })).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("img")).toHaveCount(0);
   await page.goto("/mercado/mapa");
+  await page.route("**/api/carteiras", (rota) => rota.abort());
+  await page.reload();
+  await expect(painel(page, "O que mais mexeu")).toContainText("Não deu para abrir suas carteiras");
+  await page.unrouteAll();
+  await painel(page, "O que mais mexeu").getByRole("button", { name: "Tentar de novo" }).click();
   await page.getByRole("link", { name: "Ver os resultados" }).click();
   await expect(page).toHaveURL("/carteira/resultados");
   await expect(painel(page, "Histórico patrimonial").getByRole("img")).toHaveAccessibleName(/a R\$\s6\.000,00/);
