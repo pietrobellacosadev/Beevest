@@ -86,15 +86,20 @@ test("o replay mostra a carteira em outra data", async ({ page }) => {
   await expect(flor).toContainText(/R\$\s5\.600,00/);
 });
 
-test("o início mostra o que mexeu no dia, e a divisão e os gráficos ficam em Resultados", async ({ page }) => {
+test("o início fica só com a colmeia: o que mexeu no dia está no Mapa de calor, e a divisão e os gráficos, em Resultados", async ({ page }) => {
   await comConta(page);
-  await page.goto("/");
+  await page.goto("/mercado/mapa");
+  await expect(page.locator(".calor li").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "O que mais mexeu" })).toHaveCount(0); // sem carteira, só o mercado
   await cria(page, "Corretora", [{}, { codigo: "HGLG11", quantidade: 10, valor: 150 }, { tipo: "aporte", codigo: null, data: "2026-12-01", quantidade: 1, valor: 400 }]);
   await page.reload();
   await expect(painel(page, "O que mais mexeu")).toContainText(/Pregão de 28\/12/);
   await expect(painel(page, "O que mais mexeu").getByRole("listitem").filter({ hasText: "HGLG11" })).toContainText(/\+1,27% ▲ lucro de R\$\s20,00/);
-  await expect(page.getByRole("heading", { name: "Como está dividido" })).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.getByRole("main")).toContainText(/R\$\s6\.000,00/);
+  for (const nome of ["O que mais mexeu", "Como está dividido"]) await expect(page.getByRole("heading", { name: nome })).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("img")).toHaveCount(0);
+  await page.goto("/mercado/mapa");
   await page.getByRole("link", { name: "Ver os resultados" }).click();
   await expect(page).toHaveURL("/carteira/resultados");
   await expect(painel(page, "Histórico patrimonial").getByRole("img")).toHaveAccessibleName(/a R\$\s6\.000,00/);
@@ -115,10 +120,10 @@ test("avisa do desdobramento que falta e já deixa o registro preenchido", async
   await expect(painel(page, "Investimentos")).toContainText(/Quantidade\s*200/);
 });
 
-test("o início abre para quem só tem dinheiro parado na carteira", async ({ page }) => {
+test("o mapa de calor abre para quem só tem dinheiro parado na carteira", async ({ page }) => {
   await comConta(page);
   await cria(page, "Minha", [{ tipo: "aporte", codigo: null, quantidade: 1, valor: 1000 }]);
-  await page.goto("/");
+  await page.goto("/mercado/mapa");
   await expect(page.getByRole("heading", { name: "O que mais mexeu" })).toBeVisible();
   await expect(page.getByRole("main")).toContainText("Ainda não há dois dias de preço");
 });
@@ -129,7 +134,7 @@ test("no modo privacidade, nem os gráficos nem as tabelas mostram os valores", 
   await page.goto("/carteira/resultados");
   await expect(painel(page, "Histórico patrimonial").getByRole("img")).toHaveAccessibleName(/R\$\s4\.000/);
   await page.getByRole("button", { name: "Esconder valores" }).click();
-  for (const onde of ["/carteira/resultados", "/carteira/replay", "/"]) {
+  for (const onde of ["/carteira/resultados", "/carteira/replay", "/mercado/mapa", "/"]) {
     await page.goto(onde);
     await expect(page.getByRole("main")).toContainText("••••");
     await expect(page.getByText("Abrindo…")).toHaveCount(0);
@@ -161,16 +166,16 @@ test("o histórico do mercado traz só o que se pede, com o ano inteiro", async 
   expect((await (await request.get("/api/mercado/ativos?busca=petr")).json())[0].codigo).toBe("PETR4");
 });
 
-test("resultados, replay e a visão geral cabem em qualquer janela", async ({ page }) => {
+test("resultados, replay, início e mapa de calor cabem em qualquer janela", async ({ page }) => {
   test.slow();
   await comConta(page);
   await cria(page, "Aposentadoria antecipada da família Araú", [{ quantidade: 987_654 }, { codigo: "BTC", quantidade: 0.12345678, valor: 200_000 }, { codigo: "Tesouro Selic 01/03/2029", valor: 15_000 }, { codigo: "HGLG11" }, { codigo: "BBAS3" }, { codigo: "XRPH11" }, { codigo: "ITUB4" }]);
   await cria(page, "Outra", [{}]);
   for (const [width, height] of JANELAS) {
     await page.setViewportSize({ width, height });
-    for (const onde of ["/carteira/resultados", "/carteira/replay", "/"]) {
+    for (const onde of ["/carteira/resultados", "/carteira/replay", "/mercado/mapa", "/"]) {
       await page.goto(onde);
-      await expect(onde === "/carteira/replay" ? page.getByRole("slider", { name: "Dia" }) : onde === "/" ? painel(page, "O que mais mexeu") : page.locator("canvas").first()).toBeVisible();
+      await expect(onde === "/carteira/replay" ? page.getByRole("slider", { name: "Dia" }) : onde === "/" ? page.locator(".placa") : onde === "/mercado/mapa" ? painel(page, "O que mais mexeu").getByRole("listitem").first() : page.locator("canvas").first()).toBeVisible();
       expect([await sobra(page), await foraDosFavos(page)], `${onde} em ${width}x${height}`).toEqual([[], []]);
     }
   }
