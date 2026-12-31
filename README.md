@@ -23,9 +23,9 @@ Veja também [como cada número é calculado](docs/CALCULOS.md).
 
 ## Vídeo
 
-Telas funcionando, no computador e no celular, em uma carteira de exemplo com preços reais.
+As telas funcionando, no computador e no celular, em uma carteira de exemplo com preços reais: do registro de um investimento às metas, passando pelos resultados, pelo mercado e pela BeeAI.
 
-https://github.com/user-attachments/assets/d8bcdfb4-4e2e-45a2-8cf4-0e2a371e818c
+https://github.com/user-attachments/assets/3c71256b-60d1-4bd8-996a-1d4b144c0338
 
 ## Sumário
 
@@ -58,14 +58,14 @@ São cinco áreas no menu. Cada uma é uma colmeia, e cada favo abre uma funçã
 
 ### Início
 
-O patrimônio e o resultado no centro da colmeia, com o botão para registrar um investimento: bolsa e cripto, Tesouro Direto ou renda fixa. Embaixo, o que mais mexeu no último pregão.
+O patrimônio e o resultado no centro da colmeia, com o botão para registrar um investimento: bolsa e cripto, Tesouro Direto ou renda fixa. Em volta, um favo para cada área.
 
 ### Carteira
 
 | Tela | O que ela faz |
 |---|---|
 | **Minhas carteiras** | Quantas carteiras você quiser, por corretora ou objetivo. Elas ficam em dois grupos, Real e Virtual: toque em um e escolha em qual entrar, com o total e o resultado de cada uma |
-| **Movimentações** | Compras, vendas, aportes, resgates e desdobramentos. O preço médio, o custo e o lucro saem sozinhos |
+| **Movimentações** | Compras, vendas, aportes, resgates e desdobramentos, registrados do Início ou de dentro da carteira. O preço médio, o custo e o lucro saem sozinhos |
 | **Renda fixa** | Tesouro Direto, CDB, LCI, LCA, CRI, CRA e debêntures, com o valor de hoje, o imposto e o vencimento. No Tesouro, basta dizer quanto aplicou |
 | **Carteira virtual** | Para testar ideias com preços reais, sem entrar no patrimônio |
 | **Resultados** | Como o dinheiro está dividido, o desempenho contra o CDI, o IPCA e o Ibovespa, sem o efeito dos aportes, e o resultado de cada ativo |
@@ -74,9 +74,13 @@ O patrimônio e o resultado no centro da colmeia, com o botão para registrar um
 | **Replay financeiro** | A carteira como ela estava em qualquer dia, com um botão para ver o filme inteiro |
 | **Score da carteira** | Uma nota de 0 a 100 para diversificação, concentração e liquidez |
 
-| Rentabilidade | Replay financeiro |
+| Escolher a carteira | Registrar um Tesouro Direto |
 |---|---|
-| ![Rentabilidade da carteira contra o CDI, o IPCA e o Ibovespa](docs/telas/resultados.png) | ![Replay financeiro em uma data passada](docs/telas/replay.png) |
+| ![Janela para escolher entre as carteiras reais e virtuais](docs/telas/carteira.png) | ![Registro de um Tesouro Selic pelo valor aplicado](docs/telas/tesouro.png) |
+
+| Resultados | Replay financeiro |
+|---|---|
+| ![Rentabilidade da carteira contra o CDI, o IPCA e o Ibovespa, e como o dinheiro está dividido](docs/telas/resultados.png) | ![Replay financeiro em uma data passada](docs/telas/replay.png) |
 
 ### Mercado
 
@@ -84,7 +88,7 @@ O patrimônio e o resultado no centro da colmeia, com o botão para registrar um
 |---|---|
 | **Cotações** | Ações, FIIs, ETFs, BDRs, criptomoedas e Tesouro, com busca e ordem por negócios, alta, queda ou nome |
 | **Favoritos** | Só os ativos em que você tocou na estrela |
-| **Mapa de calor** | O que mais subiu e caiu, do mais ao menos negociado, no dia, na semana, no mês e em 12 meses |
+| **Mapa de calor** | O que mais subiu e caiu, do mais ao menos negociado, no dia, na semana, no mês e em 12 meses. Junto dele, o que mais mexeu nas suas carteiras no último pregão |
 | **Indicadores econômicos** | Selic, CDI, IPCA, IGP-M, dólar e euro, com o que o mercado espera no Focus |
 | **Análise de ativos** | Preço ajustado, P/L, P/VP, dividend yield, ROE, margem, balanços e proventos |
 | **Comparador** | Até quatro investimentos lado a lado, com os proventos reinvestidos |
@@ -93,7 +97,7 @@ O patrimônio e o resultado no centro da colmeia, com o botão para registrar um
 
 | Mapa de calor | Análise de ativos |
 |---|---|
-| ![Mapa de calor da bolsa](docs/telas/mapa.png) | ![Análise de uma ação, com gráfico e indicadores](docs/telas/ativo.png) |
+| ![Mapa de calor da bolsa, com o que mais mexeu nas carteiras ao lado](docs/telas/mapa.png) | ![Análise de uma ação, com gráfico e indicadores](docs/telas/ativo.png) |
 
 ### Planejar
 
@@ -145,7 +149,7 @@ No site publicado ela já está ligada. No seu computador, precisa de uma chave 
 - **Claro e escuro**, conforme o aparelho ou a sua escolha.
 - **Aplicativo**: instala no celular e no computador pelo próprio navegador.
 
-<p align="center"><img src="docs/telas/celular.png" width="860" alt="No celular: Início e Carteira em colmeia, a janela para escolher a carteira, o Mercado e o registro de um Tesouro Direto"></p>
+<p align="center"><img src="docs/telas/celular.png" width="860" alt="No celular: Início e Carteira em colmeia, a janela para escolher a carteira, o Mapa de calor e o registro de um Tesouro Direto"></p>
 
 ## Linguagens e tecnologias
 
