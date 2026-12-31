@@ -64,7 +64,7 @@ O patrimônio e o resultado no centro da colmeia, com o botão para registrar um
 
 | Tela | O que ela faz |
 |---|---|
-| **Minhas carteiras** | Quantas carteiras você quiser, por corretora ou objetivo. Elas ficam em dois grupos, as de verdade e as virtuais: toque em um e escolha em qual entrar, com o total e o resultado de cada uma |
+| **Minhas carteiras** | Quantas carteiras você quiser, por corretora ou objetivo. Elas ficam em dois grupos, Real e Virtual: toque em um e escolha em qual entrar, com o total e o resultado de cada uma |
 | **Movimentações** | Compras, vendas, aportes, resgates e desdobramentos. O preço médio, o custo e o lucro saem sozinhos |
 | **Renda fixa** | Tesouro Direto, CDB, LCI, LCA, CRI, CRA e debêntures, com o valor de hoje, o imposto e o vencimento. No Tesouro, basta dizer quanto aplicou |
 | **Carteira virtual** | Para testar ideias com preços reais, sem entrar no patrimônio |
