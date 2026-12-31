@@ -265,7 +265,7 @@
   .painel-mel .ficha { border-color: color-mix(in srgb, var(--color-noite) 35%, transparent); }
   :root .painel-mel .ficha:has(:checked) { @apply border-transparent bg-noite text-ambar; }
 
-  /* O lugar de cada carteira na colmeia vem de Carteiras.tsx, um para o celular e outro para o computador. */
+  /* O lugar de cada favo da Carteira e do Replay vem da página, um para o celular e outro para o computador. */
   .casa { grid-column-start: var(--cx); grid-row-start: var(--cy); }
   @media (width >= 64rem) { .casa { grid-column-start: var(--x); grid-row-start: var(--y); } }
   .nova .forma path { fill: color-mix(in srgb, var(--color-ambar) 10%, transparent); stroke: color-mix(in srgb, var(--color-ambar) 55%, transparent); }

@@ -118,13 +118,17 @@ export function MostraMais({ vistos, total, ao }: { vistos: number; total: numbe
 export const CAMPO = "min-h-12 w-full rounded-2xl border border-linha bg-fundo px-4 font-normal text-tinta placeholder:text-suave focus-visible:outline-3 focus-visible:outline-tinta";
 export const Erro = ({ children }: { children?: ReactNode }) => (children ? <p role="alert" className="rounded-2xl border border-perda px-4 py-2 leading-snug">{children}</p> : null);
 
+/** Ao fechar, a janela devolve o foco a quem a abriu. */
+export function useDevolveFoco() {
+  const [antes] = useState(() => document.activeElement as HTMLElement | null); // num efeito, a janela já teria levado o foco
+  useEffect(() => () => antes?.focus(), [antes]);
+}
 /** Para as janelas: executa uma ação do servidor guardando a espera e o erro e, ao fechar, devolve o foco a quem abriu. */
 export function useAcao() {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const privado = usePrivado();
-  const [antes] = useState(() => document.activeElement as HTMLElement | null); // num efeito, a janela já teria levado o foco
-  useEffect(() => () => antes?.focus(), [antes]);
+  useDevolveFoco();
   const tenta = async (acao: () => Promise<unknown>) => {
     if (ocupado) return;
     setOcupado(true);

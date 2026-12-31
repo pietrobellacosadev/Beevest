@@ -1,11 +1,11 @@
 import { Button, Slider } from "glisse";
-import { useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router";
 import { avalia, diaBr, nomeDe, resume } from "../motor/carteira.ts";
 import { leitor } from "../motor/evolucao.ts";
 import { useEvolucao } from "./busca.ts";
 import type { Dados } from "./carteiras.ts";
-import { ComCarteiras, lugar } from "./Carteiras.tsx";
+import { ComCarteiras } from "./Carteiras.tsx";
 import { Favo, Flor } from "./Colmeia.tsx";
 import { TelaVazia } from "./Inicio.tsx";
 import { Espera } from "./Pagina.tsx";
@@ -18,6 +18,17 @@ export const Replay = () => <ComCarteiras fora={<Navigate to="/carteira" replace
 
 /** Do começo ao fim em uns 15 segundos, qualquer que seja o tempo de carteira. */
 const PASSO = 60, PASSOS = 250;
+/** Onde cabe cada investimento. No computador, em volta da flor, começando pelos lados; no celular e no tablet, embaixo dela, três e dois por fileira. Daí em diante, fileiras inteiras. */
+const EM_VOLTA = [[3, 2], [11, 2], [4, 1], [10, 1], [4, 3], [10, 3], [2, 1], [12, 1], [2, 3], [12, 3], [1, 2], [13, 2]];
+const fileiras = (uma: number[], outra: number[]) => (i: number) => {
+  const par = uma.length + outra.length, linha = i % par, y = 4 + 2 * Math.floor(i / par);
+  return linha < uma.length ? [uma[linha], y] : [outra[linha - uma.length], y + 1];
+};
+const embaixo = fileiras([5, 7, 9], [6, 8]), sobra = fileiras([7, 5, 9, 3, 11, 1, 13], [6, 8, 4, 10, 2, 12]);
+const lugar = (i: number) => {
+  const [x, y] = EM_VOLTA[i] ?? sobra(i - EM_VOLTA.length), [cx, cy] = embaixo(i);
+  return { "--x": x, "--y": y, "--cx": cx, "--cy": cy } as CSSProperties;
+};
 
 function Dentro(dados: Dados) {
   const { escolhidas, seletor } = useEscolha(dados), { pontos, historico, contas, erro, refaz } = useEvolucao(escolhidas);

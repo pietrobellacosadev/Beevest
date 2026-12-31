@@ -5,11 +5,11 @@ import { avalia } from "../motor/carteira.ts";
 import { Area } from "./Area.tsx";
 import { AREAS } from "./areas.ts";
 import { criaCarteira, type Dados, useCarteiras } from "./carteiras.ts";
-import { Favo, Flor } from "./Colmeia.tsx";
+import { Favo, Flor, Forma } from "./Colmeia.tsx";
 import { abreConta } from "./conta.ts";
 import { Lados, TelaVazia } from "./Inicio.tsx";
 import { Fichas } from "./Pagina.tsx";
-import { CAMPO, Dinheiro, Erro, Icone, Resultado, tamanho, useAcao } from "./ui.tsx";
+import { CAMPO, DeQuinze, Dinheiro, Erro, Icone, Resultado, tamanho, useAcao, useDevolveFoco } from "./ui.tsx";
 
 const AREA = AREAS.find((a) => a.para === "/carteira")!;
 /** O que cada conta mostra antes de as carteiras chegarem. `pronto` só roda com elas. */
@@ -32,35 +32,31 @@ export const Carteiras = () => (
   </ComCarteiras>
 );
 
-/** O que as carteiras contam juntas. No computador, os favos das pontas são destas funções. */
-const FUNCOES = [
-  { nome: "Resultados", icone: "grafico", para: "/carteira/resultados", onde: [2, 1] },
-  { nome: "Replay", icone: "replay", para: "/carteira/replay", onde: [12, 1] },
-  { nome: "Dividendos", icone: "moedas", para: "/carteira/dividendos", onde: [2, 3] },
-  { nome: "Renda fixa", icone: "cadeado", para: "/carteira/renda-fixa", onde: [12, 3] },
-  { nome: "Score", icone: "medidor", para: "/carteira/score", onde: [1, 2] },
+/** O lugar de cada favo: coluna e fileira na janela larga, e depois no celular e no tablet. */
+const lugar = (x: number, y: number, cx: number, cy: number) => ({ "--x": x, "--y": y, "--cx": cx, "--cy": cy }) as CSSProperties;
+/** As carteiras ficam guardadas nestes dois grupos, e a página não cresce com elas. */
+const GRUPOS = [
+  { virtual: false, nome: "De verdade", icone: "carteira", onde: lugar(1, 2, 5, 3) },
+  { virtual: true, nome: "Virtuais", icone: "frasco", onde: lugar(11, 2, 7, 3) },
 ] as const;
-/** Onde cabe cada carteira. No computador, em volta da flor, começando pelos lados; no celular e no tablet, embaixo dela, três e duas por fileira. Daí em diante, fileiras inteiras. */
-const EM_VOLTA = [[3, 2], [11, 2], [4, 1], [10, 1], [4, 3], [10, 3]], PONTAS = [[2, 1], [12, 1], [2, 3], [12, 3], [1, 2], [13, 2]];
-const fileiras = (uma: number[], outra: number[], comeca = 4) => (i: number) => {
-  const par = uma.length + outra.length, linha = i % par, y = comeca + 2 * Math.floor(i / par);
-  return linha < uma.length ? [uma[linha], y] : [outra[linha - uma.length], y + 1];
-};
-const embaixo = fileiras([5, 7, 9], [6, 8]), sobDoNome = fileiras([5, 7, 9], [6, 8], 3), sobra = fileiras([7, 5, 9, 3, 11, 1, 13], [6, 8, 4, 10, 2, 12]);
-/** Sem funções nas pontas, elas também recebem favos. */
-export const lugar = (i: number, em: readonly (readonly number[])[] = [...EM_VOLTA, ...PONTAS], noCelular = embaixo) => {
-  const [x, y] = em[i] ?? sobra(i - em.length), [cx, cy] = noCelular(i);
-  return { "--x": x, "--y": y, "--cx": cx, "--cy": cy } as CSSProperties;
-};
+/** O que as carteiras contam juntas. */
+const FUNCOES = [
+  { nome: "Resultados", icone: "grafico", para: "/carteira/resultados", onde: lugar(4, 1, 6, 4) },
+  { nome: "Dividendos", icone: "moedas", para: "/carteira/dividendos", onde: lugar(4, 3, 8, 4) },
+  { nome: "Renda fixa", icone: "cadeado", para: "/carteira/renda-fixa", onde: lugar(10, 3, 5, 5) },
+  { nome: "Replay", icone: "replay", para: "/carteira/replay", onde: lugar(10, 1, 7, 5) },
+  { nome: "Score", icone: "medidor", para: "/carteira/score", onde: lugar(2, 3, 9, 5) },
+] as const;
 
 function Colmeia({ carteiras, ativos }: Dados) {
-  const [criando, setCriando] = useState<{ nome: string; simulada: boolean }>();
-  const janela = criando && <NovaCarteira {...criando} fecha={() => setCriando(undefined)} />;
+  const [criando, setCriando] = useState<{ nome: string; simulada: boolean }>(), [virtual, setVirtual] = useState<boolean>();
+  // Com a `key`, a janela continua a mesma quando a primeira carteira aparece por baixo dela: o aviso de que a resposta se perdeu não some.
+  const janela = criando && <NovaCarteira key="nova" {...criando} fecha={() => setCriando(undefined)} />;
   if (!carteiras.length) return (
     <div className="malha colmeia inicio">
       <Flor>
         <h1 className="text-[min(1.75rem,var(--c)*0.26)]! lg:text-4xl!">Carteira</h1>
-        <p className="mx-auto mt-1 max-w-[min(20rem,var(--c)*1.8)] text-[min(1.0625rem,3.7vw)] leading-snug text-balance">Cada carteira é um favo. Separe por corretora, por objetivo ou como preferir.</p>
+        <p className="mx-auto mt-1 max-w-[min(20rem,var(--c)*1.8)] text-[min(1.0625rem,3.7vw)] leading-snug text-balance">Separe seus investimentos por corretora, por objetivo ou como preferir.</p>
         <Button size="lg" variant="filled" tint="var(--color-noite)" className="mt-3 text-branco!" onClick={() => setCriando({ nome: "", simulada: false })}>Criar carteira</Button>
       </Flor>
       <h2 className="sr-only">Ideias para começar</h2>
@@ -75,41 +71,67 @@ function Colmeia({ carteiras, ativos }: Dados) {
   );
   const contas = carteiras.map((k) => ({ ...k, ...avalia(k.movimentacoes, ativos) }));
   const reais = contas.filter((k) => !k.simulada), soma = (qual: "total" | "lucro" | "custo") => reais.reduce((s, k) => s + k[qual], 0);
-  const casa = (i: number) => ({ className: `casa ${i % 3 === 1 ? "bronze" : ""}`, style: lugar(i, EM_VOLTA, sobDoNome) });
-  const livres = PONTAS.filter(([x, y]) => !FUNCOES.some(({ onde }) => onde[0] === x && onde[1] === y));
   return (
     <div className="malha colmeia inicio baixa">
       <Flor baixa="cinco">
         {/* No celular, o conteúdo sobe para a parte larga da flor. */}
         <h1 className="text-[min(1.125rem,var(--c)*0.19)]! leading-tight! font-semibold! tracking-normal!">Suas carteiras</h1>
         <p className={`leading-tight font-bold tracking-tight my-1 ${tamanho(soma("total"))}`}><Dinheiro valor={soma("total")} /></p>
-        {soma("custo") > 0 && <p className="text-[min(1rem,3.7vw)]"><Resultado className="placa" lucro={soma("lucro")} custo={soma("custo")} /></p>}
+        {soma("custo") > 0 && <p className="text-[min(1rem,3.7vw,var(--c)*0.125)]"><Resultado className="placa" lucro={soma("lucro")} custo={soma("custo")} /></p>}
         {!reais.length && <p className="mx-auto max-w-[calc(var(--c)*1.8)] text-[min(1rem,3.7vw)] leading-snug text-balance">A carteira virtual não entra nesta soma.</p>}
         <span aria-hidden className="block h-[calc(var(--c)*0.3)] lg:hidden" />
       </Flor>
       <h2 className="sr-only">Carteiras</h2>
       <ul className="contents">
-        {contas.map((k, i) => (
-          <Favo key={k.id} para={`/carteira/${k.id}`} {...casa(i)}>
-            <Icone nome={k.simulada ? "frasco" : "carteira"} className="size-[calc(var(--c)*0.2)]" />
-            <span className="line-clamp-2 text-[max(0.75rem,var(--c)*0.1)] leading-tight font-bold hyphens-auto wrap-anywhere">{k.nome}{k.simulada && <span className="sr-only">, virtual</span>}</span>
-            <span className="text-[max(0.8125rem,var(--c)*0.09)] font-normal"><Dinheiro curto valor={k.total} /></span>
-          </Favo>
-        ))}
-        <Favo ao={() => setCriando({ nome: "", simulada: false })} className="casa nova" style={lugar(contas.length, EM_VOLTA, sobDoNome)}>
+        {GRUPOS.map((g) => {
+          const n = contas.filter((k) => k.simulada === g.virtual).length;
+          return (
+            <Favo key={g.nome} ao={() => setVirtual(g.virtual)} className="casa bronze lg:col-end-[span_4] lg:*:last:flex-row lg:*:last:gap-4 lg:*:last:text-left" style={g.onde} forma={<><Forma de="favo" className="lg:hidden" /><Forma de="par" className="max-lg:hidden" /></>}>
+              <Icone nome={g.icone} className="size-[calc(var(--c)*0.2)] lg:size-11" />
+              <span className="text-[max(0.8125rem,var(--c)*0.1)] leading-tight font-bold lg:text-xl">{g.nome}<small className="mt-0.5 block text-[max(0.75rem,var(--c)*0.09)] leading-snug font-normal lg:text-base">{n === 0 ? "Nenhuma" : n === 1 ? "1 carteira" : `${n} carteiras`}</small></span>
+            </Favo>
+          );
+        })}
+        <Favo ao={() => setCriando({ nome: "", simulada: false })} className="casa nova" style={lugar(12, 3, 9, 3)}>
           <Icone nome="mais" className="size-[calc(var(--c)*0.2)]" />
           <span className="text-[max(0.8125rem,var(--c)*0.1)] leading-tight font-bold">Nova carteira</span>
         </Favo>
-        {FUNCOES.map((f, i) => (
-          <Favo key={f.nome} para={f.para} className="casa mel" style={{ ...lugar(contas.length + 1 + i, EM_VOLTA, sobDoNome), "--x": f.onde[0], "--y": f.onde[1] } as CSSProperties}>
+        {FUNCOES.map((f) => (
+          <Favo key={f.nome} para={f.para} className="casa mel" style={f.onde}>
             <Icone nome={f.icone} className="size-[calc(var(--c)*0.2)]" />
             <span className="text-[max(0.8125rem,var(--c)*0.1)] leading-tight font-bold">{f.nome}</span>
           </Favo>
         ))}
-        {[...EM_VOLTA.slice(contas.length + 1), ...livres].map(([x, y]) => <Favo key={`${x} ${y}`} className="casa vazio max-lg:hidden" style={{ "--x": x, "--y": y } as CSSProperties} />)}
+        {[2, 12].map((x) => <Favo key={x} className="casa vazio max-lg:hidden" style={lugar(x, 1, x, 1)} />)}
       </ul>
+      {virtual !== undefined && <Escolha contas={contas.filter((k) => k.simulada === virtual)} virtual={virtual} aoMudar={setVirtual} cria={() => { setVirtual(undefined); setCriando({ nome: "", simulada: virtual }); }} fecha={() => setVirtual(undefined)} />}
       {janela}
+      {(criando || virtual !== undefined) && <DevolveFoco />}
     </div>
+  );
+}
+/** De uma janela para a outra, quem abriu a primeira continua sendo o mesmo favo. */
+function DevolveFoco() { useDevolveFoco(); return null; }
+
+/** A janela em que se escolhe em qual carteira entrar. */
+function Escolha({ contas, virtual, aoMudar, cria, fecha }: { contas: { id: number; nome: string; total: number; lucro: number; custo: number }[]; virtual: boolean; aoMudar: (virtual: boolean) => void; cria: () => void; fecha: () => void }) {
+  return (
+    <Modal open onOpenChange={(abre) => abre || fecha()} title="Escolha a carteira" size="lg" className="janela">
+      <div className="grid gap-3">
+        <Fichas nome="Quais carteiras" valor={virtual ? "virtual" : "real"} opcoes={[["real", "De verdade"], ["virtual", "Virtuais"]]} aoMudar={(v) => aoMudar(v === "virtual")} />
+        {contas.length ? <DeQuinze key={String(virtual)} itens={contas} className="divide-y divide-linha">
+          {(k) => (
+            <li key={k.id} className="py-1">
+              <Link to={`/carteira/${k.id}`} onClick={fecha} className="opcao relative py-2">
+                <span className="min-w-0 flex-1 leading-snug"><span className="block font-bold wrap-anywhere">{k.nome}</span><span className="flex flex-wrap gap-x-3 text-[0.9375rem] font-normal"><Dinheiro valor={k.total} />{k.custo > 0 && <Resultado lucro={k.lucro} custo={k.custo} />}</span></span>
+                <Icone nome="volta" className="size-5 shrink-0 rotate-180 text-destaque" />
+              </Link>
+            </li>
+          )}
+        </DeQuinze> : <p className="py-2 leading-snug">{virtual ? "Você ainda não tem carteira virtual. Nela dá para testar ideias sem dinheiro real." : "Você ainda não tem carteira de verdade. Nela fica o que você investe mesmo."}</p>}
+        <Button size="lg" variant="filled" className="min-h-12 text-noite!" icon={<Icone nome="mais" />} onClick={cria}>{virtual ? "Nova carteira virtual" : "Nova carteira"}</Button>
+      </div>
+    </Modal>
   );
 }
 
