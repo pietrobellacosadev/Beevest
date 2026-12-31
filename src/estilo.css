@@ -231,9 +231,6 @@
   .calor a { @apply flex size-full flex-col items-center justify-center text-[0.8125rem] leading-tight tabular-nums; }
   .calor b { font-size: max(0.75rem, min(0.9375rem, var(--c) * 0.16)); }
   .regua { @apply h-2 w-40 rounded-full; background: linear-gradient(90deg, color-mix(in srgb, var(--color-perda) 62%, var(--color-cartao)), var(--color-linha), color-mix(in srgb, var(--color-ganho) 62%, var(--color-cartao))); }
-  /* A visão geral, embaixo da colmeia do início. */
-  .painel-geral { @apply mx-auto mt-4 grid max-w-2xl gap-4 px-4 lg:mt-8; }
-  .painel-geral > * { @apply min-w-0; }
   /* O replay: os controles acompanham a rolagem, acima das abas do celular. */
   .controle { @apply sticky bottom-24 z-10 col-span-full mt-[calc(var(--c)*0.4)] w-[calc(100vw-2rem)] max-w-2xl justify-self-center md:bottom-6 lg:max-w-3xl xl:max-w-4xl; }
   .controle .painel { @apply flex-row items-center gap-3 p-3 sm:px-4; }

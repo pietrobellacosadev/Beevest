@@ -6,7 +6,6 @@ import { AREAS } from "./areas.ts";
 import { useCarteiras } from "./carteiras.ts";
 import { Favo, Flor, Forma } from "./Colmeia.tsx";
 import { Registro } from "./Registro.tsx";
-import { Resumo } from "./Resumo.tsx";
 import { Dinheiro, Icone, type NomeDoIcone, Resultado, tamanho } from "./ui.tsx";
 
 /** O lugar de cada favo na malha: embaixo da flor no celular, dos dois lados dela no computador. */
@@ -68,7 +67,6 @@ export function Inicio() {
       <h2 className="sr-only">Por onde começar</h2>
       <Lados itens={AREAS} />
     </div>
-    {pronto && <Resumo {...dados} />}
     {pronto && registra && <Registro carteiras={[...reais, ...dados.carteiras.filter((k) => k.simulada)]} ativos={dados.ativos} fecha={() => setRegistra(false)} />}
   </>;
 }
